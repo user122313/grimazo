@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de" class="host">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <title>GRIMAZO · Raum</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Start: noch kein Raum -->
+  <main id="view-start" class="host-start">
+    <div>
+      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
+      <p class="claim">Digga, was?! Du bist jetzt ich.</p>
+      <button id="btn-open" class="btn">Raum öffnen</button>
+      <p id="start-error" class="fehler" role="alert"></p>
+      <p class="klein-text">Dieser Bildschirm ist für alle. Gespielt wird am Handy, mit 3 bis 8 Leuten.</p>
+    </div>
+  </main>
+
+  <!-- Raum: Lobby und Runde -->
+  <main id="view-room" class="host-room" hidden>
+    <header class="host-top">
+      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
+      <div class="host-top-right">
+        <span id="net-state" class="pille" data-state="connecting">Verbinde …</span>
+        <button id="btn-sound" class="btn klein papier" aria-pressed="true">Ton an</button>
+        <button id="btn-fx" class="btn klein papier" aria-pressed="true">Effekte an</button>
+        <button id="btn-full" class="btn klein papier">Vollbild</button>
+        <button id="btn-close" class="btn klein papier">Raum schließen</button>
+      </div>
+    </header>
+
+    <div id="host-grid" class="host-grid">
+      <section class="join-karte sticker" aria-label="So trittst du bei">
+        <h2>Handy raus!</h2>
+        <canvas id="qr" width="340" height="340" aria-label="QR-Code zum Beitreten"></canvas>
+        <div id="code" class="code-reihe" aria-label="Raumcode"></div>
+        <p class="oder">QR-Code scannen, oder <b id="join-url"></b> öffnen und den Code eintippen.</p>
+        <button id="btn-copy" class="btn klein papier">Link kopieren</button>
+        <p id="lan-warn" class="warnung" hidden></p>
+      </section>
+
+      <section class="crowd">
+        <h2><span id="crowd-title">Wer ist dabei?</span><small id="crowd-count"></small></h2>
+        <div id="heads" class="heads" aria-live="polite"></div>
+        <div class="crowd-fuss">
+          <div id="options" class="optionen">
+            <div class="wahl" role="group" aria-label="Spiel-Art">
+              <span class="wahl-titel">Spiel-Art</span>
+              <button class="wahl-knopf" data-opt="mode" data-val="karte" aria-pressed="true">Mit Aufgabe</button>
+              <button class="wahl-knopf" data-opt="mode" data-val="frei" aria-pressed="false">Nur nachmachen</button>
+            </div>
+            <div class="wahl" role="group" aria-label="Clips am Handy">
+              <span class="wahl-titel">Clips am Handy</span>
+              <button class="wahl-knopf" data-opt="phoneClips" data-val="stumm" aria-pressed="true">Ohne Ton</button>
+              <button class="wahl-knopf" data-opt="phoneClips" data-val="ton" aria-pressed="false">Mit Ton</button>
+              <button class="wahl-knopf" data-opt="phoneClips" data-val="aus" aria-pressed="false">Aus</button>
+            </div>
+            <p id="options-hint" class="wahl-hinweis"></p>
+          </div>
+          <p id="hint" class="hinweis"></p>
+          <div class="knoepfe">
+            <button id="btn-lobby" class="btn papier" hidden>Zurück zur Lobby</button>
+            <button id="btn-premiere" class="btn pink" hidden disabled>Premiere starten</button>
+            <button id="btn-start" class="btn pink" disabled>Start</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Premiere: ein Clip nach dem anderen -->
+    <section id="stage" class="buehne" hidden>
+      <div class="kino">
+        <video id="stage-video" playsinline></video>
+        <p id="stage-missing" class="kino-leer" hidden>Dieser Clip ist nicht mehr da.</p>
+        <div id="stage-intro" class="kino-zahl" hidden></div>
+        <div id="stage-fx" class="fx-ebene" aria-hidden="true"></div>
+      </div>
+      <div class="buehne-seite">
+        <p id="stage-count" class="zaehler"></p>
+        <h2 id="stage-title"></h2>
+        <p id="stage-by" class="von"></p>
+        <div id="stage-task-box" class="aufgabe"><p class="aufgabe-titel">Die Aufgabe</p><p id="stage-task"></p></div>
+        <div id="stage-result" class="ergebnis sticker" hidden>
+          <p id="stage-percent" class="prozent"></p>
+          <p id="stage-laughs"></p>
+          <p id="stage-points" class="punkte"></p>
+        </div>
+        <p id="stage-votes" class="hinweis" aria-live="polite"></p>
+        <div class="knoepfe">
+          <button id="btn-replay" class="btn papier">Nochmal zeigen</button>
+          <button id="btn-stage-next" class="btn pink">Wertung zeigen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Finale: Sieger und Tabelle -->
+    <section id="final" class="finale" hidden>
+      <div class="sieger">
+        <p class="zaehler" id="final-kicker">Runde 1 ist durch</p>
+        <div id="final-head" class="head"><div class="head-foto"></div></div>
+        <h2 id="final-winner"></h2>
+        <p id="final-awards" class="von"></p>
+      </div>
+      <div class="finale-seite">
+        <ol id="final-table" class="tabelle"></ol>
+        <div class="knoepfe">
+          <button id="btn-final-lobby" class="btn papier">Zurück zur Lobby</button>
+          <button id="btn-next-round" class="btn pink">Nächste Runde</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+  <script type="module" src="js/host.js"></script>
+</body>
+</html>

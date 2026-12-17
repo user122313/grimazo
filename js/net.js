@@ -1,0 +1,316 @@
+// Verbindung über PeerJS (WebRTC). Stern: jeder Spieler spricht nur mit dem Host.
+// Der PeerJS-Server vermittelt nur den Verbindungsaufbau. Fotos laufen direkt von Gerät zu Gerät.
+// "Peer" kommt als globale Variable aus peerjs.min.js (siehe HTML).
+import { pack, Unpacker } from './chunk.js';
+import { hostPeerId } from './game.js';
+
+const PEER_OPTIONS = { debug: 1 };
+const PING_EVERY_MS = 2000;
+const DEAD_AFTER_MS = 8000;
+const CONNECT_TIMEOUT_MS = 9000;
+// Große Nachrichten (Clip): Der Empfänger bestätigt alle paar Stücke. So sieht das Handy den Fortschritt,
+// und beide Seiten wissen, dass der andere noch da ist, auch wenn der Versand eine halbe Minute dauert.
+const ACK_EVERY = 8;
+const BIG_MAX_PARTS = 1400;         // 1400 Stücke = ca. 16 MB Text (12 MB Video)
+const BIG_STALL_MS = 45000;         // so lange darf zwischen zwei Bestätigungen nichts kommen
+const PARTS_PER_10S = 4000;         // Bremse gegen Stück-Flut
+
+function sendPacked(conn, obj) {
+  if (!conn || !conn.open) return false;
+  try {
+    for (const part of pack(obj)) conn.send(part);
+    return true;
+  } catch (err) {
+    console.warn('Senden ging nicht:', err);
+    return false;
+  }
+}
+
+// Fehler, nach denen ein neuer Versuch sinnvoll ist (Netz oder Server kurz weg).
+const RETRY_ERRORS = new Set(['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected', 'webrtc', 'negotiation-failed', 'connection-error']);
+const FATAL_ERRORS = new Set(['browser-incompatible', 'ssl-unavailable', 'invalid-id', 'invalid-key']);
+
+// ---------- Host ----------
+
+export class HostNet {
+  /**
+   * onStatus(status, info): 'online' | 'reconnecting' | 'error'
+   * onMessage(conn, msg), onDisconnect(conn)
+   */
+  constructor({ code, onStatus, onMessage, onDisconnect, onActivity }) {
+    this.code = code;
+    this.onStatus = onStatus || (() => {});
+    this.onMessage = onMessage || (() => {});
+    this.onDisconnect = onDisconnect || (() => {});
+    this.onActivity = onActivity || (() => {}); // ein Stück einer großen Nachricht kam an
+    this.peer = null;
+    this.conns = new Set();
+    this.stopped = false;
+  }
+
+  /** Öffnet den Raum. Lehnt ab mit err.type === 'unavailable-id', wenn der Code schon vergeben ist. */
+  open() {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const peer = new Peer(hostPeerId(this.code), PEER_OPTIONS);
+      this.peer = peer;
+      peer.on('open', () => {
+        this.onStatus('online');
+        if (!settled) { settled = true; resolve(); }
+      });
+      peer.on('connection', (conn) => this._wire(conn));
+      peer.on('disconnected', () => {
+        if (this.stopped || peer.destroyed) return;
+        this.onStatus('reconnecting');
+        this._reconnectSoon();
+      });
+      peer.on('error', (err) => {
+        if (!settled && (err.type === 'unavailable-id' || FATAL_ERRORS.has(err.type))) {
+          settled = true;
+          peer.destroy();
+          reject(err);
+          return;
+        }
+        if (!settled && RETRY_ERRORS.has(err.type)) {
+          // Server gerade nicht erreichbar: als Fehler melden, der Aufrufer versucht es nochmal.
+          settled = true;
+          peer.destroy();
+          reject(err);
+          return;
+        }
+        if (err.type === 'peer-unavailable') return; // betrifft den Host nicht
+        console.warn('PeerJS (Host):', err.type, err.message);
+        if (RETRY_ERRORS.has(err.type) && !this.stopped) { this.onStatus('reconnecting'); this._reconnectSoon(); }
+      });
+    });
+  }
+
+  _reconnectSoon() {
+    clearTimeout(this._rt);
+    this._rt = setTimeout(() => {
+      if (this.stopped || !this.peer || this.peer.destroyed) return;
+      if (this.peer.disconnected) {
+        try { this.peer.reconnect(); } catch (err) { console.warn(err); }
+        this._reconnectSoon(); // prüft nach, bis 'open' kommt
+      }
+    }, 2000);
+  }
+
+  _wire(conn) {
+    const unpacker = new Unpacker(BIG_MAX_PARTS);
+    const flood = { start: 0, count: 0 };
+    this.conns.add(conn);
+    conn.on('data', (raw) => {
+      if (raw && raw.t === '#') {
+        const now = Date.now();
+        if (now - flood.start > 10000) { flood.start = now; flood.count = 0; }
+        if (++flood.count > PARTS_PER_10S) { this.closeConn(conn, 0); return; }
+        this.onActivity(conn);
+        if (Number.isInteger(raw.i) && Number.isInteger(raw.n) && (raw.i % ACK_EVERY === ACK_EVERY - 1 || raw.i === raw.n - 1)) {
+          sendPacked(conn, { t: '#ok', id: String(raw.id).slice(0, 64), i: raw.i, n: raw.n });
+        }
+      }
+      const msg = unpacker.feed(raw);
+      if (msg && typeof msg === 'object' && typeof msg.t === 'string') this.onMessage(conn, msg);
+    });
+    const gone = () => {
+      if (!this.conns.delete(conn)) return;
+      this.onDisconnect(conn);
+    };
+    conn.on('close', gone);
+    conn.on('error', (err) => { console.warn('Verbindung (Host):', err && err.type); gone(); });
+  }
+
+  send(conn, obj) { return sendPacked(conn, obj); }
+
+  closeConn(conn, afterMs = 300) {
+    setTimeout(() => { try { conn.close(); } catch { /* schon zu */ } }, afterMs);
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this._rt);
+    if (this.peer && !this.peer.destroyed) this.peer.destroy();
+    this.conns.clear();
+  }
+}
+
+// ---------- Spieler ----------
+
+export class PlayerNet {
+  /**
+   * onStatus(status): 'connecting' | 'online' | 'reconnecting' | 'notfound' | 'unsupported'
+   * onOpen(): Verbindung zum Host steht (auch nach jedem Wiederverbinden)
+   * onMessage(msg)
+   */
+  constructor({ code, onStatus, onOpen, onMessage, onBigProgress }) {
+    this.hostId = hostPeerId(code);
+    this.onBigProgress = onBigProgress || (() => {}); // ein Stück einer großen Nachricht vom Host kam an (0..1)
+    this.onStatus = onStatus || (() => {});
+    this.onOpen = onOpen || (() => {});
+    this.onMessage = onMessage || (() => {});
+    this.peer = null;
+    this.conn = null;
+    this.everConnected = false;
+    this.misses = 0;
+    this.stopped = false;
+    this.lastHeard = 0;
+    this.big = null; // laufender Versand einer großen Nachricht
+    this._onVisible = () => { if (document.visibilityState === 'visible') this._check(true); };
+  }
+
+  start() {
+    this.onStatus('connecting');
+    this._makePeer();
+    this._hb = setInterval(() => this._check(false), PING_EVERY_MS);
+    document.addEventListener('visibilitychange', this._onVisible);
+    window.addEventListener('online', this._onVisible);
+  }
+
+  _makePeer() {
+    if (this.stopped) return;
+    const peer = new Peer(PEER_OPTIONS);
+    this.peer = peer;
+    peer.on('open', () => this._connect());
+    peer.on('disconnected', () => {
+      if (this.stopped || peer.destroyed) return;
+      this._retry(1000);
+    });
+    peer.on('error', (err) => {
+      if (this.stopped) return;
+      if (FATAL_ERRORS.has(err.type)) { this.onStatus('unsupported'); return; }
+      if (err.type === 'peer-unavailable') {
+        // Den Host gibt es (gerade) nicht.
+        this.misses++;
+        if (!this.everConnected && this.misses >= 2) this.onStatus('notfound');
+        this._retry(this.everConnected ? 2000 : 3500);
+        return;
+      }
+      console.warn('PeerJS (Spieler):', err.type, err.message);
+      this._retry(2000);
+    });
+  }
+
+  _connect() {
+    if (this.stopped || !this.peer || this.peer.destroyed || this.peer.disconnected) return;
+    if (this.conn && (this.conn.open || this._connecting)) return;
+    this._connecting = true;
+    const conn = this.peer.connect(this.hostId, { reliable: true, serialization: 'json' });
+    const unpacker = new Unpacker(BIG_MAX_PARTS); // der Host schickt bei der Premiere ganze Clips
+    this.conn = conn;
+    const timer = setTimeout(() => {
+      if (this.conn === conn && !conn.open) { this._drop(conn); this._retry(500); }
+    }, CONNECT_TIMEOUT_MS);
+    conn.on('open', () => {
+      clearTimeout(timer);
+      this._connecting = false;
+      this.everConnected = true;
+      this.misses = 0;
+      this.lastHeard = Date.now();
+      this.onStatus('online');
+      this.onOpen();
+    });
+    conn.on('data', (raw) => {
+      this.lastHeard = Date.now();
+      if (raw && raw.t === '#ok') { this._bigAck(raw); return; }
+      if (raw && raw.t === '#' && Number.isInteger(raw.i) && Number.isInteger(raw.n) && raw.n > 0) this.onBigProgress(Math.min(1, (raw.i + 1) / raw.n));
+      const msg = unpacker.feed(raw);
+      if (msg && typeof msg === 'object' && typeof msg.t === 'string' && msg.t !== 'pong') this.onMessage(msg);
+    });
+    const gone = () => {
+      clearTimeout(timer);
+      if (this.conn !== conn) return;
+      this._bigEnd(false);
+      this._drop(conn);
+      if (!this.stopped) { this.onStatus(this.everConnected ? 'reconnecting' : 'connecting'); this._retry(1200); }
+    };
+    conn.on('close', gone);
+    conn.on('error', gone);
+  }
+
+  _drop(conn) {
+    this._connecting = false;
+    if (this.conn === conn) this.conn = null;
+    try { conn.close(); } catch { /* schon zu */ }
+  }
+
+  _retry(delay) {
+    if (this.stopped) return;
+    clearTimeout(this._rt);
+    this._rt = setTimeout(() => {
+      if (this.stopped) return;
+      if (!this.peer || this.peer.destroyed) { this._makePeer(); return; }
+      if (this.peer.disconnected) {
+        try { this.peer.reconnect(); } catch { this.peer.destroy(); this._makePeer(); }
+        return; // 'open' ruft _connect()
+      }
+      this._connect();
+    }, delay);
+  }
+
+  /** Lebenszeichen senden und prüfen, ob der Host noch antwortet. */
+  _check(immediate) {
+    if (this.stopped) return;
+    const conn = this.conn;
+    if (conn && conn.open) {
+      // Während ein Clip hochlädt, stehen die Lebenszeichen hinter dem Clip in der Schlange: länger warten.
+      if (Date.now() - this.lastHeard > (this.big ? BIG_STALL_MS : DEAD_AFTER_MS)) {
+        this._bigEnd(false);
+        this._drop(conn);
+        this.onStatus('reconnecting');
+        this._retry(200);
+        return;
+      }
+      sendPacked(conn, { t: 'ping' });
+    } else if (immediate && !this._connecting) {
+      this._retry(100);
+    }
+  }
+
+  get online() { return !!(this.conn && this.conn.open); }
+
+  send(obj) { return sendPacked(this.conn, obj); }
+
+  /**
+   * Schickt eine große Nachricht (Clip). onProgress(0..1) kommt, wenn der Host Stücke bestätigt.
+   * Ergebnis: true, wenn alles bestätigt ist; false bei Abbruch.
+   */
+  sendBig(obj, onProgress = () => {}) {
+    this._bigEnd(false);
+    const conn = this.conn;
+    if (!conn || !conn.open) return Promise.resolve(false);
+    const parts = pack(obj);
+    if (parts.length === 1) return Promise.resolve(sendPacked(conn, obj));
+    if (parts.length > BIG_MAX_PARTS) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      this.big = { id: parts[0].id, n: parts.length, onProgress, resolve };
+      try { for (const part of parts) conn.send(part); }
+      catch (err) { console.warn('Clip senden ging nicht:', err); this._bigEnd(false); }
+    });
+  }
+
+  _bigAck(raw) {
+    const big = this.big;
+    if (!big || raw.id !== big.id || !Number.isInteger(raw.i)) return;
+    big.onProgress(Math.min(1, (raw.i + 1) / big.n));
+    if (raw.i >= big.n - 1) this._bigEnd(true);
+  }
+
+  _bigEnd(ok) {
+    const big = this.big;
+    if (!big) return;
+    this.big = null;
+    big.resolve(ok);
+  }
+
+  stop() {
+    this._bigEnd(false);
+    this.stopped = true;
+    clearInterval(this._hb);
+    clearTimeout(this._rt);
+    document.removeEventListener('visibilitychange', this._onVisible);
+    window.removeEventListener('online', this._onVisible);
+    if (this.peer && !this.peer.destroyed) this.peer.destroy();
+    this.conn = null;
+  }
+}
