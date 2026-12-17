@@ -1,11 +1,11 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
-import { PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS } from './game.js';
+import { PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds } from './game.js';
 import { PlayerNet } from './net.js';
 import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js';
 import { MAX_CLIP_CHARS, cleanClip, cleanReact } from './validate.js';
 import { makeThumb, fillHead } from './thumb.js';
-import { confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz } from './fx.js';
+import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme } from './fx.js';
 
 const STORE_KEY = 'grimazo.player.v1';
 const SELFIE_MAX_SIDE = 800;
@@ -32,7 +32,10 @@ const state = {
   shows: new Map(), showWant: -1, showAskedAt: 0, showProgress: 0,
   playKey: '', playError: false, keyAt: 0, sound: null, // sound: null = so wie der Host es eingestellt hat
   revealKey: '', revealBusy: false, finalSig: '', lastReact: 0,
+  quietUntil: 0, // kurz nach dem Verbinden (z. B. Neuladen) gibt es keinen Vorhang und kein Warten im Finale
 };
+let holdScreen = false; // der Vorhang fährt gerade zu: der alte Bildschirm bleibt noch kurz stehen
+let finalTimer = 0;
 
 // ---------- Kleines Gedächtnis. Kein Foto. ----------
 // Pro Tab (sessionStorage): Geräte-Geheimnis, Raum und Name. Damit kommt man nach Neuladen wieder rein,
@@ -77,8 +80,30 @@ function setPills(status) {
   for (const el of document.querySelectorAll('.screen-kopf .pille')) { el.dataset.state = status; el.textContent = text; }
 }
 
+/** Kein frisches Verbinden: Dann darf ein Phasenwechsel mit Vorhang gezeigt werden. */
+function calm() {
+  return Date.now() > state.quietUntil && !document.hidden;
+}
+
+/**
+ * Wechsel in eine neue Phase: Vorhang zu, dahinter der neue Bildschirm, Vorhang auf.
+ * Solange der Vorhang zufährt, wechselt route() nichts. Ohne Effekte geht es sofort weiter.
+ */
+function sceneChange(text) {
+  if (!fxOn() || !calm()) { route(); return; }
+  holdScreen = true;
+  buzz(30);
+  curtain($('curtain'), text).then(() => { holdScreen = false; route(); });
+}
+
+/** Farbwelt des Raums übernehmen (kommt vom Host mit der Lobby). */
+function useTheme() {
+  if (state.lobby && typeof state.lobby.theme === 'string') applyTheme(state.lobby.theme);
+}
+
 /** Entscheidet, welcher Schritt dran ist. */
 function route() {
+  if (holdScreen) return;
   if (!state.joined) return show('s-join');
   const st = state.stage;
   if (st && st.phase === 'premiere') return showVote();
@@ -118,11 +143,14 @@ function disconnect(message) {
   state.stage = null; state.clip = null; state.redo = false;
   state.myThumb = null; state.pendingFace = null; state.consent = false;
   $('in-consent').checked = false; $('btn-consent').disabled = true;
-  if (state.mask) state.mask.clearFace();
+  dropTargetFace();
   banner('');
   $('btn-join').disabled = false;
   $('btn-join').textContent = 'Beitreten';
   $('join-error').textContent = message || '';
+  holdScreen = false;
+  clearTimeout(finalTimer); state.finalSig = '';
+  applyTheme(''); // zurück zur ersten Farbwelt
   show('s-join');
 }
 
@@ -138,30 +166,48 @@ function onStatus(status) {
 function onMessage(msg) {
   switch (msg.t) {
     case 'welcome': {
-      state.joined = true;
       const you = msg.you || {};
+      // Ist das noch derselbe Laptop? Er kennt ein Kennwort, das nur er und dieses Handy haben.
+      const echo = typeof you.echo === 'string' ? you.echo.slice(0, 64) : '';
+      const known = knownEcho();
+      if (known && echo !== known) {
+        forgetRoom();
+        disconnect('Das ist nicht mehr derselbe Raum. Bitte neu beitreten.');
+        break;
+      }
+      rememberEcho(echo);
+      state.joined = true;
+      state.votedKey = ''; // ab jetzt zählt nur, was der Host über meine Stimme sagt
       if (typeof you.name === 'string') state.name = cleanName(you.name);
       if (typeof you.color === 'string' && /^#[0-9a-f]{6}$/i.test(you.color)) document.documentElement.style.setProperty('--c', you.color);
       state.hasFace = !!you.hasFace;
       state.lobby = msg.lobby || null;
+      state.quietUntil = Date.now() + 1500;
+      useTheme();
       saveStore();
       $('btn-join').disabled = false; $('btn-join').textContent = 'Beitreten';
       // Der Host hat mein Foto verloren (z. B. Raum neu geöffnet): nochmal schicken, wenn ich es noch habe.
-      if (!state.hasFace && state.pendingFace && state.consent && state.lobby && state.lobby.phase === 'lobby') sendSelfie();
+      if (!state.hasFace && state.pendingFace && state.faceConfirmed && state.consent && state.lobby && state.lobby.phase === 'lobby') sendSelfie();
       renderWait();
       route();
       break;
     }
+    case 'wait':
+      // Mein Name ist schon vergeben und gerade offline: Der Host entscheidet am großen Bildschirm.
+      $('join-error').textContent = typeof msg.msg === 'string' ? msg.msg.slice(0, 200) : 'Warte auf den großen Bildschirm …';
+      $('btn-join').textContent = 'Warte …';
+      break;
     case 'reject':
       disconnect(typeof msg.msg === 'string' ? msg.msg.slice(0, 200) : 'Beitritt abgelehnt.');
       break;
     case 'lobby':
       state.lobby = msg.lobby || null;
+      useTheme();
       if (state.lobby && state.lobby.phase === 'lobby' && (state.assign || state.stage)) {
         // Runde vorbei: fremdes Gesicht, eigenen Clip und die Clips der anderen wegwerfen
-        dropShows(); clearConfetti(); state.finalSig = '';
+        dropShows(); clearConfetti(); state.finalSig = ''; clearTimeout(finalTimer);
         state.assign = null; state.stage = null; state.clip = null; state.redo = false;
-        if (state.mask) state.mask.clearFace();
+        dropTargetFace();
         route();
       }
       renderWait();
@@ -170,6 +216,12 @@ function onMessage(msg) {
     case 'assign': {
       if (!msg.target || typeof msg.target.name !== 'string' || !msg.target.face) break;
       const round = Number.isInteger(msg.round) ? msg.round : 0;
+      const old = state.assign;
+      if (old && old.round === round && old.name === cleanName(msg.target.name) && (state.screen === 's-mask' || state.screen === 's-reveal')) {
+        // Dieselbe Zuteilung nochmal (nach Neuverbinden): Maske und Aufnahme laufen weiter.
+        if (typeof msg.card === 'string') { old.card = msg.card.slice(0, 160); fillTask(); }
+        break;
+      }
       state.assign = {
         round, name: cleanName(msg.target.name), face: msg.target.face, thumb: null,
         card: typeof msg.card === 'string' ? msg.card.slice(0, 160) : '',
@@ -177,6 +229,7 @@ function onMessage(msg) {
       };
       if (state.clip && state.clip.round !== round) { state.clip = null; state.redo = false; }
       prepareTarget();
+      if (holdScreen) break; // der Vorhang zeigt gleich die Karte
       if (clipDone()) route(); else showReveal(); // nach Neuladen mit fertigem Clip nicht nochmal die Karte zeigen
       break;
     }
@@ -218,9 +271,9 @@ function onMessage(msg) {
       }
       break;
     case 'clipOk':
-      if (state.clip) { state.clip.sent = true; state.clip.sending = false; state.clip.error = ''; state.clip.data = null; }
-      if (navigator.vibrate) navigator.vibrate(80);
-      if (state.screen === 's-sent') renderSent();
+      if (state.clip) { state.clip.sent = true; state.clip.sending = false; state.clip.error = ''; state.clip.data = null; state.clip.replaces = false; }
+      buzz(80);
+      if (state.screen === 's-sent') { renderSent(); replay($('sent-title'), 'fx-knall'); confetti({ count: 45, y: 0.3, power: 0.8 }); }
       break;
     case 'clipFail':
       if (state.clip) { state.clip.sent = false; state.clip.sending = false; state.clip.error = typeof msg.msg === 'string' ? msg.msg.slice(0, 200) : 'Der Clip wurde nicht angenommen.'; }
@@ -231,6 +284,8 @@ function onMessage(msg) {
       state.hasFace = true;
       $('selfie-msg').textContent = '';
       route();
+      // Geschafft: Der eigene Kopf springt rein
+      if (state.screen === 's-wait') { replay($('me-head').parentElement, 'fx-knall'); confetti({ count: 40, y: 0.3, power: 0.75 }); buzz([40, 40, 90]); }
       break;
     case 'selfieFail':
       state.sending = false;
@@ -254,13 +309,25 @@ function onMessage(msg) {
   }
 }
 
+const ECHO_KEY = 'grimazo.echo.v1';
+function knownEcho() {
+  try { const e = JSON.parse(sessionStorage.getItem(ECHO_KEY) || '{}') || {}; return e.room === state.code && typeof e.echo === 'string' ? e.echo : ''; } catch { return ''; }
+}
+function rememberEcho(echo) {
+  try { if (echo) sessionStorage.setItem(ECHO_KEY, JSON.stringify({ room: state.code, echo })); } catch { /* privat-Modus */ }
+}
+
 function forgetRoom() {
+  try { sessionStorage.removeItem(ECHO_KEY); } catch { /* egal */ }
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ token: state.token, name: state.name, room: '' })); } catch { /* egal */ }
 }
 
 function leave() {
   if (!confirm('Raum verlassen? Dein Foto wird gelöscht.')) return;
-  if (state.net) state.net.send({ t: 'leave' });
+  if (!state.net || !state.net.online || !state.net.send({ t: 'leave' })) {
+    alert('Gerade keine Verbindung. Der große Bildschirm erfährt es sonst nicht. Versuch es gleich nochmal.');
+    return;
+  }
   forgetRoom();
   setTimeout(() => disconnect('Du hast den Raum verlassen. Dein Foto ist gelöscht.'), 250);
 }
@@ -310,6 +377,8 @@ let selfieMode = 'idle'; // idle | live | checking | ok
 function selfieReset(message) {
   selfieMode = 'idle';
   state.pendingFace = null;
+  state.faceConfirmed = false;
+  $('selfie-frame').classList.remove('blitz', 'sucht', 'passt', 'fx-knall');
   $('selfie-msg').textContent = message || '';
   $('selfie-still').hidden = true;
   $('selfie-video').hidden = true;
@@ -331,6 +400,7 @@ async function selfieButton() {
     try {
       $('btn-selfie').disabled = true;
       await startCamera($('selfie-video'));
+      if (state.screen !== 's-selfie') { stopCamera($('selfie-video')); return; } // inzwischen woanders
       $('selfie-video').hidden = false; $('selfie-empty').hidden = true;
       selfieMode = 'live';
       $('btn-selfie').textContent = 'Foto machen';
@@ -344,8 +414,11 @@ async function selfieButton() {
     const lib = await loadFaceLib();
     const canvas = lib.toCanvas($('selfie-video'), { maxSide: SELFIE_MAX_SIDE });
     stopCamera($('selfie-video'));
+    if (fxOn()) replay($('selfie-frame'), 'blitz'); // Foto gemacht: kurzer Blitz
+    buzz(30);
     await checkSelfie(canvas, true);
   } else if (selfieMode === 'ok') {
+    state.faceConfirmed = true; // erst jetzt darf das Foto raus, auch von selbst nach Neuverbinden
     sendSelfie();
   }
 }
@@ -361,6 +434,7 @@ async function checkSelfie(canvas, mirrored) {
   still.hidden = false; $('selfie-video').hidden = true; $('selfie-empty').hidden = true;
   $('btn-selfie').disabled = true; $('btn-selfie').textContent = 'Suche dein Gesicht …';
   $('selfie-msg').textContent = '';
+  $('selfie-frame').classList.add('sucht');
   try {
     const lib = await loadFaceLib();
     const face = await lib.createFace(canvas, state.name, 0.85);
@@ -376,6 +450,11 @@ async function checkSelfie(canvas, mirrored) {
 function acceptSelfie(face) {
   state.pendingFace = { width: face.width, height: face.height, imageDataUrl: face.imageDataUrl, landmarks: face.landmarks };
   selfieMode = 'ok';
+  const frame = $('selfie-frame');
+  frame.classList.remove('sucht');
+  frame.classList.add('passt');
+  replay(frame, 'fx-knall');
+  buzz([30, 40, 60]);
   $('selfie-title').textContent = 'Passt das so?';
   $('btn-selfie').disabled = false;
   $('btn-selfie').textContent = 'Passt, abschicken';
@@ -445,14 +524,26 @@ function renderWait() {
   }
 }
 
-$('btn-redo').addEventListener('click', () => { selfieReset(''); show('s-selfie'); });
+$('btn-redo').addEventListener('click', () => { selfieReset(''); show(state.consent ? 's-selfie' : 's-consent'); });
 
 // ---------- Schritt 5 und 6: Enthüllung und Maske ----------
+
+/** Fremdes Gesicht überall wegwerfen: aus der Maske und aus dem Vorschaubild der Karte. */
+function dropTargetFace() {
+  if (state.mask) state.mask.clearFace();
+  $('reveal-head').textContent = '';
+}
 
 async function getMask() {
   if (!state.mask) {
     const { LiveMask } = await import('./mask-view.js');
     state.mask = new LiveMask({ canvas: $('mask-canvas'), video: $('cam'), onStats: onMaskStats });
+    // Handy während der Aufnahme gedreht: Der Clip hätte das falsche Format. Aufnahme verwerfen und Bescheid sagen.
+    state.mask.onResize = () => {
+      if (!state.rec) return;
+      cancelRecording(); recIdle();
+      $('rec-hint').textContent = 'Handy gedreht: Die Aufnahme wurde abgebrochen. Bitte nochmal.';
+    };
   }
   return state.mask;
 }
@@ -515,12 +606,15 @@ async function startMask() {
     maskMessage(cameraErrorText(err));
     return;
   }
+  if (state.screen !== 's-mask') { stopMask(); return; } // Bild schon verlassen: Kamera wieder aus
   try {
     const mask = await getMask();
     if (!a.prepared) a.triangles = await mask.setFace(a.face);
     mask.setMaskEnabled(state.maskOn);
     maskMessage('Lade Maske …');
+    if (state.screen !== 's-mask') { stopMask(); return; }
     await mask.start();
+    if (state.screen !== 's-mask') { stopMask(); return; }
     maskMessage('');
   } catch (err) {
     console.error(err);
@@ -569,9 +663,16 @@ function loadRecLib() {
 
 let recTimer = 0, recStart = 0, recBusy = false;
 
+/** Aussehen während der Aufnahme: pulsender Rahmen und REC. Liegt nur über dem Bild, nicht im Clip. */
+function recLook(on) {
+  $('s-mask').classList.toggle('nimmt-auf', !!on);
+  if (!on) $('rec-bar').classList.remove('knapp');
+}
+
 /** Knopf und Hinweis im Ruhezustand. */
 function recIdle() {
   clearInterval(recTimer);
+  recLook(false);
   $('rec-count').hidden = true;
   $('rec-bar').hidden = true;
   $('btn-mask-toggle').hidden = false;
@@ -579,7 +680,7 @@ function recIdle() {
   btn.hidden = false;
   btn.disabled = !state.maskReady;
   btn.textContent = state.maskReady ? 'Aufnahme starten' : 'Maske lädt …';
-  $('rec-hint').textContent = state.maskReady ? `${CLIP_SECONDS} Sekunden. Nur du und der große Bildschirm sehen den Clip.` : '';
+  $('rec-hint').textContent = state.maskReady ? `${CLIP_SECONDS} Sekunden. Der Clip läuft bei der Premiere am großen Bildschirm und auf den Handys im Raum.` : '';
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -606,6 +707,7 @@ async function recordButton() {
     for (const n of [3, 2, 1]) {
       $('rec-count').hidden = false;
       $('rec-count').textContent = String(n);
+      replay($('rec-count'), 'fx-zahl');
       if (navigator.vibrate) navigator.vibrate(40);
       await wait(750);
       if (state.screen !== 's-mask') return;
@@ -618,11 +720,19 @@ async function recordButton() {
     recStart = Date.now();
     if (navigator.vibrate) navigator.vibrate(120);
     $('rec-bar').hidden = false;
+    recLook(true);
     btn.hidden = false; btn.disabled = true; btn.textContent = 'Fertig';
+    let shownLeft = -1;
     const tick = () => {
       const sec = (Date.now() - recStart) / 1000;
       $('rec-fill').style.width = Math.min(100, (sec / CLIP_SECONDS) * 100) + '%';
-      $('rec-time').textContent = String(Math.max(0, Math.ceil(CLIP_SECONDS - sec)));
+      const left = Math.max(0, Math.ceil(CLIP_SECONDS - sec));
+      if (left !== shownLeft) {
+        shownLeft = left;
+        $('rec-time').textContent = String(left);
+        // Die letzten 3 Sekunden: Leiste wird gelb, die Zahl springt, das Handy tickt
+        if (left <= 3 && left > 0) { $('rec-bar').classList.add('knapp'); replay($('rec-time'), 'fx-zahl'); buzz(25); }
+      }
       if (sec >= MIN_CLIP_SECONDS) btn.disabled = false;
       if (sec >= CLIP_SECONDS) finishRecording();
     };
@@ -644,6 +754,7 @@ async function finishRecording() {
   if (!rec) return;
   state.rec = null;
   clearInterval(recTimer);
+  recLook(false);
   if (state.mask) state.mask.frameHook = null;
   const round = state.assign ? state.assign.round : -1;
   $('btn-rec').disabled = true; $('btn-rec').textContent = 'Speichere …';
@@ -654,7 +765,8 @@ async function finishRecording() {
     $('rec-hint').textContent = 'Da kam kein Bild an. Nochmal versuchen.';
     return;
   }
-  state.clip = { round, blob, mime: blob.type || rec.mime, data: null, sending: false, sent: false, progress: 0, error: '' };
+  state.clip = { round, blob, mime: blob.type || rec.mime, data: null, sending: false, sent: false, progress: 0, error: '',
+    replaces: !!(state.stage && state.stage.phase === 'play' && state.stage.haveClip) }; // der Host hat noch den alten Versuch
   state.redo = false;
   showSent();
   sendClip();
@@ -663,6 +775,7 @@ async function finishRecording() {
 /** Aufnahme abbrechen und wegwerfen (Maske geschlossen, Runde vorbei). */
 function cancelRecording() {
   clearInterval(recTimer);
+  recLook(false);
   const rec = state.rec;
   state.rec = null;
   if (state.mask) state.mask.frameHook = null;
@@ -783,14 +896,28 @@ function cleanStage(st) {
 
 function onStage(raw) {
   const st = cleanStage(raw);
+  const before = state.stage;
   state.stage = st;
   if (!st) return;
+  if (st.phase !== 'premiere') state.votedKey = '';
+  if (st.phase === 'play' && state.assign && state.assign.round !== st.round) {
+    // Neue Runde, die neue Zuteilung ist noch unterwegs: den alten Stand nicht mehr zeigen
+    state.assign = null; state.clip = null; state.redo = false;
+  }
+  // Neue Phase (oder neue Runde): Vorhang. Danach zeigt route() den passenden Bildschirm.
+  const newPhase = !before || before.phase !== st.phase || (st.phase === 'play' && before.round !== st.round);
   if (st.phase === 'play') {
-    if (state.shows.size || state.finalSig) { dropShows(); clearConfetti(); state.finalSig = ''; }
+    if (state.shows.size || state.finalSig) { dropShows(); clearConfetti(); state.finalSig = ''; clearTimeout(finalTimer); }
+    if (newPhase && calm()) sceneChange(`Runde ${st.round + 1}`);
     const c = state.clip;
     // Der Host hat meinen Clip nicht (mehr), ich habe ihn aber noch: von selbst nochmal schicken.
-    if (c && c.round === st.round && !st.haveClip && !c.sending) { c.sent = false; sendClip(); }
-    if (c && c.round === st.round && st.haveClip) { c.sent = true; c.sending = false; }
+    if (c && c.round === st.round && c.replaces) {
+      // Neuer Versuch: "haveClip" meint noch den alten. Angekommen ist er erst mit clipOk.
+      if (!c.sent && !c.sending) sendClip();
+    } else {
+      if (c && c.round === st.round && !st.haveClip && !c.sending) { c.sent = false; sendClip(); }
+      if (c && c.round === st.round && st.haveClip) { c.sent = true; c.sending = false; }
+    }
     fillTask();
     route();
     if (state.screen === 's-sent') renderSent();
@@ -798,6 +925,7 @@ function onStage(raw) {
   }
   // Premiere oder Finale: Maske und Aufnahme sind vorbei
   state.redo = false;
+  if (newPhase && calm()) sceneChange(st.phase === 'final' ? 'Finale!' : 'Premiere!');
   route();
   if (st.phase === 'premiere') pullNext();
 }
@@ -1024,34 +1152,52 @@ function showFinal() {
   const st = state.stage;
   if (!st || st.phase !== 'final') return;
   $('final-kicker').textContent = `Runde ${st.round + 1} ist durch`;
-  $('final-title').textContent = st.place === 1 ? 'Du hast gewonnen!' : st.place ? `Platz ${st.place}` : 'Runde vorbei';
-  $('final-points').textContent = st.place ? `${st.points} Punkte` : '';
   const sig = st.round + '|' + st.table.map((r) => r.name + ':' + r.points).join(',');
-  const fresh = sig !== state.finalSig;
-  state.finalSig = sig;
+  if (sig !== state.finalSig) {
+    state.finalSig = sig;
+    clearTimeout(finalTimer);
+    // Am großen Bildschirm fährt erst das Podest hoch. Das Handy verrät den Sieger nicht vorher.
+    const waitMs = calm() ? podiumSeconds(st.table) * 1000 : 0;
+    if (waitMs) {
+      $('final-title').textContent = 'Trommelwirbel …';
+      $('final-points').textContent = 'Schau auf den großen Bildschirm.';
+      $('final-table').textContent = '';
+      $('final-awards').textContent = '';
+      replay($('final-title'), 'fx-knall');
+      finalTimer = setTimeout(() => revealFinal(sig), waitMs);
+    } else revealFinal(sig);
+  }
+  if (state.screen !== 's-final') show('s-final');
+  keepAwake();
+}
+
+/** Platz, Punkte und Tabelle zeigen. sig stellt sicher, dass es noch dasselbe Finale ist. */
+function revealFinal(sig) {
+  const st = state.stage;
+  if (!st || st.phase !== 'final' || state.finalSig !== sig) return;
+  const won = st.place === 1 && st.points > 0;
+  $('final-title').textContent = won ? 'Du hast gewonnen!' : st.place === 1 ? 'Kein Sieger' : st.place ? `Platz ${st.place}` : 'Runde vorbei';
+  $('final-points').textContent = st.place ? `${st.points} Punkte` : '';
   const list = $('final-table');
-  if (fresh) {
-    list.textContent = '';
-    for (const [i, row] of st.table.entries()) {
-      const li = document.createElement('li');
-      li.className = 'fx-reihe';
-      li.style.setProperty('--i', String(i));
-      const place = document.createElement('b'); place.textContent = row.place + '.';
-      const name = document.createElement('span'); name.textContent = row.name;
-      const pts = document.createElement('i'); pts.textContent = String(row.points);
-      li.append(place, name, pts);
-      li.classList.toggle('ich', row.name === state.name);
-      list.appendChild(li);
-    }
-    replay($('final-title'), 'fx-knall');
-    if (st.place === 1) confettiRain(3800);
+  list.textContent = '';
+  for (const [i, row] of st.table.entries()) {
+    const li = document.createElement('li');
+    li.className = 'fx-reihe';
+    li.style.setProperty('--i', String(i));
+    const place = document.createElement('b'); place.textContent = row.place + '.';
+    const name = document.createElement('span'); name.textContent = row.name;
+    const pts = document.createElement('i'); pts.textContent = String(row.points);
+    li.append(place, name, pts);
+    li.classList.toggle('ich', row.name === state.name);
+    list.appendChild(li);
   }
   const aw = [];
   if (st.awards.imitation.length) aw.push('Beste Imitation: ' + st.awards.imitation.join(', '));
   if (st.awards.laughs.length) aw.push('Größter Lachflash: ' + st.awards.laughs.join(', '));
   $('final-awards').textContent = aw.join(' · ');
-  if (state.screen !== 's-final') { show('s-final'); if (navigator.vibrate) navigator.vibrate(st.place === 1 ? [80, 60, 80, 60, 200] : 100); }
-  keepAwake();
+  replay($('final-title'), 'fx-knall');
+  if (won) confettiRain(3800);
+  buzz(won ? [80, 60, 80, 60, 200] : 100);
 }
 $('btn-mask-close').addEventListener('click', () => {
   state.redo = false;

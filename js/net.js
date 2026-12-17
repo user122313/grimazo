@@ -11,6 +11,7 @@ const CONNECT_TIMEOUT_MS = 9000;
 // Große Nachrichten (Clip): Der Empfänger bestätigt alle paar Stücke. So sieht das Handy den Fortschritt,
 // und beide Seiten wissen, dass der andere noch da ist, auch wenn der Versand eine halbe Minute dauert.
 const ACK_EVERY = 8;
+const NO_HELLO_MS = 45000;          // so lange darf eine Verbindung offen sein, ohne Spieler zu werden
 const BIG_MAX_PARTS = 1400;         // 1400 Stücke = ca. 16 MB Text (12 MB Video)
 const BIG_STALL_MS = 45000;         // so lange darf zwischen zwei Bestätigungen nichts kommen
 const PARTS_PER_10S = 4000;         // Bremse gegen Stück-Flut
@@ -45,6 +46,7 @@ export class HostNet {
     this.onActivity = onActivity || (() => {}); // ein Stück einer großen Nachricht kam an
     this.peer = null;
     this.conns = new Set();
+    this.known = new WeakSet(); // Verbindungen, die zu einem Spieler im Raum gehören
     this.stopped = false;
   }
 
@@ -97,11 +99,15 @@ export class HostNet {
   }
 
   _wire(conn) {
-    const unpacker = new Unpacker(BIG_MAX_PARTS);
+    const unpacker = new Unpacker(BIG_MAX_PARTS, 2); // ein Handy schickt höchstens Selfie und Clip gleichzeitig
     const flood = { start: 0, count: 0 };
     this.conns.add(conn);
+    // Wer sich nicht als Spieler meldet, fliegt nach kurzer Zeit raus (45 s decken auch das Warten auf "Reinlassen").
+    setTimeout(() => { if (this.conns.has(conn) && !this.known.has(conn)) this.closeConn(conn, 0); }, NO_HELLO_MS);
     conn.on('data', (raw) => {
       if (raw && raw.t === '#') {
+        // Große Nachrichten (Selfie, Clip) nimmt der Host erst an, wenn die Verbindung zu einem Spieler gehört.
+        if (!this.known.has(conn)) { this.closeConn(conn, 0); return; }
         const now = Date.now();
         if (now - flood.start > 10000) { flood.start = now; flood.count = 0; }
         if (++flood.count > PARTS_PER_10S) { this.closeConn(conn, 0); return; }
@@ -122,6 +128,9 @@ export class HostNet {
   }
 
   send(conn, obj) { return sendPacked(conn, obj); }
+
+  /** Der Host hat diese Verbindung als Spieler angenommen: Ab jetzt darf sie große Nachrichten schicken. */
+  markKnown(conn) { this.known.add(conn); }
 
   closeConn(conn, afterMs = 300) {
     setTimeout(() => { try { conn.close(); } catch { /* schon zu */ } }, afterMs);

@@ -29,6 +29,7 @@
         <span id="net-state" class="pille" data-state="connecting">Verbinde …</span>
         <button id="btn-sound" class="btn klein papier" aria-pressed="true">Ton an</button>
         <button id="btn-fx" class="btn klein papier" aria-pressed="true">Effekte an</button>
+        <button id="btn-theme" class="btn klein papier" aria-label="Farbwelt wechseln">Farben: Nacht</button>
         <button id="btn-full" class="btn klein papier">Vollbild</button>
         <button id="btn-close" class="btn klein papier">Raum schließen</button>
       </div>
@@ -102,7 +103,7 @@
     <section id="final" class="finale" hidden>
       <div class="sieger">
         <p class="zaehler" id="final-kicker">Runde 1 ist durch</p>
-        <div id="final-head" class="head"><div class="head-foto"></div></div>
+        <div id="final-podium" class="podest" aria-hidden="true"></div>
         <h2 id="final-winner"></h2>
         <p id="final-awards" class="von"></p>
       </div>
@@ -115,6 +116,9 @@
       </div>
     </section>
   </main>
+
+  <!-- Vorhang für den Wechsel zwischen den Phasen -->
+  <div id="curtain" class="vorhang" hidden aria-hidden="true"><div class="vorhang-band a"></div><div class="vorhang-band b"></div><p class="vorhang-text"></p></div>
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>

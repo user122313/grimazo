@@ -54,6 +54,10 @@ export const sfx = {
     tone(880, 0.1, stark > 1 ? 0.14 : 0.35, { type: 'triangle', gain: 0.2 });
     if (stark > 1) { tone(1109, 0.22, 0.14, { type: 'triangle', gain: 0.2 }); tone(1319, 0.34, 0.55, { type: 'triangle', gain: 0.22 }); }
   },
+  /** Der Vorhang fährt zu: Wechsel in die nächste Phase. */
+  curtain() { tone(200, 0, 0.3, { type: 'sawtooth', gain: 0.04, slideTo: 620 }); tone(392, 0.32, 0.1, { type: 'triangle', gain: 0.14 }); tone(587, 0.42, 0.16, { type: 'triangle', gain: 0.16 }); },
+  /** Ein Platz fährt aufs Podest. platz: 3, 2 oder 1 (je besser, desto höher der Ton). */
+  step(platz = 3) { const f = platz <= 1 ? 660 : platz === 2 ? 495 : 392; tone(f * 0.5, 0, 0.5, { type: 'triangle', gain: 0.16, slideTo: f }); tone(f, 0.45, 0.16, { type: 'triangle', gain: 0.18 }); },
   /** Vorhang auf: die Premiere beginnt. */
   whoosh() { tone(160, 0, 0.45, { type: 'sawtooth', gain: 0.05, slideTo: 900 }); tone(784, 0.4, 0.3, { type: 'triangle', gain: 0.18 }); },
   shuffle() {

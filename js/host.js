@@ -5,15 +5,17 @@ import {
   PROTOCOL, MIN_PLAYERS, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
   canStart, start, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
   swapCard, setClip, clipStatus, startPremiere, currentClip, castVote, voteStatus, closeVote, nextClip,
-  standings, stageFor, nextRound, CLIP_SECONDS, setOptions, MODES, PHONE_CLIPS, REACTIONS,
+  standings, stageFor, nextRound, CLIP_SECONDS, setOptions, MODES, PHONE_CLIPS, REACTIONS, THEMES, THEME_NAMES, PODIUM, podium,
+  undoResults, pruneGhosts, echoFor, makeSecret,
 } from './game.js';
 import { HostNet } from './net.js';
 import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, RateLimit } from './validate.js';
 import { sfx, unlockAudio, setMuted } from './sfx.js';
 import { makeThumb, fillHead } from './thumb.js';
-import { setFx, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown } from './fx.js';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS } from './fx.js';
 
 const STORE_KEY = 'grimazo.host.v1';
+const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)
 const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#ff8a3d', '#b58cff', '#b8f03a', '#ff6b6b'];
 const $ = (id) => document.getElementById(id);
 const debug = new URLSearchParams(location.search).has('debug');
@@ -30,13 +32,21 @@ let clipPlayed = false;          // der laufende Clip ist einmal durchgelaufen
 let revealKey = '';              // für welchen Clip das Ergebnis schon enthüllt wurde
 let revealBusy = false;          // die Prozentzahl zählt gerade hoch
 let finalSig = '';               // welche Tabelle im Finale gerade steht
+let finalTimers = [];            // Töne und Konfetti, die zum Podest gehören
+const podiumEls = new Map();     // Spieler-ID -> Foto-Element auf dem Podest
+let holdView = false;            // der Vorhang fährt gerade zu: die alte Ansicht bleibt noch kurz stehen
+let themeWanted = THEMES[0];
 let lastLobbyJson = '';
 let shuffleUntil = 0;
 
 // ---------- Speichern (nur in diesem Tab, weg wenn der Tab zugeht) ----------
 
+/** Länger als 2 Stunden nicht angefasst: Der gespeicherte Raum gilt als vorbei. */
+const SAVED_MAX_MS = 2 * 60 * 60 * 1000;
+
 function persist() {
   if (!room) return;
+  room.savedAt = Date.now();
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify(room)); }
   catch (err) { console.warn('Zwischenspeichern ging nicht (Speicher voll?):', err); }
 }
@@ -44,11 +54,15 @@ function persist() {
 function loadSaved() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
+    // Ein alter Raum (Tab nach Stunden wiederhergestellt) wird nicht fortgesetzt: Die Selfies darin werden gelöscht.
+    if (saved && !(Date.now() - saved.savedAt < SAVED_MAX_MS)) { sessionStorage.removeItem(STORE_KEY); return null; }
     if (saved && typeof saved.code === 'string' && Array.isArray(saved.players)) {
+      if (typeof saved.secret !== 'string' || !saved.secret) saved.secret = makeSecret();
       for (const key of ['clips', 'swapped', 'results', 'scores']) if (!saved[key] || typeof saved[key] !== 'object') saved[key] = {};
       if (saved.show === undefined) saved.show = null;
       if (!MODES.includes(saved.mode)) saved.mode = 'karte';
       if (!PHONE_CLIPS.includes(saved.phoneClips)) saved.phoneClips = 'stumm';
+      if (!THEMES.includes(saved.theme)) saved.theme = THEMES[0];
       return saved;
     }
   } catch { /* kaputt = kein Raum */ }
@@ -81,6 +95,7 @@ async function openRoom() {
       await candidate.open();
       net = candidate;
       room = createRoom(code);
+      setOptions(room, { theme: themeWanted });
       persist();
       showRoom();
       return;
@@ -99,12 +114,12 @@ async function openRoom() {
 /** Nach F5: denselben Raum wieder aufmachen. Die Handys verbinden sich von selbst neu. */
 async function resumeRoom(saved) {
   room = saved;
-  for (const p of room.players) p.lastSeen = 0; // alle gelten als weg, bis sie sich melden
+  for (const p of room.players) { p.lastSeen = 0; p.goneAt = Date.now(); } // alle gelten als weg, bis sie sich melden
   // Die Clips lagen nur im Speicher und sind nach dem Neuladen weg. Die Handys schicken sie von selbst nochmal.
   if (room.phase === 'play' || room.phase === 'premiere') {
     if (room.phase === 'premiere') {
-      for (const [id, r] of Object.entries(room.results)) room.scores[id] = Math.max(0, (room.scores[id] || 0) - r.points);
-      room.phase = 'play'; room.show = null; room.results = {};
+      undoResults(room);
+      room.phase = 'play'; room.show = null;
     }
     room.clips = {};
     persist();
@@ -112,9 +127,11 @@ async function resumeRoom(saved) {
   showRoom();
   setNetState('reconnecting');
   for (let attempt = 0; attempt < 12; attempt++) {
-    const candidate = makeNet(room.code);
+    if (room !== saved) return; // inzwischen geschlossen (oder ein neuer Raum ist offen)
+    const candidate = makeNet(saved.code);
     try {
       await candidate.open();
+      if (room !== saved) { candidate.stop(); return; }
       net = candidate;
       return;
     } catch (err) {
@@ -123,8 +140,9 @@ async function resumeRoom(saved) {
       await wait(1500);
     }
   }
+  if (room !== saved) return;
   setNetState('error');
-  $('hint').textContent = 'Der Raum ließ sich nicht wieder öffnen. „Raum schließen“ und neu öffnen.';
+  say('Der Raum ließ sich nicht wieder öffnen. „Raum schließen“ und neu öffnen.', Infinity);
 }
 
 function closeRoom() {
@@ -135,6 +153,10 @@ function closeRoom() {
   const old = net;
   setTimeout(() => old && old.stop(), 400); // kurz warten, damit "closed" noch rausgeht
   net = null; room = null;
+  holdView = false;
+  notice = { text: '', until: 0 };
+  endTakeover();
+  leaveFinal();
   dropClips();
   connByToken.clear(); headEls.clear(); thumbs.clear();
   $('heads').textContent = '';
@@ -195,6 +217,7 @@ function handleMessage(conn, msg) {
   if (!info.limit.hit(now)) { net.closeConn(conn, 0); return; }
 
   if (msg.t === 'hello') return onHello(conn, info, msg, now);
+  if (msg.t === 'ping' && takeover && takeover.conn === conn) { net.send(conn, { t: 'pong' }); return; } // wartet auf das Ja
   if (!info.token || connByToken.get(info.token) !== conn) return; // erst "hello", und nur die aktuelle Verbindung zählt
   const player = touch(room, info.token, now);
   if (!player) return;
@@ -284,9 +307,16 @@ function handleMessage(conn, msg) {
 function onHello(conn, info, msg, now) {
   const check = checkHello(msg, PROTOCOL);
   if (!check.ok) { net.send(conn, { t: 'reject', reason: check.reason || 'bad', msg: check.msg }); net.closeConn(conn); return; }
+  // Eine Verbindung = ein Gerät = ein Geheimnis. Ein zweites "hello" mit anderem Geheimnis legt keine weiteren Plätze an.
+  if (info.token && info.token !== msg.token) { net.send(conn, { t: 'reject', reason: 'bad', msg: 'Verbindung fehlerhaft. Seite neu laden.' }); net.closeConn(conn); return; }
   const res = join(room, { token: msg.token, name: msg.name, now });
+  if (!res.ok && res.reason === 'takeover') { askTakeover(conn, info, msg, res.name); return; }
   if (!res.ok) { net.send(conn, { t: 'reject', reason: res.reason, msg: res.msg }); net.closeConn(conn); return; }
+  admit(conn, info, msg, res, now);
+}
 
+/** Der Spieler ist drin: Verbindung merken, Stand schicken. */
+function admit(conn, info, msg, res, now) {
   // Alte Verbindung desselben Spielers ablösen (z. B. nach Neuladen am Handy)
   const old = connByToken.get(msg.token);
   if (old && old !== conn) { net.send(old, { t: 'replaced' }); net.closeConn(old); }
@@ -297,11 +327,12 @@ function onHello(conn, info, msg, now) {
   }
   info.token = msg.token;
   connByToken.set(msg.token, conn);
+  net.markKnown(conn);
 
   const p = res.player;
   net.send(conn, {
     t: 'welcome',
-    you: { name: p.name, color: colorOf(p), hasFace: !!p.face },
+    you: { name: p.name, color: colorOf(p), hasFace: !!p.face, echo: echoFor(room, msg.token) },
     lobby: publicLobby(room, now),
   });
   // Erst der Stand, dann die Zuteilung: So weiß das Handy schon, ob sein Clip da ist.
@@ -312,14 +343,67 @@ function onHello(conn, info, msg, now) {
   persist(); render(); broadcastLobby(true);
 }
 
+// ---------- Platz mit neuem Gerät übernehmen: nur mit Ja am großen Bildschirm ----------
+
+let takeover = null; // { conn, info, msg, name, timer }
+let takeoverAskedAt = 0;
+
+function takeoverBar() {
+  let bar = $('takeover');
+  if (bar) return bar;
+  bar = document.createElement('div');
+  bar.id = 'takeover'; bar.className = 'frage-leiste'; bar.hidden = true;
+  bar.setAttribute('role', 'alertdialog');
+  const text = document.createElement('p'); text.id = 'takeover-text';
+  const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn klein'; yes.textContent = 'Reinlassen';
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'btn klein papier'; no.textContent = 'Ablehnen';
+  yes.addEventListener('click', () => endTakeover(true));
+  no.addEventListener('click', () => endTakeover(false));
+  bar.append(text, yes, no);
+  document.body.appendChild(bar);
+  return bar;
+}
+
+function askTakeover(conn, info, msg, name) {
+  const now = Date.now();
+  if (takeover || now - takeoverAskedAt < 5000) {
+    net.send(conn, { t: 'reject', reason: 'name', msg: `„${name}“ gibt es schon. Nimm einen anderen Namen oder versuch es gleich nochmal.` });
+    net.closeConn(conn);
+    return;
+  }
+  takeoverAskedAt = now;
+  takeover = { conn, info, msg, name, timer: setTimeout(() => endTakeover(false), 30000) };
+  net.send(conn, { t: 'wait', msg: 'Schau zum großen Bildschirm: Dort muss dich jemand reinlassen.' });
+  const bar = takeoverBar();
+  $('takeover-text').textContent = `„${name}“ ist nicht verbunden. Jemand will den Platz mit einem anderen Gerät übernehmen. Ist das wirklich ${name}?`;
+  bar.hidden = false;
+  sfx.join();
+}
+
+function endTakeover(yes) {
+  const t = takeover;
+  takeover = null;
+  const bar = $('takeover');
+  if (bar) bar.hidden = true;
+  if (!t) return;
+  clearTimeout(t.timer);
+  if (!room || !net) return;
+  const now = Date.now();
+  const res = yes ? join(room, { token: t.msg.token, name: t.msg.name, now, allowTakeover: true }) : { ok: false, reason: 'name', msg: 'Der große Bildschirm hat abgelehnt. Nimm einen anderen Namen.' };
+  if (!res.ok) { net.send(t.conn, { t: 'reject', reason: res.reason, msg: res.msg }); net.closeConn(t.conn); return; }
+  admit(t.conn, t.info, t.msg, res, now);
+}
+
 function handleDisconnect(conn) {
+  if (takeover && takeover.conn === conn) { clearTimeout(takeover.timer); takeover = null; const bar = $('takeover'); if (bar) bar.hidden = true; }
   const info = connInfo.get(conn);
   if (!info || !info.token || !room) return;
   if (connByToken.get(info.token) !== conn) return; // war schon abgelöst
   connByToken.delete(info.token);
   const p = findPlayer(room, info.token);
-  if (p) p.lastSeen = 0; // sofort als weg zeigen
+  if (p) { p.lastSeen = 0; p.goneAt = Date.now(); } // sofort als weg zeigen
   render(); broadcastLobby();
+  maybeAutoClose(); // vielleicht fehlte nur noch diese Stimme
 }
 
 function dropPlayer(token, why) {
@@ -333,13 +417,24 @@ function dropPlayer(token, why) {
   thumbs.delete(p.id);
   sfx.leave();
   persist(); render(); broadcastLobby(true);
-  if (wasPlaying) $('hint').textContent = `${p.name} ist raus. Die Runde wurde beendet.`;
+  if (wasPlaying) say(`${p.name} ist raus. Die Runde wurde beendet.`);
 }
 
 // ---------- Start und Ende der Runde ----------
 
+/**
+ * Wechsel in eine neue Phase: Vorhang zu, dahinter die neue Ansicht, Vorhang auf.
+ * Solange der Vorhang zufährt, bleibt die alte Ansicht stehen. Ohne Effekte wechselt die Ansicht sofort.
+ */
+function changeScene(text) {
+  if (!fxOn()) { render(); return; }
+  holdView = true;
+  sfx.curtain();
+  curtain($('curtain'), text).then(() => { holdView = false; render(); });
+}
+
 function doStart() {
-  if (!room) return;
+  if (!room || holdView) return;
   const res = start(room, Date.now());
   if (!res.ok) { $('hint').textContent = res.why; return; }
   beginRound();
@@ -355,14 +450,17 @@ function beginRound() {
     if (a) send(p.token, { t: 'assign', ...a });
   }
   broadcastLobby(true);
-  shuffleUntil = Date.now() + 2400;
-  playShuffle();
-  render();
-  setTimeout(render, 2450);
+  // Gemischt wird erst, wenn der Vorhang wieder aufgeht, sonst sieht man den Anfang nicht.
+  const lead = fxOn() ? CURTAIN_SWAP_MS : 0;
+  const round = room.round;
+  shuffleUntil = Date.now() + lead + 2400;
+  changeScene(`Runde ${round + 1}`);
+  setTimeout(() => { if (room && room.phase === 'play' && room.round === round) playShuffle(); }, lead);
+  setTimeout(render, lead + 2450);
 }
 
 function doBackToLobby() {
-  if (!room) return;
+  if (!room || holdView) return;
   if (room.phase === 'premiere' && !confirm('Premiere abbrechen? Die Clips dieser Runde sind dann weg.')) return;
   backToLobby(room);
   dropClips();
@@ -370,7 +468,7 @@ function doBackToLobby() {
 }
 
 function doNextRound() {
-  if (!room) return;
+  if (!room || holdView) return;
   const res = nextRound(room, Date.now());
   if (!res.ok) { // z. B. jemand ist gerade offline: dann wartet die Lobby
     dropClips();
@@ -383,22 +481,26 @@ function doNextRound() {
 // ---------- Premiere ----------
 
 function doPremiere() {
-  if (!room) return;
+  if (!room || holdView) return;
   const res = startPremiere(room);
-  if (!res.ok) { $('hint').textContent = res.why; return; }
+  if (!res.ok) { say(res.why, 5000); return; }
   persist(); broadcastLobby(true); broadcastStage();
-  render();
+  changeScene('Premiere!');
 }
 
 /** Der Knopf auf der Bühne: erst Wertung zeigen, dann nächster Clip, am Ende das Finale. */
+let stageLockUntil = 0;
 function stageNext() {
-  if (!room || room.phase !== 'premiere') return;
+  if (!room || room.phase !== 'premiere' || holdView) return;
+  // Derselbe Knopf heißt nacheinander "Wertung zeigen" und "Nächster Clip": Ein Doppelklick darf nicht beides auslösen.
+  const now = Date.now();
+  if (now < stageLockUntil) return;
+  stageLockUntil = now + 900;
   const clip = currentClip(room);
   if (clip && clip.step === 'vote') { doCloseVote(); return; }
   const res = nextClip(room);
-  if (res.final) sfx.win();
   persist(); broadcastLobby(true); broadcastStage();
-  render();
+  if (res.final) changeScene('Finale!'); else render();
 }
 
 function doCloseVote() {
@@ -406,6 +508,7 @@ function doCloseVote() {
   const clip = currentClip(room);
   if (!clip || clip.step !== 'vote') return;
   closeVote(room);
+  stageLockUntil = Date.now() + 900; // die Wertung kam gerade (vielleicht von selbst): ein Klick jetzt soll sie nicht überspringen
   persist(); broadcastStage(); // der Ton kommt beim Enthüllen (revealResult)
   render();
 }
@@ -496,25 +599,28 @@ function renderFinal() {
   const winners = table.filter((r) => r.place === 1 && r.points > 0);
   $('final-kicker').textContent = `Runde ${room.round + 1} ist durch`;
   $('final-winner').textContent = winners.length ? winners.map((r) => r.name).join(' & ') + (winners.length > 1 ? ' gewinnen!' : ' gewinnt!') : 'Kein Sieger';
-  const first = winners[0] && playerById(room, winners[0].id);
-  const head = $('final-head');
-  head.hidden = !first;
-  if (first) {
-    head.style.setProperty('--c', colorOf(first));
-    fillHead(head.querySelector('.head-foto'), thumbFor(first, render), first.name);
-  }
   const aw = [];
   if (awards.imitation.length) aw.push('Beste Imitation: ' + awards.imitation.join(', '));
   if (awards.laughs.length) aw.push('Größter Lachflash: ' + awards.laughs.join(', '));
   $('final-awards').textContent = aw.join(' · ');
-  // Die Seite malt jede Sekunde neu. Die Tabelle wird nur gebaut, wenn sich etwas geändert hat, sonst würde der Einflug ständig neu starten.
+  // Fotos auf dem Podest nachziehen (das kleine Kopf-Bild ist manchmal erst einen Moment später fertig)
+  for (const [id, foto] of podiumEls) {
+    const p = playerById(room, id);
+    if (p) fillHead(foto, thumbFor(p, render), p.name);
+  }
+  // Die Seite malt jede Sekunde neu. Podest und Tabelle werden nur gebaut, wenn sich etwas geändert hat, sonst würde der Einflug ständig neu starten.
   const sig = room.round + '|' + table.map((r) => r.id + ':' + r.points + ':' + r.place + ':' + r.name).join(',');
   if (sig === finalSig) return;
   finalSig = sig;
-  confettiRain(4200);
-  replay($('final-winner'), 'fx-knall');
+  const showAt = buildPodium(table); // Sekunden, bis der Sieger oben steht
+  const winner = $('final-winner');
+  winner.style.setProperty('--d', showAt + 's');
+  replay(winner, 'fx-spaet');
+  $('final-awards').style.setProperty('--d', (showAt + 0.5) + 's');
+  replay($('final-awards'), 'fx-spaet');
   const list = $('final-table');
   list.textContent = '';
+  list.style.setProperty('--start', Math.round(showAt * 1000 + 700) + 'ms');
   for (const [i, row] of table.entries()) {
     const li = document.createElement('li');
     li.className = 'fx-reihe';
@@ -526,6 +632,64 @@ function renderFinal() {
     li.append(place, name, now, pts);
     list.appendChild(li);
   }
+}
+
+/**
+ * Baut das Podest: Die besten drei mit Punkten. Der schlechteste Platz fährt zuerst hoch, der Sieger zuletzt.
+ * Wer gleich viele Punkte hat, steht gleich hoch und kommt gleichzeitig.
+ * Gibt zurück, nach wie vielen Sekunden der Sieger oben steht (0 ohne Effekte).
+ */
+function buildPodium(table) {
+  const box = $('final-podium');
+  box.textContent = '';
+  podiumEls.clear();
+  for (const t of finalTimers) clearTimeout(t);
+  finalTimers = [];
+  const { top, steps } = podium(table); // steps z. B. [3, 2, 1]
+  box.hidden = !top.length;
+  const fx = fxOn();
+  const delayOf = (place) => (fx ? PODIUM.first + steps.indexOf(place) * PODIUM.step : 0);
+  const later = (sec, fn) => finalTimers.push(setTimeout(() => { if (room && room.phase === 'final') fn(); }, sec * 1000));
+  // Im Bild: Zweiter links, Erster in der Mitte, Dritter rechts
+  const order = [];
+  top.forEach((row, i) => { if (i % 2) order.unshift(row); else order.push(row); });
+  box.classList.toggle('viele', top.length > 3); // Gleichstand: mehr als drei stehen oben, etwas kleiner
+  for (const row of order) {
+    const p = playerById(room, row.id);
+    const el = document.createElement('div');
+    el.className = 'podest-platz p' + Math.min(3, row.place);
+    el.style.setProperty('--d', delayOf(row.place) + 's');
+    const head = document.createElement('div'); head.className = 'head';
+    if (p) head.style.setProperty('--c', colorOf(p));
+    const foto = document.createElement('div'); foto.className = 'head-foto';
+    const name = document.createElement('span'); name.className = 'head-name'; name.textContent = row.name;
+    head.append(foto, name);
+    if (row.place === 1) { const crown = document.createElement('span'); crown.className = 'podest-krone'; crown.textContent = '👑'; head.appendChild(crown); }
+    const block = document.createElement('div'); block.className = 'podest-block';
+    const num = document.createElement('b'); num.textContent = String(row.place);
+    const pts = document.createElement('small'); pts.textContent = row.points + (row.points === 1 ? ' Punkt' : ' Punkte');
+    block.append(num, pts);
+    el.append(head, block);
+    box.appendChild(el);
+    if (p) { podiumEls.set(p.id, foto); fillHead(foto, thumbFor(p, render), p.name); }
+    else fillHead(foto, null, row.name);
+  }
+  if (!top.length) return 0; // kein Sieger: keine Fanfare
+  const winAt = delayOf(1);
+  if (!fx) { sfx.win(); return 0; }
+  for (const place of steps) if (place !== 1) later(delayOf(place), () => sfx.step(place));
+  later(winAt, () => sfx.step(1));
+  later(winAt + PODIUM.settle, () => { sfx.win(); confettiRain(4200); shake($('final-podium')); });
+  return winAt + PODIUM.settle;
+}
+
+/** Aufräumen, wenn das Finale vorbei ist. */
+function leaveFinal() {
+  for (const t of finalTimers) clearTimeout(t);
+  finalTimers = [];
+  podiumEls.clear();
+  $('final-podium').textContent = ''; // die Kopf-Bilder sollen nicht versteckt in der Seite bleiben
+  if (finalSig) { finalSig = ''; clearConfetti(); }
 }
 
 function playShuffle() {
@@ -635,6 +799,8 @@ function makeHead() {
 
 function render() {
   if (!room) return;
+  showTheme();
+  if (holdView) return; // der Vorhang fährt gerade zu
   const now = Date.now();
   const playing = room.phase === 'play';
   const shuffling = now < shuffleUntil;
@@ -647,7 +813,7 @@ function render() {
   $('final').hidden = !final;
   if (onStage) { renderStage(); return; }
   if (!onStage && shownClip) { shownClip = ''; revealKey = ''; $('stage-video').pause(); $('stage-intro').hidden = true; }
-  if (!final && finalSig) { finalSig = ''; clearConfetti(); }
+  if (!final) leaveFinal();
   if (final) { renderFinal(); return; }
 
   // Köpfe der Spieler (bleiben im DOM, damit die Einflug-Animation nur einmal läuft)
@@ -725,13 +891,23 @@ function render() {
     const check = canStart(room, now);
     const again = room.round > 0 && Object.keys(room.scores || {}).length > 0;
     $('crowd-title').textContent = n ? 'Wer ist dabei?' : 'Noch keiner da';
-    $('hint').textContent = check.ok ? 'Alle bereit. Los geht’s!' : check.why;
+    const ids = room.players.map((p) => p.id);
+    const sameCrew = room.order && room.order.length === ids.length && room.order.every((t) => ids.includes(t));
+    $('hint').textContent = !check.ok ? check.why : again && !sameCrew ? 'Neue Besetzung: Alle starten wieder bei 0 Punkten.' : 'Alle bereit. Los geht’s!';
     startBtn.hidden = false;
     startBtn.disabled = !check.ok;
     startBtn.textContent = again ? `Runde ${room.round + 1} starten` : 'Start';
     lobbyBtn.hidden = true;
     premiereBtn.hidden = true;
   }
+  if (notice.until > now) $('hint').textContent = notice.text; // eine Meldung bleibt kurz stehen
+}
+
+/** Meldung in der Hinweis-Zeile, die render() nicht gleich wieder überschreibt. */
+let notice = { text: '', until: 0 };
+function say(text, ms = 8000) {
+  notice = { text, until: Date.now() + ms };
+  $('hint').textContent = text;
 }
 
 // ---------- Start ----------
@@ -765,6 +941,22 @@ $('btn-copy').addEventListener('click', async (e) => {
   catch { btn.textContent = 'Ging nicht, Adresse abtippen'; }
   setTimeout(() => { btn.textContent = 'Link kopieren'; }, 2200);
 });
+// Farbwelt: ein Knopf, der reihum wechselt. Geht in jeder Phase, die Handys ziehen sofort mit.
+try { const t = localStorage.getItem(THEME_KEY); if (THEMES.includes(t)) themeWanted = t; } catch { /* kein Speicher: Nacht */ }
+function showTheme() {
+  const theme = applyTheme(room ? room.theme : themeWanted);
+  $('btn-theme').textContent = 'Farben: ' + THEME_NAMES[theme];
+}
+showTheme();
+$('btn-theme').addEventListener('click', () => {
+  if (!room) return;
+  const next = THEMES[(THEMES.indexOf(room.theme) + 1) % THEMES.length];
+  if (!setOptions(room, { theme: next })) return;
+  themeWanted = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* egal */ }
+  sfx.click();
+  persist(); render(); broadcastLobby(true);
+});
 let fxWanted = true;
 try { fxWanted = localStorage.getItem('grimazo.fx') !== '0'; } catch { /* kein Speicher: Effekte bleiben an */ }
 function showFxState() {
@@ -788,7 +980,12 @@ $('btn-sound').addEventListener('click', (e) => {
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 
 // Jede Sekunde prüfen, ob jemand weg ist (Status-Wechsel geht dann auch an die Handys).
-setInterval(() => { if (room) { render(); broadcastLobby(); } }, 1000);
+setInterval(() => {
+  if (!room) return;
+  if (pruneGhosts(room, Date.now()).length) persist();
+  render(); broadcastLobby();
+  maybeAutoClose(); // falls der letzte fehlende Wähler still offline ging
+}, 1000);
 
 window.addEventListener('beforeunload', (e) => {
   if (room && room.players.length && !debug) { e.preventDefault(); e.returnValue = ''; }

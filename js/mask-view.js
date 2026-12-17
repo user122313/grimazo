@@ -44,7 +44,13 @@ export class LiveMask {
 
   clearFace() {
     this.hasFace = false;
-    if (this.renderer) { this.renderer.hasFace = false; this.renderer.updateVisibility(); }
+    const r = this.renderer;
+    if (!r) return;
+    r.hasFace = false; r.updateVisibility();
+    // Das fremde Gesicht auch aus dem Grafik-Speicher nehmen, nicht nur ausblenden
+    const u = r.maskMat && r.maskMat.uniforms;
+    if (r.faceTex) { r.faceTex.dispose(); r.faceTex = null; if (u && u.map) u.map.value = null; }
+    if (r.lowTex) { r.lowTex.dispose(); r.lowTex = null; if (u && u.mapLow) u.mapLow.value = null; }
   }
 
   setMaskEnabled(on) { this._ensureRenderer().setMaskEnabled(on); }
@@ -55,6 +61,7 @@ export class LiveMask {
     r.setBackground(this.video);
     this.smoother.setAspect(this.video.videoWidth / this.video.videoHeight);
     this.smoother.reset();
+    this.sizeKey = this.video.videoWidth + 'x' + this.video.videoHeight;
     this.running = true;
     this.run = (this.run || 0) + 1;
     this._schedule(this.run);
@@ -89,6 +96,16 @@ export class LiveMask {
   _frame(now) {
     const v = this.video, r = this.renderer;
     if (v.readyState < 2 || !v.videoWidth) return;
+    // Handy gedreht: Die Kamera liefert ein anderes Format. Fläche und Glättung neu einstellen, sonst verzerrt es.
+    const sizeKey = v.videoWidth + 'x' + v.videoHeight;
+    if (this.sizeKey && sizeKey !== this.sizeKey) {
+      this.sizeKey = sizeKey;
+      r.setBackground(v);
+      this.smoother.setAspect(v.videoWidth / v.videoHeight);
+      this.smoother.reset();
+      if (this.onResize) this.onResize();
+      return;
+    }
     if (this.landmarker) {
       const t0 = performance.now();
       let lms = null;

@@ -2,6 +2,8 @@
 // Grund: Ein WebRTC-Datenkanal verträgt je nach Browser nur etwa 16 KB pro Nachricht sicher.
 
 export const CHUNK_CHARS = 12000;
+/** Eine halb fertige Nachricht, die so lange kein Stück mehr bekam, wird verworfen. */
+const STALE_MS = 60000;
 
 let counter = 0;
 
@@ -19,19 +21,23 @@ export function pack(obj, size = CHUNK_CHARS) {
 /** Setzt Stücke wieder zusammen. feed() gibt das fertige Objekt zurück oder null, solange Teile fehlen. */
 export class Unpacker {
   /** maxParts begrenzt die Größe einer Nachricht (150 Stücke = ca. 1,8 MB). Schutz gegen Müll-Daten. */
-  constructor(maxParts = 150) { this.parts = new Map(); this.maxParts = maxParts; }
+  /** maxOpen: so viele halb fertige Nachrichten dürfen gleichzeitig offen sein. Die älteste fliegt raus. */
+  constructor(maxParts = 150, maxOpen = 9) { this.parts = new Map(); this.maxParts = maxParts; this.maxOpen = maxOpen; }
 
   feed(msg) {
     if (!msg || msg.t !== '#') return msg || null;
     if (!Number.isInteger(msg.n) || msg.n < 1 || msg.n > this.maxParts || typeof msg.id !== 'string' || typeof msg.d !== 'string' || msg.d.length > CHUNK_CHARS * 2 || !Number.isInteger(msg.i) || msg.i < 0 || msg.i >= msg.n) return null;
     let entry = this.parts.get(msg.id);
     if (!entry) {
-      if (this.parts.size > 8) this.parts.clear(); // halbe Reste nach Abbruch wegwerfen
-      entry = { got: 0, list: new Array(msg.n) };
+      // Halbe Reste wegwerfen: was seit einer Minute kein Stück mehr bekam, und das Älteste, wenn zu viel offen ist
+      const now = Date.now();
+      for (const [id, e] of this.parts) if (now - e.at > STALE_MS) this.parts.delete(id);
+      while (this.parts.size >= this.maxOpen) this.parts.delete(this.parts.keys().next().value);
+      entry = { got: 0, list: new Array(msg.n), at: now };
       this.parts.set(msg.id, entry);
     }
     if (entry.list.length !== msg.n) return null;
-    if (entry.list[msg.i] === undefined) { entry.list[msg.i] = String(msg.d); entry.got++; }
+    if (entry.list[msg.i] === undefined) { entry.list[msg.i] = String(msg.d); entry.got++; entry.at = Date.now(); }
     if (entry.got < msg.n) return null;
     this.parts.delete(msg.id);
     try { return JSON.parse(entry.list.join('')); } catch { return null; }

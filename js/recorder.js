@@ -38,7 +38,8 @@ export class ClipRecorder {
     this.rec = new MediaRecorder(this.stream, { mimeType: this.mime, videoBitsPerSecond: VIDEO_BITS, audioBitsPerSecond: AUDIO_BITS });
     this.rec.addEventListener('dataavailable', (e) => { if (e.data && e.data.size) this.chunks.push(e.data); });
     this.frames = 0;
-    this.drawFrame();
+    this.wantStart = false;
+    // Kein Bild hier: Die WebGL-Fläche ist außerhalb des Render-Schritts leer, das erste Bild wäre schwarz.
   }
 
   /** Nach jedem fertigen Bild der Maske aufrufen. */
@@ -51,12 +52,26 @@ export class ClipRecorder {
     ctx.restore();
     drawLabel(ctx, w, h, this.label);
     this.frames++;
+    if (this.wantStart) this._begin();
   }
 
-  start() { this.rec.start(1000); }
+  /** Startet mit dem nächsten fertigen Bild der Maske, damit der Clip nicht mit einem schwarzen Bild beginnt. */
+  start() {
+    this.wantStart = true;
+    this.startTimer = setTimeout(() => this._begin(), 400); // falls gerade kein Bild kommt
+  }
+
+  _begin() {
+    clearTimeout(this.startTimer);
+    if (!this.wantStart) return;
+    this.wantStart = false;
+    if (this.rec.state === 'inactive') { try { this.rec.start(1000); } catch (err) { console.warn('Aufnahme startet nicht:', err); } }
+  }
 
   /** Beendet die Aufnahme. Gibt den Clip als Blob zurück (oder null, wenn nichts aufgenommen wurde). */
   stop() {
+    clearTimeout(this.startTimer);
+    this.wantStart = false;
     return new Promise((resolve) => {
       const done = () => {
         for (const t of this.stream.getVideoTracks()) t.stop();

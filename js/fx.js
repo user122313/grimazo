@@ -2,12 +2,18 @@
 // Alles hier ist nur Anzeige. Der Spielstand ändert sich dadurch nie, und ohne Effekte läuft das Spiel genauso.
 // Wer im Gerät „Bewegung reduzieren“ eingestellt hat oder die Effekte am Host ausschaltet, bekommt ruhige Bilder.
 
+import { THEMES } from './game.js';
+
 const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#fff6e5', '#b58cff'];
 const MAX_PARTS = 420;
 const MAX_FLOATERS = 36;
 
 let enabled = true;
-export function setFx(on) { enabled = !!on; if (!enabled) clearConfetti(); }
+export function setFx(on) {
+  enabled = !!on;
+  document.documentElement.classList.toggle('fx-aus', !enabled); // beruhigt auch die CSS-Animationen (siehe style.css)
+  if (!enabled) clearConfetti();
+}
 export function fxOn() {
   return enabled && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -197,6 +203,43 @@ export function countdown(el, { from = 3, stepMs = 560, onStep = null, alive = (
     };
     tick();
   });
+}
+
+// ---------- Vorhang und Farbwelt ----------
+
+export const CURTAIN_MS = 1300;     // so lange dauert der ganze Vorhang (muss zu style.css passen)
+export const CURTAIN_SWAP_MS = 820; // zugedeckt ist die Seite von etwa 370 bis 930 ms. Kurz bevor er aufgeht, wechselt der Inhalt.
+let curtainTimer = 0;
+
+/**
+ * Vorhang für den Wechsel zwischen zwei Phasen. Das Promise ist fertig, kurz bevor der Vorhang wieder aufgeht:
+ * Dann wechselt der Inhalt dahinter, und was dort neu startet (Mischen, Countdown), ist gleich zu sehen.
+ * Ohne Effekte ist es sofort fertig (Wert false).
+ */
+export function curtain(el, text) {
+  return new Promise((resolve) => {
+    if (!el || !fxOn()) return resolve(false);
+    clearTimeout(curtainTimer);
+    el.querySelector('.vorhang-text').textContent = text;
+    el.hidden = false;
+    replay(el, 'laeuft');
+    setTimeout(() => resolve(true), CURTAIN_SWAP_MS);
+    curtainTimer = setTimeout(() => { el.hidden = true; el.classList.remove('laeuft'); }, CURTAIN_MS + 80);
+  });
+}
+
+/** Stellt die Farbwelt der Seite ein. Unbekannte Namen fallen auf die erste zurück. Gibt den Namen zurück, der jetzt gilt. */
+export function applyTheme(name) {
+  const theme = THEMES.includes(name) ? name : THEMES[0];
+  const root = document.documentElement;
+  if (root.dataset.theme !== theme) {
+    root.dataset.theme = theme;
+    // Farbe der Browser-Leiste am Handy mitziehen
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const bg = getComputedStyle(root).getPropertyValue('--nacht').trim();
+    if (meta && bg) meta.setAttribute('content', bg);
+  }
+  return theme;
 }
 
 /** Kurzes Summen am Handy, wenn das Gerät es kann. */

@@ -1,6 +1,6 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, dealCards, cardText } from './cards.js';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;
@@ -19,6 +19,9 @@ export const MODES = ['karte', 'frei'];
 export const PHONE_CLIPS = ['stumm', 'ton', 'aus'];
 /** Reaktionen, die man während eines Clips schicken kann. Nur Spaß, keine Punkte. */
 export const REACTIONS = ['😂', '🔥', '💀', '😱', '👏'];
+/** Farbwelten. Der Host wählt eine, alle Handys im Raum übernehmen sie. Nur Aussehen, kein Einfluss aufs Spiel. */
+export const THEMES = ['nacht', 'ozean', 'dschungel', 'abendrot', 'disko'];
+export const THEME_NAMES = { nacht: 'Nacht', ozean: 'Ozean', dschungel: 'Dschungel', abendrot: 'Abendrot', disko: 'Disko' };
 
 // Nur Buchstaben, die man am TV gut lesen und am Handy gut tippen kann.
 // Ohne Vokale (keine echten Wörter) und ohne I, O (Verwechslung mit 1, 0).
@@ -57,15 +60,41 @@ export function createRoom(code) {
   return {
     code, phase: 'lobby', round: 0, players: [], assign: {}, cards: {}, nextId: 1,
     clips: {}, swapped: {}, show: null, results: {}, scores: {},
-    mode: 'karte', phoneClips: 'stumm',
+    mode: 'karte', phoneClips: 'stumm', theme: 'nacht',
+    secret: makeSecret(),
   };
 }
 
+/** Zufallswert, den nur dieser Laptop kennt. Daraus entsteht das Kennwort je Handy (echoFor). */
+export function makeSecret() {
+  const a = new Uint32Array(4);
+  if (globalThis.crypto && globalThis.crypto.getRandomValues) globalThis.crypto.getRandomValues(a);
+  else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 0xffffffff);
+  return Array.from(a, (n) => n.toString(36)).join('-');
+}
+
+function fnv(text, seed) {
+  let h = seed >>> 0;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36);
+}
+
+/**
+ * Kennwort, an dem ein Handy seinen Laptop wiedererkennt. Hängt am Geheimnis des Raums und am Geheimnis
+ * des Handys: Wer nur den Raumcode kennt, kann es nicht nachbauen. Bleibt gleich, auch nach F5 am Laptop.
+ */
+export function echoFor(room, token) {
+  if (!room.secret) room.secret = makeSecret();
+  const t = room.secret + '|' + String(token);
+  return fnv(t, 2166136261) + fnv(t + '#', 40389) + fnv('~' + t, 7919);
+}
+
 /** Einstellungen des Hosts. Die Spiel-Art lässt sich nur in der Lobby ändern. */
-export function setOptions(room, { mode, phoneClips } = {}) {
+export function setOptions(room, { mode, phoneClips, theme } = {}) {
   let changed = false;
   if (MODES.includes(mode) && mode !== room.mode && room.phase === 'lobby') { room.mode = mode; changed = true; }
   if (PHONE_CLIPS.includes(phoneClips) && phoneClips !== room.phoneClips) { room.phoneClips = phoneClips; changed = true; }
+  if (THEMES.includes(theme) && theme !== room.theme) { room.theme = theme; changed = true; } // geht jederzeit
   return changed;
 }
 
@@ -87,7 +116,7 @@ export function playerById(room, id) {
  * Spieler tritt bei oder kommt zurück.
  * Ergebnis: { ok: true, player, rejoined } oder { ok: false, reason, msg }.
  */
-export function join(room, { token, name, now }) {
+export function join(room, { token, name, now, allowTakeover = false }) {
   name = cleanName(name);
   if (!token) return { ok: false, reason: 'token', msg: 'Verbindung fehlerhaft. Seite neu laden.' };
   if (!name) return { ok: false, reason: 'name', msg: 'Bitte gib einen Namen ein.' };
@@ -110,6 +139,8 @@ export function join(room, { token, name, now }) {
     if (isOnline(twin, now)) {
       return { ok: false, reason: 'name', msg: `„${name}“ ist schon im Raum. Nimm einen anderen Namen (oder warte 10 Sekunden, wenn du das selbst bist).` };
     }
+    // Fremdes Gerät mit bekanntem Namen: Den Platz gibt es nur, wenn der Host am großen Bildschirm Ja sagt.
+    if (!allowTakeover) return { ok: false, reason: 'takeover', name: twin.name, msg: `„${twin.name}“ gibt es schon. Der große Bildschirm muss dich erst reinlassen.` };
     twin.token = token; // übernimmt den Platz samt Selfie und Zuteilung
     twin.lastSeen = now;
     return { ok: true, player: twin, rejoined: true };
@@ -202,7 +233,9 @@ export function start(room, now, rng = Math.random) {
   // Zuteilung hängt an der Platz-Nummer, nicht am Gerät: Wer mit neuem Handy zurückkommt, behält sein Ziel.
   const ids = room.players.map((p) => p.id);
   const keep = room.order && room.order.length === ids.length && room.order.every((t) => ids.includes(t));
-  if (!keep) { room.order = shuffle(ids, rng); room.round = 0; room.scores = {}; }
+  // Neue Besetzung: neu mischen, Punkte auf 0. Die Runden-Nummer läuft weiter, damit ein alter Clip oder
+  // eine alte Stimme nie zu einer neuen Runde passt.
+  if (!keep) { room.order = shuffle(ids, rng); room.scores = {}; }
   room.assign = assignRotation(room.order, room.round);
   room.cards = room.mode === 'frei' ? {} : dealCards(room.order, rng);
   clearRound(room);
@@ -217,8 +250,26 @@ function clearRound(room) {
   room.results = {};
 }
 
+/** Zieht die Punkte der laufenden Premiere wieder ab (Abbruch oder Neuladen mitten in der Premiere). */
+export function undoResults(room) {
+  for (const [id, r] of Object.entries(room.results || {})) {
+    if (room.scores[id] !== undefined) room.scores[id] = Math.max(0, room.scores[id] - (r.points || 0));
+  }
+  room.results = {};
+}
+
+/** Spieler ohne Selfie, die seit einer halben Minute weg sind, räumt die Lobby von selbst ab. */
+export function pruneGhosts(room, now, after = 30000) {
+  if (room.phase !== 'lobby') return [];
+  const gone = room.players.filter((p) => !p.face && !isOnline(p, now) && now - Math.max(p.goneAt || 0, p.lastSeen || 0) > after);
+  for (const p of gone) removePlayer(room, p.token);
+  return gone;
+}
+
 /** Runde beenden. Die Punkte bleiben, solange dieselben Leute weiterspielen. */
 export function backToLobby(room) {
+  // Premiere abgebrochen: Die Punkte dieser halben Premiere zählen nicht.
+  if (room.phase === 'premiere') undoResults(room);
   if (room.phase !== 'lobby') room.round += 1;
   room.phase = 'lobby';
   room.assign = {};
@@ -238,6 +289,7 @@ export function publicLobby(room, now) {
     code: room.code,
     phase: room.phase,
     mode: room.mode === 'frei' ? 'frei' : 'karte',
+    theme: THEMES.includes(room.theme) ? room.theme : 'nacht',
     min: MIN_PLAYERS,
     max: MAX_PLAYERS,
     players: room.players.map((p) => ({ name: p.name, ready: !!p.face, online: isOnline(p, now), clip: !!(room.clips && room.clips[p.id]) })),
@@ -267,7 +319,11 @@ export function swapCard(room, token, rng = Math.random, count = CARDS.length) {
   const free = [];
   for (let i = 0; i < count; i++) if (!used.has(i)) free.push(i);
   if (!free.length) return { ok: false, msg: 'Keine andere Aufgabe mehr da.' };
-  const pick = free[Math.floor(rng() * free.length)];
+  // Regel: Jede Runde hat mindestens eine Ausreden-Karte. Halte ich die einzige, bekomme ich wieder eine.
+  const excuses = Math.min(EXCUSE_COUNT, count);
+  const others = Object.entries(room.cards).some(([id, c]) => id !== me.id && c < excuses);
+  const pool = room.cards[me.id] < excuses && !others && free.some((i) => i < excuses) ? free.filter((i) => i < excuses) : free;
+  const pick = pool[Math.floor(rng() * pool.length)];
   room.cards[me.id] = pick;
   room.swapped[me.id] = true;
   return { ok: true, card: cardText(pick) };
@@ -336,9 +392,10 @@ export function castVote(room, token, percent, laugh) {
 export function voteStatus(room, now) {
   const clip = currentClip(room);
   if (!clip) return { expected: 0, got: 0, missing: [], all: false };
-  const voters = room.players.filter((p) => p.id !== clip.actorId && isOnline(p, now));
+  // Wer schon abgestimmt hat, zählt mit, auch wenn er gerade offline ist. Gewartet wird nur auf Leute, die da sind.
+  const voters = room.players.filter((p) => p.id !== clip.actorId && (isOnline(p, now) || room.show.votes[p.id]));
   const missing = voters.filter((p) => !room.show.votes[p.id]);
-  const got = Object.keys(room.show.votes).length;
+  const got = voters.length - missing.length;
   return { expected: voters.length, got, missing: missing.map((p) => p.name), all: voters.length > 0 && missing.length === 0 };
 }
 
@@ -372,6 +429,26 @@ export function nextClip(room) {
 }
 
 /** Tabelle nach Gesamtpunkten, dazu die Auszeichnungen dieser Runde. */
+/** Zeiten fürs Podest im Finale, in Sekunden: erster Platz fährt hoch, Abstand zum nächsten, bis er oben steht. */
+export const PODIUM = { first: 0.5, step: 0.9, settle: 0.6 };
+
+/**
+ * Das Podest: die besten drei mit Punkten (top) und in welcher Reihenfolge die Plätze enthüllt werden (steps,
+ * schlechtester zuerst, gleiche Plätze zusammen). table kommt aus standings() oder vom Host ans Handy.
+ */
+export function podium(table) {
+  // Platz 1 bis 3. Teilen sich mehrere den dritten Platz, stehen alle oben (kein Abschneiden nach dem Alphabet).
+  const top = (Array.isArray(table) ? table : []).filter((r) => r && r.points > 0 && r.place <= 3);
+  const steps = [...new Set(top.map((r) => r.place))].sort((a, b) => b - a);
+  return { top, steps };
+}
+
+/** Sekunden, bis der Sieger auf dem Podest steht. 0, wenn niemand Punkte hat. Handy und Host rechnen gleich. */
+export function podiumSeconds(table) {
+  const { steps } = podium(table);
+  return steps.length ? Math.round((PODIUM.first + (steps.length - 1) * PODIUM.step + PODIUM.settle) * 10) / 10 : 0;
+}
+
 export function standings(room) {
   const table = room.players
     .map((p) => ({ id: p.id, name: p.name, points: (room.scores || {})[p.id] || 0, round: (room.results || {})[p.id] || null }))

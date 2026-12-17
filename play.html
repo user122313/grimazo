@@ -59,7 +59,7 @@
     <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span id="net-pill-2" class="pille">verbunden</span></header>
     <div class="screen-mitte">
       <h2 id="selfie-title">Dein Gesicht, bitte</h2>
-      <div class="selfie-rahmen">
+      <div id="selfie-frame" class="selfie-rahmen">
         <div id="selfie-empty" class="platzhalter">Gerade schauen, gutes Licht, Mund zu.</div>
         <video id="selfie-video" playsinline muted hidden></video>
         <canvas id="selfie-still" hidden></canvas>
@@ -112,9 +112,11 @@
   <!-- 6: Live-Maske -->
   <section id="s-mask" class="maske-screen" hidden>
     <canvas id="mask-canvas" class="spiegel"></canvas>
+    <div class="rec-rahmen" aria-hidden="true"></div>
     <div class="maske-oben">
       <span id="mask-chip" class="maske-chip"></span>
       <span>
+        <span class="rec-chip" aria-hidden="true">REC</span>
         <button id="btn-mask-toggle" class="btn klein papier" aria-pressed="true">Maske aus</button>
         <button id="btn-mask-close" class="btn klein papier" aria-label="Maske schließen">✕</button>
       </span>
@@ -193,6 +195,8 @@
   </main>
 
   <div id="fx-layer" class="fx-ebene ganz" aria-hidden="true"></div>
+  <!-- Vorhang für den Wechsel zwischen den Phasen -->
+  <div id="curtain" class="vorhang" hidden aria-hidden="true"><div class="vorhang-band a"></div><div class="vorhang-band b"></div><p class="vorhang-text"></p></div>
   <video id="cam" playsinline muted hidden></video>
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
