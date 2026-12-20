@@ -60,6 +60,10 @@ export const sfx = {
   step(platz = 3) { const f = platz <= 1 ? 660 : platz === 2 ? 495 : 392; tone(f * 0.5, 0, 0.5, { type: 'triangle', gain: 0.16, slideTo: f }); tone(f, 0.45, 0.16, { type: 'triangle', gain: 0.18 }); },
   /** Vorhang auf: die Premiere beginnt. */
   whoosh() { tone(160, 0, 0.45, { type: 'sawtooth', gain: 0.05, slideTo: 900 }); tone(784, 0.4, 0.3, { type: 'triangle', gain: 0.18 }); },
+  /** Tiefer Bass-Schlag: Die Rache beginnt. */
+  bass() { tone(110, 0, 0.9, { type: 'sine', gain: 0.5, slideTo: 38 }); tone(55, 0, 1.1, { type: 'triangle', gain: 0.35, slideTo: 30 }); tone(1800, 0, 0.05, { type: 'square', gain: 0.05, slideTo: 200 }); },
+  /** Knall bei der Enthüllung des nächsten Opfers. */
+  boom() { tone(90, 0, 0.7, { type: 'sine', gain: 0.5, slideTo: 35 }); tone(392, 0.05, 0.18, { type: 'sawtooth', gain: 0.08 }); [523, 622, 784].forEach((f, i) => tone(f, 0.15 + i * 0.1, 0.3, { type: 'triangle', gain: 0.18 })); },
   shuffle() {
     for (let i = 0; i < 14; i++) tone(300 + Math.random() * 700, i * 0.13, 0.09, { type: 'square', gain: 0.06 });
     tone(520, 1.9, 0.12, { type: 'triangle' });

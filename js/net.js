@@ -81,6 +81,8 @@ export class HostNet {
           return;
         }
         if (err.type === 'peer-unavailable') return; // betrifft den Host nicht
+        // Beim Neu-Verbinden ist der Raumcode vergeben: Ein anderes Gerät hat den Raum übernommen.
+        if (err.type === 'unavailable-id') { this.stopped = true; clearTimeout(this._rt); this.onStatus('lost'); return; }
         console.warn('PeerJS (Host):', err.type, err.message);
         if (RETRY_ERRORS.has(err.type) && !this.stopped) { this.onStatus('reconnecting'); this._reconnectSoon(); }
       });

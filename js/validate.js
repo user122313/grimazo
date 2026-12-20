@@ -84,6 +84,25 @@ export function cleanNeed(msg) {
   return { round: msg.round, index: msg.index };
 }
 
+/** Prüft eine Wahl in der Fragen-Runde: Name (Wer von uns?) oder 0/1 (Entweder-oder). Gibt { round, n, choice } oder null. */
+export function cleanPick(msg) {
+  if (!msg || typeof msg !== 'object') return null;
+  if (!Number.isInteger(msg.round) || msg.round < 0 || msg.round > 9999) return null;
+  if (!Number.isInteger(msg.n) || msg.n < 0 || msg.n > 99999) return null;
+  const c = msg.choice;
+  if (c === 0 || c === 1) return { round: msg.round, n: msg.n, choice: c };
+  if (typeof c === 'string' && c.length > 0 && c.length <= 16) return { round: msg.round, n: msg.n, choice: c };
+  return null;
+}
+
+/** Prüft die Rache-Wahl des Opfers. Gibt { round, name } oder null. */
+export function cleanRevenge(msg) {
+  if (!msg || typeof msg !== 'object') return null;
+  if (!Number.isInteger(msg.round) || msg.round < 0 || msg.round > 9999) return null;
+  if (typeof msg.name !== 'string' || !msg.name.length || msg.name.length > 16) return null;
+  return { round: msg.round, name: msg.name };
+}
+
 /** Bremse gegen Nachrichten-Flut: höchstens "limit" Nachrichten pro "windowMs". */
 export class RateLimit {
   constructor(limit = 400, windowMs = 10000) { this.limit = limit; this.windowMs = windowMs; this.start = 0; this.count = 0; }

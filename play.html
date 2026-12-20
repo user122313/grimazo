@@ -17,8 +17,8 @@
   <main id="s-join" class="screen">
     <header class="screen-kopf"><h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1></header>
     <form id="join-form" class="screen-mitte" novalidate>
-      <h2>Rein in den Raum</h2>
-      <label class="feld">Raumcode vom großen Bildschirm
+      <h2 id="join-title">Rein in den Raum</h2>
+      <label id="code-feld" class="feld">Raumcode
         <input id="in-code" class="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="····" required />
       </label>
       <label class="feld">Dein Name
@@ -81,6 +81,18 @@
       <h2 id="wait-title">Du bist drin</h2>
       <p id="wait-text" class="leise">Schau auf den großen Bildschirm. Gleich geht es los.</p>
       <ul id="wait-names" class="namen" aria-label="Spieler im Raum"></ul>
+      <p id="raum-code" class="raum-code" hidden></p>
+      <div id="lobby-steuer" class="lobby-steuer" hidden>
+        <p class="leise">Was spielen wir?</p>
+        <div id="mode-chips" class="wahl-liste modi" role="group" aria-label="Spiel-Art"></div>
+        <p id="start-why" class="leise"></p>
+        <button id="btn-ctl-start" class="btn pink" type="button">Start</button>
+        <div id="gast-box" class="gast-box sticker" hidden>
+        <p class="gast-titel">Zeig das den anderen:</p>
+        <canvas id="gast-qr" class="gast-qr" width="180" height="180" aria-label="QR-Code zum Beitreten"></canvas>
+        <button id="btn-share" class="btn klein papier" type="button">Link teilen</button>
+      </div>
+    </div>
     </div>
     <footer class="screen-fuss">
       <button id="btn-redo" class="btn klein papier">Selfie neu machen</button>
@@ -194,12 +206,62 @@
     <footer class="screen-fuss"><p class="leise">Der Host startet die nächste Runde.</p></footer>
   </main>
 
+  <!-- Alle gegen einen: Ich bin das Opfer und Richter -->
+  <main id="s-judge" class="screen" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <p class="richter-icon" aria-hidden="true">🎯</p>
+      <h2>Alle machen dich nach!</h2>
+      <p>Jeder dreht gerade einen Clip als <b id="judge-name"></b>. Lehn dich zurück.</p>
+      <p class="leise">Bei der Premiere bist du Richter: Deine Stimme zählt doppelt. Danach darfst du dich rächen.</p>
+    </div>
+    <footer class="screen-fuss"><p class="leise">Schau auf den großen Bildschirm.</p></footer>
+  </main>
+
+  <!-- Wer von uns? / Entweder-oder -->
+  <main id="s-quiz" class="screen" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <p id="quiz-kind" class="leise"></p>
+      <h2 id="quiz-q" class="frage-text"></h2>
+      <div id="quiz-choices" class="wahl-liste" role="group" aria-label="Deine Wahl"></div>
+      <ol id="quiz-result" class="ergebnis-liste" hidden></ol>
+      <p id="quiz-msg" class="leise" aria-live="polite"></p>
+    </div>
+    <footer class="screen-fuss"><p class="leise">Geheim: Keiner sieht, wen du wählst.</p></footer>
+  </main>
+
+  <!-- Rache -->
+  <main id="s-rache" class="screen rache-handy" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <p id="rache-wort" class="rache-wort">RACHE</p>
+      <h2 id="rache-title"></h2>
+      <p id="rache-text"></p>
+      <div id="rache-choices" class="wahl-liste" role="group" aria-label="Nächstes Opfer"></div>
+    </div>
+    <footer class="screen-fuss"><button id="btn-rache" class="btn pink" hidden disabled>Rache abschicken</button></footer>
+  </main>
+
+  <!-- Ohne großen Bildschirm: Knöpfe, die sonst am Laptop sind -->
+  <div id="leitung" class="leitung" hidden>
+    <button id="ctl-main" class="btn pink" type="button"></button>
+    <button id="ctl-lobby" class="btn klein papier" type="button">Lobby</button>
+  </div>
+  <div id="frage-rein" class="frage-leiste" role="alertdialog" hidden>
+    <p id="frage-rein-text"></p>
+    <button id="btn-letin" class="btn klein" type="button">Reinlassen</button>
+    <button id="btn-deny" class="btn klein papier" type="button">Ablehnen</button>
+  </div>
+  <div id="rache-zahl-h" class="rache-zahl" hidden></div>
+
   <div id="fx-layer" class="fx-ebene ganz" aria-hidden="true"></div>
   <!-- Vorhang für den Wechsel zwischen den Phasen -->
   <div id="curtain" class="vorhang" hidden aria-hidden="true"><div class="vorhang-band a"></div><div class="vorhang-band b"></div><p class="vorhang-text"></p></div>
   <video id="cam" playsinline muted hidden></video>
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
   <script type="module" src="js/play.js"></script>
 </body>
 </html>

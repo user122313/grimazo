@@ -7,18 +7,26 @@ import {
   swapCard, setClip, clipStatus, startPremiere, currentClip, castVote, voteStatus, closeVote, nextClip,
   standings, stageFor, nextRound, CLIP_SECONDS, setOptions, MODES, PHONE_CLIPS, REACTIONS, THEMES, THEME_NAMES, PODIUM, podium,
   undoResults, pruneGhosts, echoFor, makeSecret,
+  QUIZ_MODES, startRevenge, revengeOptions, pickRevenge, randomRevenge, revealRevenge,
+  castPick, pollStatus, revealPoll, nextPoll, pollQuestion,
 } from './game.js';
 import { HostNet } from './net.js';
-import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, RateLimit } from './validate.js';
+import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, RateLimit } from './validate.js';
 import { sfx, unlockAudio, setMuted } from './sfx.js';
 import { makeThumb, fillHead } from './thumb.js';
 import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS } from './fx.js';
+import { PACK_NAMES } from './questions.js';
 
 const STORE_KEY = 'grimazo.host.v1';
 const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)
 const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#ff8a3d', '#b58cff', '#b8f03a', '#ff6b6b'];
 const $ = (id) => document.getElementById(id);
 const debug = new URLSearchParams(location.search).has('debug');
+// Gastgeber-Handy: Diese Seite läuft unsichtbar im Handy eines Spielers (play.html) und ist dort die Mitte des Raums.
+// Kein großer Bildschirm nötig. Steuern dürfen dann alle Spieler über ihre Handys ("ctl").
+const embed = new URLSearchParams(location.search).has('embed') && window.parent !== window;
+/** Meldung ans Handy, in dem diese Seite steckt (nur eigene Seite, gleiche Herkunft). */
+function tellParent(msg) { if (embed) window.parent.postMessage({ grimazo: 'host', ...msg }, location.origin); }
 
 let room = null;
 let net = null;
@@ -38,6 +46,18 @@ let holdView = false;            // der Vorhang fährt gerade zu: die alte Ansic
 let themeWanted = THEMES[0];
 let lastLobbyJson = '';
 let shuffleUntil = 0;
+let quizKey = '';                // welche Frage gerade aufgebaut ist (n:step)
+let quizLockUntil = 0;           // Doppelklick-Sperre für „Auflösen“ / „Nächste Frage“
+let rachKey = '';                // welcher Rache-Schritt gerade läuft
+let rachTimers = [];
+let rachLauf = 0;               // Takt der durchlaufenden Köpfe bei der Rache
+const MODE_HINTS = {
+  karte: 'Jeder bekommt eine Aufgabe und spielt sie als die Person, die er bekommt.',
+  frei: 'Ohne Aufgabe: Jeder macht einfach die Person nach, die er bekommt.',
+  alle: 'Alle gegen einen: Einer wird ausgelost, alle anderen machen ihn nach. Danach darf er sich rächen.',
+  wer: 'Wer von uns? Eine Frage, jeder tippt geheim einen Namen. Keine Kamera.',
+  eo: 'Entweder-oder: Jeder wählt geheim eine Seite, dann sieht jeder, wer wo steht. Keine Kamera.',
+};
 
 // ---------- Speichern (nur in diesem Tab, weg wenn der Tab zugeht) ----------
 
@@ -49,6 +69,42 @@ function persist() {
   room.savedAt = Date.now();
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify(room)); }
   catch (err) { console.warn('Zwischenspeichern ging nicht (Speicher voll?):', err); }
+  syncHeirs();
+}
+
+// ---------- Erben: Wer übernimmt, wenn das Gastgeber-Handy wegfällt ----------
+// Ohne großen Bildschirm bekommen zwei andere Handys laufend eine Kopie des Raums.
+// Fällt dieses Handy weg (Akku, Tasche, Anruf), öffnet die Nummer 1 den Raum mit derselben Kopie neu.
+// Die Kopie liegt dort nur im Speicher; Fotos gehen einmal mit, danach nur neue.
+
+let selfToken = ''; // das Handy, in dem diese Seite steckt (bekommt keine Kopie)
+let heirTimer = 0;
+const heirSent = new Map(); // token -> Map(playerId -> face), was dieses Handy schon hat
+
+function syncHeirs() {
+  if (!embed || heirTimer) return;
+  heirTimer = setTimeout(() => { heirTimer = 0; sendHeirs(); }, 1500);
+}
+
+function sendHeirs() {
+  if (!room || !net) return;
+  const now = Date.now();
+  const list = room.players.filter((p) => p.token !== selfToken && isOnline(p, now) && connByToken.get(p.token)).slice(0, 2);
+  for (const tok of [...heirSent.keys()]) {
+    if (list.some((p) => p.token === tok)) continue;
+    const c = connByToken.get(tok);
+    if (c) net.send(c, { t: 'heir', rank: 0 });
+    heirSent.delete(tok);
+  }
+  if (!list.length) return;
+  const snap = JSON.stringify({ ...room, players: room.players.map((p) => ({ ...p, face: null })) });
+  list.forEach((p, i) => {
+    let had = heirSent.get(p.token);
+    if (!had) { had = new Map(); heirSent.set(p.token, had); }
+    const faces = {};
+    for (const q of room.players) if (q.face && had.get(q.id) !== q.face) { faces[q.id] = q.face; had.set(q.id, q.face); }
+    net.send(connByToken.get(p.token), { t: 'heir', rank: i + 1, snap, faces });
+  });
 }
 
 function loadSaved() {
@@ -102,12 +158,12 @@ async function openRoom() {
     } catch (err) {
       candidate.stop();
       if (err.type === 'unavailable-id') continue; // Code gibt es schon: neuen würfeln
-      $('start-error').textContent = 'Keine Verbindung zum Vermittlungs-Server. Internet prüfen und nochmal versuchen.';
+      $('start-error').textContent = 'Keine Verbindung zum Vermittlungs-Server. Internet prüfen und nochmal versuchen.'; tellParent({ type: 'error', msg: 'Keine Verbindung zum Vermittlungs-Server. Internet prüfen und nochmal versuchen.' });
       $('btn-open').disabled = false;
       return;
     }
   }
-  $('start-error').textContent = 'Kein freier Raumcode gefunden. Bitte nochmal versuchen.';
+  $('start-error').textContent = 'Kein freier Raumcode gefunden. Bitte nochmal versuchen.'; tellParent({ type: 'error', msg: 'Kein freier Raumcode gefunden. Bitte nochmal versuchen.' });
   $('btn-open').disabled = false;
 }
 
@@ -126,7 +182,8 @@ async function resumeRoom(saved) {
   }
   showRoom();
   setNetState('reconnecting');
-  for (let attempt = 0; attempt < 12; attempt++) {
+  // Übernimmt ein Handy den Raum, kann der alte Code noch bis zu einer Minute belegt sein.
+  for (let attempt = 0; attempt < (embed ? 40 : 12); attempt++) {
     if (room !== saved) return; // inzwischen geschlossen (oder ein neuer Raum ist offen)
     const candidate = makeNet(saved.code);
     try {
@@ -142,12 +199,13 @@ async function resumeRoom(saved) {
   }
   if (room !== saved) return;
   setNetState('error');
+  if (embed) { tellParent({ type: 'lost' }); return; }
   say('Der Raum ließ sich nicht wieder öffnen. „Raum schließen“ und neu öffnen.', Infinity);
 }
 
-function closeRoom() {
+function closeRoom(ask = true) {
   if (!room) return;
-  if (!confirm('Raum schließen? Alle Selfies werden gelöscht.')) return;
+  if (ask && !embed && !confirm('Raum schließen? Alle Selfies werden gelöscht.')) return;
   broadcast({ t: 'closed' });
   sessionStorage.removeItem(STORE_KEY);
   const old = net;
@@ -296,11 +354,61 @@ function handleMessage(conn, msg) {
       }
       break;
     }
+    case 'pick': {
+      const pick = cleanPick(msg);
+      if (!pick || room.phase !== 'frage' || !room.poll || pick.round !== room.round || pick.n !== room.poll.n) break;
+      if (castPick(room, info.token, pick.choice).ok) {
+        sfx.click();
+        persist(); broadcastStage(); render();
+        maybeAutoReveal();
+      }
+      break;
+    }
+    case 'revenge': {
+      const r = cleanRevenge(msg);
+      if (!r || r.round !== room.round) break;
+      if (pickRevenge(room, info.token, r.name).ok) { persist(); broadcastStage(); render(); }
+      break;
+    }
+    case 'ctl':
+      control(msg, player);
+      break;
     case 'leave':
       dropPlayer(info.token, 'left');
       break;
     default:
       break; // Unbekanntes wird ignoriert
+  }
+}
+
+/**
+ * Steuerung vom Handy (ohne großen Bildschirm darf jeder Spieler die Knöpfe des Laptops drücken).
+ * Jede Aktion prüft selbst, ob sie gerade passt; Doppelklicks fangen die Sperren der Knöpfe ab.
+ */
+function control(msg, player) {
+  const a = typeof msg.a === 'string' ? msg.a : '';
+  const val = typeof msg.v === 'string' ? msg.v : '';
+  switch (a) {
+    case 'mode': if (MODES.includes(val) && setOptions(room, { mode: val })) { persist(); render(); broadcastLobby(true); } break;
+    case 'clips': if (PHONE_CLIPS.includes(val) && !(embed && val === 'aus') && setOptions(room, { phoneClips: val })) { persist(); render(); broadcastLobby(true); if (room.phase === 'premiere') broadcastStage(); } break;
+    case 'start': if (room.phase === 'lobby') doStart(); break;
+    case 'premiere': if (room.phase === 'play') doPremiere(); break;
+    case 'next': if (room.phase === 'premiere') stageNext(); break;
+    case 'quiz': if (room.phase === 'frage') doQuizNext(); break;
+    case 'round': if (room.phase === 'final' && room.mode !== 'alle') doNextRound(); else if (room.phase === 'rache' && room.revenge && room.revenge.step === 'reveal') doNextRound(); break;
+    case 'revenge': if (room.phase === 'final') doRevenge(); break;
+    case 'random': if (room.phase === 'rache') doRevengeRandom(); break;
+    case 'lobby': if (room.phase !== 'lobby') doBackToLobby(); break;
+    case 'letin': if (takeover) endTakeover(true); break;
+    case 'kick': {
+      // Ohne großen Bildschirm: Wer weg ist, darf von den anderen entfernt werden (aber niemand, der verbunden ist).
+      const p = room.players.find((x) => x.name === val);
+      if (embed && p && !isOnline(p, Date.now()) && p.token !== player.token) dropPlayer(p.token, 'kicked');
+      break;
+    }
+    case 'deny': if (takeover) endTakeover(false); break;
+    case 'close': if (embed) { broadcast({ t: 'closed' }); closeRoom(false); tellParent({ type: 'closed' }); } break;
+    default: break;
   }
 }
 
@@ -378,6 +486,8 @@ function askTakeover(conn, info, msg, name) {
   $('takeover-text').textContent = `„${name}“ ist nicht verbunden. Jemand will den Platz mit einem anderen Gerät übernehmen. Ist das wirklich ${name}?`;
   bar.hidden = false;
   sfx.join();
+  // Ohne großen Bildschirm fragen die Handys der anderen.
+  broadcast({ t: 'takeover', name });
 }
 
 function endTakeover(yes) {
@@ -385,6 +495,7 @@ function endTakeover(yes) {
   takeover = null;
   const bar = $('takeover');
   if (bar) bar.hidden = true;
+  if (t) broadcast({ t: 'takeover', name: '' });
   if (!t) return;
   clearTimeout(t.timer);
   if (!room || !net) return;
@@ -436,8 +547,58 @@ function changeScene(text) {
 function doStart() {
   if (!room || holdView) return;
   const res = start(room, Date.now());
-  if (!res.ok) { $('hint').textContent = res.why; return; }
-  beginRound();
+  if (!res.ok) { $('hint').textContent = res.why; if (embed) broadcast({ t: 'note', msg: res.why }); return; }
+  if (room.phase === 'frage') beginQuiz(); else beginRound();
+}
+
+const QUIZ_NAMES = { wer: 'Wer von uns?', eo: 'Entweder-oder' };
+
+/** Fragen-Runde beginnt (oder nächste Frage): an alle schicken, Vorhang. */
+function beginQuiz(scene = true) {
+  quizKey = '';
+  clearConfetti();
+  persist(); broadcastLobby(true); broadcastStage();
+  if (scene) changeScene(room.mode === 'eo' ? 'A oder B?' : 'Wer von uns?'); else { sfx.whoosh(); render(); }
+}
+
+function doQuizNext() {
+  if (!room || room.phase !== 'frage' || !room.poll || holdView) return;
+  const now = Date.now();
+  if (now < quizLockUntil) return;
+  quizLockUntil = now + 900;
+  if (room.poll.step === 'vote') { revealPoll(room); persist(); broadcastStage(); render(); return; }
+  nextPoll(room);
+  beginQuiz(false);
+}
+
+/** Alle haben gewählt: nach kurzer Pause von selbst auflösen. */
+function maybeAutoReveal() {
+  if (!room || room.phase !== 'frage' || !room.poll || room.poll.step !== 'vote') return;
+  if (!pollStatus(room, Date.now()).all) return;
+  const n = room.poll.n;
+  setTimeout(() => {
+    if (room && room.phase === 'frage' && room.poll && room.poll.n === n && room.poll.step === 'vote' && pollStatus(room, Date.now()).all) {
+      quizLockUntil = Date.now() + 900;
+      revealPoll(room); persist(); broadcastStage(); render();
+    }
+  }, 900);
+}
+
+// ---------- Rache ----------
+
+function doRevenge() {
+  if (!room || holdView) return;
+  const res = startRevenge(room);
+  if (!res.ok) { say(res.why, 5000); return; }
+  rachKey = '';
+  clearConfetti();
+  persist(); broadcastLobby(true); broadcastStage();
+  render();
+}
+
+function doRevengeRandom() {
+  if (!room || room.phase !== 'rache') return;
+  if (randomRevenge(room).ok) { persist(); broadcastStage(); render(); }
 }
 
 /** Neue Zuteilung an alle schicken und die Köpfe mischen. */
@@ -454,14 +615,16 @@ function beginRound() {
   const lead = fxOn() ? CURTAIN_SWAP_MS : 0;
   const round = room.round;
   shuffleUntil = Date.now() + lead + 2400;
-  changeScene(`Runde ${round + 1}`);
+  const victim = room.mode === 'alle' ? playerById(room, room.victim) : null;
+  changeScene(victim ? `Alle sind ${victim.name}!` : `Runde ${round + 1}`);
   setTimeout(() => { if (room && room.phase === 'play' && room.round === round) playShuffle(); }, lead);
   setTimeout(render, lead + 2450);
 }
 
 function doBackToLobby() {
   if (!room || holdView) return;
-  if (room.phase === 'premiere' && !confirm('Premiere abbrechen? Die Clips dieser Runde sind dann weg.')) return;
+  if (room.phase === 'premiere' && !embed && !confirm('Premiere abbrechen? Die Clips dieser Runde sind dann weg.')) return;
+  stopRache();
   backToLobby(room);
   dropClips();
   persist(); render(); broadcastLobby(true);
@@ -469,6 +632,7 @@ function doBackToLobby() {
 
 function doNextRound() {
   if (!room || holdView) return;
+  stopRache();
   const res = nextRound(room, Date.now());
   if (!res.ok) { // z. B. jemand ist gerade offline: dann wartet die Lobby
     dropClips();
@@ -552,7 +716,7 @@ function renderStage() {
   }
   $('stage-count').textContent = `Clip ${clip.index + 1} von ${clip.total}`;
   $('stage-title').textContent = `Wie sehr ist das ${clip.target}?`;
-  $('stage-by').textContent = `${clip.actor} spielt ${clip.target}`;
+  $('stage-by').textContent = room.mode === 'alle' ? `${clip.actor} spielt ${clip.target} · ${clip.target}s Stimme zählt doppelt` : `${clip.actor} spielt ${clip.target}`;
   $('stage-task').textContent = clip.card;
   $('stage-task-box').hidden = !clip.card;
   const result = clip.step === 'result' ? room.results[clip.actorId] : null;
@@ -598,6 +762,10 @@ function renderFinal() {
   const { table, awards } = standings(room);
   const winners = table.filter((r) => r.place === 1 && r.points > 0);
   $('final-kicker').textContent = `Runde ${room.round + 1} ist durch`;
+  const rev = room.mode === 'alle' && !!playerById(room, room.victim);
+  $('btn-revenge').hidden = !rev;
+  $('btn-next-round').hidden = rev;
+  if (rev) $('btn-revenge').textContent = `Rache für ${playerById(room, room.victim).name}!`;
   $('final-winner').textContent = winners.length ? winners.map((r) => r.name).join(' & ') + (winners.length > 1 ? ' gewinnen!' : ' gewinnt!') : 'Kein Sieger';
   const aw = [];
   if (awards.imitation.length) aw.push('Beste Imitation: ' + awards.imitation.join(', '));
@@ -627,7 +795,7 @@ function renderFinal() {
     li.style.setProperty('--i', String(i));
     const place = document.createElement('b'); place.textContent = row.place + '.';
     const name = document.createElement('span'); name.textContent = row.name;
-    const now = document.createElement('small'); now.textContent = row.round ? `+${row.round.points} (${row.round.percent} %)` : 'kein Clip';
+    const now = document.createElement('small'); now.textContent = row.round ? `+${row.round.points} (${row.round.percent} %)` : room.mode === 'alle' && row.id === room.victim ? 'Opfer 🎯' : 'kein Clip';
     const pts = document.createElement('i'); pts.textContent = String(row.points);
     li.append(place, name, now, pts);
     list.appendChild(li);
@@ -683,6 +851,239 @@ function buildPodium(table) {
   return winAt + PODIUM.settle;
 }
 
+// ---------- Fragen-Runde (Anzeige) ----------
+
+function renderQuiz() {
+  const poll = room.poll;
+  if (!poll) return;
+  const key = poll.n + ':' + poll.step;
+  const st = pollStatus(room, Date.now());
+  const reveal = poll.step === 'reveal';
+  $('quiz-status').textContent = reveal ? '' : st.all ? 'Alle haben gewählt!'
+    : st.expected ? `Geheim am Handy wählen: ${st.got} von ${st.expected}. Fehlt noch: ${st.missing.join(', ')}.` : 'Gerade ist niemand verbunden.';
+  const paket = poll.kind === 'paket';
+  $('btn-quiz-next').textContent = reveal ? (paket ? 'Erste Frage' : 'Nächste Frage') : 'Auflösen';
+  // Während gewählt wird: Köpfe aller Spieler, wer schon gewählt hat, bekommt einen Haken (nicht was).
+  const row = $('quiz-koepfe');
+  row.hidden = reveal;
+  if (!reveal) {
+    const sig = room.players.map((p) => p.id + (poll.votes[p.id] !== undefined ? '1' : '0')).join(',');
+    if (row.dataset.sig !== sig) {
+      row.dataset.sig = sig;
+      row.textContent = '';
+      for (const p of room.players) {
+        const done = poll.votes[p.id] !== undefined;
+        const el = makeHead();
+        el.querySelector('.head-weg').remove();
+        el.querySelector('.head-name').textContent = p.name;
+        el.querySelector('.head-status').textContent = done ? 'hat gewählt ✓' : 'überlegt …';
+        el.classList.toggle('bereit', done);
+        el.classList.toggle('wartet', !done);
+        el.style.setProperty('--c', colorOf(p));
+        fillHead(el.querySelector('.head-foto'), thumbFor(p, render), p.name);
+        row.appendChild(el);
+      }
+    }
+  } else if (row.dataset.sig) { row.dataset.sig = ''; row.textContent = ''; }
+  if (key === quizKey) return; // nur neu bauen, wenn sich die Frage oder der Schritt ändert
+  quizKey = key;
+  const q = pollQuestion(poll);
+  const eo = poll.kind === 'eo';
+  $('quiz').classList.toggle('ist-eo', eo);
+  $('quiz').classList.toggle('zeigt', reveal);
+  const packName = PACK_NAMES[poll.pack] || '';
+  $('quiz-kind').textContent = paket ? `${QUIZ_NAMES[room.mode] || ''} · Welche Fragen?` : `${QUIZ_NAMES[poll.kind]} · ${packName} · Frage ${poll.n}`;
+  $('quiz-q').textContent = paket ? (reveal ? 'Welche Fragen wollt ihr?' : 'Welche Fragen? Stimmt am Handy ab!') : eo ? 'Was nimmst du?' : q;
+  replay($('quiz-q'), 'fx-rein');
+  $('quiz-eo').hidden = !eo;
+  $('quiz-bars').hidden = eo || !reveal;
+  $('quiz-explain').hidden = true;
+  if (eo) {
+    $('eo-a').textContent = q[0];
+    $('eo-b').textContent = q[1];
+    for (const side of ['a', 'b']) $(`eo-${side}-names`).textContent = '';
+  }
+  if (!reveal || !poll.result) return;
+  const res = poll.result;
+  if (eo) {
+    res.sides.forEach((names, i) => {
+      const ul = $(`eo-${i ? 'b' : 'a'}-names`);
+      names.forEach((name, j) => {
+        const li = document.createElement('li');
+        li.className = 'fx-reihe';
+        li.style.setProperty('--i', String(j));
+        const p = room.players.find((x) => x.name === name);
+        if (p) li.style.setProperty('--c', colorOf(p));
+        const foto = document.createElement('span'); foto.className = 'head-foto';
+        fillHead(foto, p ? thumbFor(p, render) : null, name);
+        const label = document.createElement('span'); label.textContent = name;
+        li.append(foto, label);
+        ul.appendChild(li);
+      });
+    });
+    const [a, b] = res.sides;
+    const ex = $('quiz-explain');
+    ex.hidden = false;
+    ex.textContent = res.explain.length ? `Erklär dich, ${res.explain.join(' & ')}!`
+      : !a.length || !b.length ? 'Alle einer Meinung. Langweilig!' : 'Gleichstand. Streitet euch!';
+    replay(ex, 'fx-knall');
+    sfx.reveal(res.explain.length ? 2 : 1);
+    if (res.explain.length) shake($('quiz-eo'));
+    return;
+  }
+  // Wer von uns: Balken mit Köpfen, der Meistgewählte kriegt die Krone. Paket-Abstimmung: Balken pro Paket.
+  const box = $('quiz-bars');
+  box.textContent = '';
+  const max = Math.max(1, ...res.counts.map((c) => c.count));
+  if (paket) {
+    res.counts.forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'balken-reihe fx-reihe' + (c.name === res.winner ? ' oben' : '');
+      row.style.setProperty('--i', String(res.counts.length - 1 - i));
+      const icon = document.createElement('div'); icon.className = 'head-foto paket-icon';
+      icon.textContent = (PACK_NAMES[c.name] || '').split(' ').pop();
+      const name = document.createElement('span'); name.className = 'balken-name'; name.textContent = (PACK_NAMES[c.name] || c.name).replace(/ \S+$/, '');
+      const bar = document.createElement('div'); bar.className = 'balken-bar';
+      const fill = document.createElement('i'); fill.style.setProperty('--w', (c.count / max * 100).toFixed(0) + '%');
+      bar.appendChild(fill);
+      const num = document.createElement('b'); num.textContent = String(c.count);
+      row.append(icon, name, bar, num);
+      box.appendChild(row);
+    });
+    const ex = $('quiz-explain');
+    ex.hidden = false;
+    ex.textContent = `${res.tie ? 'Gleichstand! Der Zufall sagt: ' : ''}${PACK_NAMES[res.winner]}!`;
+    const wait = fxOn() ? 250 + res.counts.length * 120 : 0;
+    setTimeout(() => {
+      if (!room || room.phase !== 'frage' || quizKey !== key) return;
+      replay(ex, 'fx-knall'); sfx.reveal(res.winner === 'gemein' ? 2 : 1);
+      if (res.winner === 'gemein') shake($('quiz-bars')); else confetti({ count: 60, x: 0.5, y: 0.35, power: 0.8 });
+    }, wait);
+    return;
+  }
+  res.counts.forEach((c, i) => {
+    const p = room.players.find((x) => x.name === c.name);
+    const row = document.createElement('div');
+    row.className = 'balken-reihe fx-reihe' + (res.top.includes(c.name) ? ' oben' : '');
+    row.style.setProperty('--i', String(res.counts.length - 1 - i)); // der Meistgewählte kommt zuletzt
+    if (p) row.style.setProperty('--c', colorOf(p));
+    const head = document.createElement('div'); head.className = 'head-foto';
+    if (p) fillHead(head, thumbFor(p, render), p.name); else fillHead(head, null, c.name);
+    const name = document.createElement('span'); name.className = 'balken-name'; name.textContent = c.name + (res.top.includes(c.name) ? ' 👑' : '');
+    const bar = document.createElement('div'); bar.className = 'balken-bar';
+    const fill = document.createElement('i'); fill.style.setProperty('--w', (c.count / max * 100).toFixed(0) + '%');
+    bar.appendChild(fill);
+    const num = document.createElement('b'); num.textContent = String(c.count);
+    row.append(head, name, bar, num);
+    box.appendChild(row);
+  });
+  const ex = $('quiz-explain');
+  ex.hidden = false;
+  ex.textContent = !res.top.length ? 'Keiner hat gewählt.' : res.top.length > 1 ? `${res.top.join(' & ')} teilen sich die Ehre!` : `${res.top[0]}, das bist du!`;
+  const wait = fxOn() ? 250 + res.counts.length * 120 : 0;
+  setTimeout(() => {
+    if (!room || room.phase !== 'frage' || quizKey !== key) return;
+    replay(ex, 'fx-knall'); sfx.reveal(2);
+    if (res.top.length) confetti({ count: 90, x: 0.5, y: 0.35, power: 0.9 });
+  }, wait);
+}
+
+// ---------- Rache (Anzeige) ----------
+
+function stopRache() {
+  for (const t of rachTimers) clearTimeout(t);
+  rachTimers = [];
+  rachKey = '';
+  const box = $('rache-koepfe');
+  if (box) box.textContent = '';
+  if (rachLauf) { clearInterval(rachLauf); rachLauf = 0; }
+}
+
+function renderRache() {
+  const r = room.revenge;
+  if (!r) return;
+  const from = playerById(room, r.from);
+  const fromName = from ? from.name : '?';
+  const online = from && isOnline(from, Date.now());
+  $('btn-rache-random').hidden = r.step !== 'choose';
+  $('btn-rache-random').textContent = online ? 'Zufall wählen' : `${fromName} ist weg: Zufall wählen`;
+  $('btn-rache-next').hidden = r.step !== 'reveal';
+  if (r.step === 'reveal') $('btn-rache-next').textContent = `Nächste Runde: Alle sind ${r.pick}!`;
+  const key = r.step;
+  if (key === rachKey) return;
+  const before = rachKey;
+  rachKey = key;
+  const sec = $('rache');
+  const later = (ms, fn) => rachTimers.push(setTimeout(() => { if (room && room.phase === 'rache') fn(); }, fxOn() ? ms : 0));
+  if (key === 'choose') {
+    // 1. dunkel, Stille, Bass, großes RACHE, dann laufen die Köpfe durch
+    sec.classList.remove('enthuellt');
+    sec.classList.add('start');
+    $('rache-reveal').hidden = true;
+    $('rache-zahl').hidden = true;
+    $('rache-sub').textContent = '';
+    sfx.bass();
+    replay($('rache-wort'), 'fx-rache');
+    shake(sec);
+    later(900, () => { $('rache-sub').textContent = `${fromName} sucht sich am Handy das nächste Opfer aus …`; replay($('rache-sub'), 'fx-rein'); });
+    later(1300, () => buildRacheKoepfe());
+    return;
+  }
+  if (key === 'countdown') {
+    if (!before) buildRacheKoepfe();
+    $('rache-sub').textContent = `${fromName} hat gewählt.`;
+    const box = $('rache-zahl');
+    const alive = () => !!room && room.phase === 'rache' && room.revenge && room.revenge.step === 'countdown';
+    sfx.bass();
+    countdown(box, { onStep: (n) => sfx.count(n), stepMs: 800, alive }).then(() => {
+      if (!alive()) return;
+      revealRevenge(room); persist(); broadcastStage(); render();
+    });
+    return;
+  }
+  if (key === 'reveal') {
+    if (rachLauf) { clearInterval(rachLauf); rachLauf = 0; }
+    $('rache-koepfe').textContent = '';
+    $('rache-zahl').hidden = true;
+    sec.classList.add('enthuellt');
+    const p = room.players.find((x) => x.name === r.pick);
+    $('rache-name').textContent = `${r.pick}!`;
+    $('rache-sub').textContent = `${fromName} hat sich gerächt.`;
+    fillHead($('rache-foto'), p ? thumbFor(p, render) : null, r.pick);
+    if (p) $('rache-reveal').style.setProperty('--c', colorOf(p));
+    $('rache-reveal').hidden = false;
+    replay($('rache-reveal'), 'fx-knall');
+    sfx.boom();
+    shake(sec);
+    confetti({ count: 120, x: 0.5, y: 0.45, power: 1.1 });
+  }
+}
+
+/** Die wählbaren Köpfe laufen der Reihe nach durch (wie ein Glücksrad, das nie stehen bleibt). */
+function buildRacheKoepfe() {
+  const box = $('rache-koepfe');
+  box.textContent = '';
+  const names = revengeOptions(room);
+  const els = names.map((name) => {
+    const p = room.players.find((x) => x.name === name);
+    const el = makeHead();
+    el.querySelector('.head-weg').remove();
+    el.querySelector('.head-status').remove();
+    el.querySelector('.head-name').textContent = name;
+    if (p) { el.style.setProperty('--c', colorOf(p)); fillHead(el.querySelector('.head-foto'), thumbFor(p, render), name); }
+    box.appendChild(el);
+    return el;
+  });
+  if (rachLauf) clearInterval(rachLauf);
+  if (!fxOn() || !els.length) return;
+  let i = 0;
+  rachLauf = setInterval(() => {
+    els.forEach((el, j) => el.classList.toggle('dran', j === i % els.length));
+    sfx.tick(30 + (i % els.length) * 10);
+    i += 1;
+  }, 420);
+}
+
 /** Aufräumen, wenn das Finale vorbei ist. */
 function leaveFinal() {
   for (const t of finalTimers) clearTimeout(t);
@@ -708,12 +1109,14 @@ function playShuffle() {
 // ---------- Anzeige ----------
 
 function setNetState(state) {
+  tellParent({ type: 'net', state });
   const el = $('net-state');
   el.dataset.state = state;
   el.textContent = state === 'online' ? 'Raum ist offen' : state === 'error' ? 'Keine Verbindung' : 'Verbinde neu …';
 }
 
 function showRoom() {
+  if (room) { room.tv = !embed; if (embed && room.phoneClips === 'aus') room.phoneClips = 'stumm'; }
   $('view-start').hidden = true;
   $('view-room').hidden = false;
   const codeEl = $('code');
@@ -750,6 +1153,11 @@ async function setupJoinLink() {
     drawQr($('qr'), url);
   }
   if (debug) window.__grimazoHost.joinUrl = url;
+  if (embed) {
+    let qr = '';
+    try { qr = $('qr').toDataURL('image/png'); } catch { /* ohne QR geht es auch */ }
+    tellParent({ type: 'room', code: room.code, url, qr });
+  }
   // Wechselt der Laptop das WLAN, ändert sich seine Adresse. Deshalb regelmäßig nachfragen.
   clearTimeout(joinLinkTimer);
   if (local) joinLinkTimer = setTimeout(setupJoinLink, 8000);
@@ -807,10 +1215,17 @@ function render() {
   const heads = $('heads');
   const onStage = room.phase === 'premiere';
   const final = room.phase === 'final';
+  const quiz = room.phase === 'frage';
+  const rache = room.phase === 'rache';
   $('view-room').classList.toggle('spielt', playing && !shuffling);
-  $('host-grid').hidden = onStage || final;
+  $('host-grid').hidden = onStage || final || quiz || rache;
   $('stage').hidden = !onStage;
   $('final').hidden = !final;
+  $('quiz').hidden = !quiz;
+  $('rache').hidden = !rache;
+  if (!rache) stopRache();
+  if (quiz) { renderQuiz(); return; }
+  if (rache) { renderRache(); return; }
   if (onStage) { renderStage(); return; }
   if (!onStage && shownClip) { shownClip = ''; revealKey = ''; $('stage-video').pause(); $('stage-intro').hidden = true; }
   if (!final) leaveFinal();
@@ -832,7 +1247,8 @@ function render() {
     }
     if (heads.children[i] !== el) heads.insertBefore(el, heads.children[i] || null);
     const online = isOnline(p, now);
-    const hasClip = playing && !!room.clips[p.id];
+    const judge = playing && room.mode === 'alle' && p.id === room.victim;
+    const hasClip = playing && (!!room.clips[p.id] || judge);
     el.classList.remove('frei');
     el.classList.toggle('offline', !online);
     el.classList.toggle('bereit', online && !!p.face && (!playing || hasClip));
@@ -842,7 +1258,8 @@ function render() {
     el.querySelector('.head-status').textContent = !online ? 'nicht verbunden'
       : !p.face ? 'macht Selfie …'
         : !playing ? 'bereit'
-          : hasClip ? 'Clip ist da' : 'dreht …';
+          : judge ? 'ist das Opfer 🎯' : hasClip ? 'Clip ist da' : 'dreht …';
+    el.classList.toggle('opfer', judge);
     el.querySelector('.head-weg').setAttribute('aria-label', `${p.name} entfernen`);
     fillHead(el.querySelector('.head-foto'), thumbFor(p, render), p.name);
   });
@@ -865,10 +1282,12 @@ function render() {
   // Einstellungen (nur in der Lobby zu sehen)
   $('options').hidden = playing;
   for (const btn of document.querySelectorAll('[data-opt]')) btn.setAttribute('aria-pressed', String(room[btn.dataset.opt] === btn.dataset.val));
-  $('options-hint').textContent = (room.mode === 'frei' ? 'Ohne Aufgabe: Jeder macht einfach die Person nach, die er bekommt.' : 'Jeder bekommt eine Aufgabe und spielt sie als die Person, die er bekommt.')
-    + ' ' + (room.phoneClips === 'ton' ? 'Clips laufen am Handy mit Ton (wenn jeder woanders sitzt).'
+  const quizMode = QUIZ_MODES.includes(room.mode);
+  $('wahl-clips').hidden = quizMode;
+  $('options-hint').textContent = (MODE_HINTS[room.mode] || MODE_HINTS.karte)
+    + (quizMode ? '' : ' ' + (room.phoneClips === 'ton' ? 'Clips laufen am Handy mit Ton (wenn jeder woanders sitzt).'
       : room.phoneClips === 'aus' ? 'Clips laufen nur hier am großen Bildschirm (spart Daten).'
-        : 'Clips laufen am Handy stumm mit (wenn ihr zusammen sitzt).');
+        : 'Clips laufen am Handy stumm mit (wenn ihr zusammen sitzt).'));
 
   // Texte und Knöpfe
   const n = room.players.length;
@@ -876,10 +1295,13 @@ function render() {
   const startBtn = $('btn-start'), lobbyBtn = $('btn-lobby'), premiereBtn = $('btn-premiere');
   if (playing) {
     const cs = clipStatus(room);
-    $('crowd-title').textContent = shuffling ? 'Gesichter werden vertauscht …' : `Dreht euren Clip! ${CLIP_SECONDS} Sekunden.`;
+    const victim = room.mode === 'alle' ? playerById(room, room.victim) : null;
+    $('crowd-title').textContent = shuffling ? (victim ? 'Wen trifft es heute …' : 'Gesichter werden vertauscht …')
+      : victim ? `Heute sind alle … ${victim.name}!` : `Dreht euren Clip! ${CLIP_SECONDS} Sekunden.`;
     $('hint').textContent = shuffling ? ''
       : cs.have === cs.total ? 'Alle Clips sind da. Film ab!'
         : cs.have ? `${cs.have} von ${cs.total} Clips da. Dreht noch: ${cs.missing.join(', ')}.`
+          : victim ? `Alle machen ${victim.name} nach, ${CLIP_SECONDS} Sekunden. ${victim.name} ist Richter, die Stimme zählt doppelt.`
           : room.mode === 'frei' ? 'Schaut aufs Handy und macht die Person nach. Keinem zeigen, wen ihr spielt!'
             : 'Schaut aufs Handy. Keinem zeigen, wen ihr spielt!';
     startBtn.hidden = true;
@@ -896,7 +1318,7 @@ function render() {
     $('hint').textContent = !check.ok ? check.why : again && !sameCrew ? 'Neue Besetzung: Alle starten wieder bei 0 Punkten.' : 'Alle bereit. Los geht’s!';
     startBtn.hidden = false;
     startBtn.disabled = !check.ok;
-    startBtn.textContent = again ? `Runde ${room.round + 1} starten` : 'Start';
+    startBtn.textContent = quizMode ? 'Erste Frage' : again ? `Runde ${room.round + 1} starten` : 'Start';
     lobbyBtn.hidden = true;
     premiereBtn.hidden = true;
   }
@@ -908,12 +1330,14 @@ let notice = { text: '', until: 0 };
 function say(text, ms = 8000) {
   notice = { text, until: Date.now() + ms };
   $('hint').textContent = text;
+  // Ohne großen Bildschirm liest das sonst keiner: an die Handys schicken.
+  if (embed && room && net) broadcast({ t: 'note', msg: String(text).slice(0, 200) });
 }
 
 // ---------- Start ----------
 
 $('btn-open').addEventListener('click', openRoom);
-$('btn-close').addEventListener('click', closeRoom);
+$('btn-close').addEventListener('click', () => closeRoom());
 $('btn-start').addEventListener('click', () => { unlockAudio(); doStart(); });
 $('btn-lobby').addEventListener('click', doBackToLobby);
 $('btn-premiere').addEventListener('click', () => { unlockAudio(); doPremiere(); });
@@ -921,6 +1345,12 @@ $('btn-stage-next').addEventListener('click', stageNext);
 $('btn-replay').addEventListener('click', playStageClip);
 $('btn-final-lobby').addEventListener('click', doBackToLobby);
 $('btn-next-round').addEventListener('click', () => { unlockAudio(); doNextRound(); });
+$('btn-revenge').addEventListener('click', () => { unlockAudio(); doRevenge(); });
+$('btn-rache-random').addEventListener('click', doRevengeRandom);
+$('btn-rache-next').addEventListener('click', () => { unlockAudio(); doNextRound(); });
+$('btn-rache-lobby').addEventListener('click', doBackToLobby);
+$('btn-quiz-next').addEventListener('click', () => { unlockAudio(); doQuizNext(); });
+$('btn-quiz-lobby').addEventListener('click', doBackToLobby);
 $('stage-video').addEventListener('ended', () => { clipPlayed = true; maybeAutoClose(); });
 $('stage-video').addEventListener('error', () => { clipPlayed = true; $('stage-missing').hidden = false; $('stage-missing').textContent = 'Dieser Clip lässt sich hier nicht abspielen.'; });
 $('btn-full').addEventListener('click', () => {
@@ -988,7 +1418,7 @@ setInterval(() => {
 }, 1000);
 
 window.addEventListener('beforeunload', (e) => {
-  if (room && room.players.length && !debug) { e.preventDefault(); e.returnValue = ''; }
+  if (room && room.players.length && !debug && !embed) { e.preventDefault(); e.returnValue = ''; }
 });
 
 if (debug) {
@@ -1001,8 +1431,22 @@ if (debug) {
     premiere: doPremiere,
     stageNext,
     nextRound: doNextRound,
+    revenge: doRevenge,
+    quizNext: doQuizNext,
   };
 }
 
 const saved = loadSaved();
 if (saved) resumeRoom(saved);
+if (embed) {
+  // Unsichtbar im Handy: kein Ton (die Handys machen ihre eigenen), Clips stumm, Raum gleich öffnen.
+  setMuted(true);
+  $('stage-video').muted = true;
+  if (!saved) openRoom();
+  setInterval(syncHeirs, 5000); // neue Erben, wenn jemand geht oder kommt
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.grimazo !== 'play') return;
+    if (e.data.type === 'close' && room) { broadcast({ t: 'closed' }); closeRoom(false); }
+    if (e.data.type === 'me' && typeof e.data.token === 'string') { selfToken = e.data.token; syncHeirs(); }
+  });
+}

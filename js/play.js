@@ -6,6 +6,7 @@ import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } fr
 import { MAX_CLIP_CHARS, cleanClip, cleanReact } from './validate.js';
 import { makeThumb, fillHead } from './thumb.js';
 import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme } from './fx.js';
+import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
 
 const STORE_KEY = 'grimazo.player.v1';
 const SELFIE_MAX_SIDE = 800;
@@ -13,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 
-const SCREENS = ['s-join', 's-consent', 's-selfie', 's-wait', 's-reveal', 's-mask', 's-sent', 's-vote', 's-final'];
+const SCREENS = ['s-join', 's-consent', 's-selfie', 's-wait', 's-reveal', 's-mask', 's-sent', 's-vote', 's-final', 's-judge', 's-quiz', 's-rache'];
 const MIN_CLIP_SECONDS = 3; // vorher lässt sich die Aufnahme nicht beenden
 
 const state = {
@@ -32,6 +33,9 @@ const state = {
   shows: new Map(), showWant: -1, showAskedAt: 0, showProgress: 0,
   playKey: '', playError: false, keyAt: 0, sound: null, // sound: null = so wie der Host es eingestellt hat
   revealKey: '', revealBusy: false, finalSig: '', lastReact: 0,
+  hosting: false, // dieses Handy hat den Raum geöffnet (die Mitte läuft unsichtbar darin)
+  takeoverName: '', // ohne großen Bildschirm: jemand will einen Platz übernehmen
+  heir: null, // { rank, snap, faces }: Kopie des Raums, falls das Gastgeber-Handy wegfällt (nur im Speicher)
   quietUntil: 0, // kurz nach dem Verbinden (z. B. Neuladen) gibt es keinen Vorhang und kein Warten im Finale
 };
 let holdScreen = false; // der Vorhang fährt gerade zu: der alte Bildschirm bleibt noch kurz stehen
@@ -50,7 +54,7 @@ function loadStore() {
   return s;
 }
 function saveStore() {
-  try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ token: state.token, name: state.name, room: state.code })); } catch { /* privat-Modus */ }
+  try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ token: state.token, name: state.name, room: state.code, host: state.hosting ? state.code || '*' : '' })); } catch { /* privat-Modus */ }
   try { if (state.name) localStorage.setItem(NAME_KEY, state.name); } catch { /* privat-Modus */ }
 }
 function newToken() {
@@ -103,11 +107,15 @@ function useTheme() {
 
 /** Entscheidet, welcher Schritt dran ist. */
 function route() {
+  renderLeitung();
   if (holdScreen) return;
   if (!state.joined) return show('s-join');
   const st = state.stage;
   if (st && st.phase === 'premiere') return showVote();
   if (st && st.phase === 'final') return showFinal();
+  if (st && st.phase === 'frage') return showQuiz();
+  if (st && st.phase === 'rache') return showRache();
+  if (st && st.phase === 'play' && st.judge) return showJudge();
   if (state.assign) {
     if (clipDone()) return showSent();
     if (state.screen !== 's-mask' && state.screen !== 's-reveal') showReveal();
@@ -138,6 +146,7 @@ function connect() {
 
 function disconnect(message) {
   if (state.net) { state.net.stop(); state.net = null; }
+  state.heir = null; clearTimeout(heirTimer); heirTimer = 0;
   dropShows(); clearConfetti();
   state.joined = false; state.hasFace = false; state.assign = null; state.lobby = null;
   state.stage = null; state.clip = null; state.redo = false;
@@ -151,15 +160,18 @@ function disconnect(message) {
   holdScreen = false;
   clearTimeout(finalTimer); state.finalSig = '';
   applyTheme(''); // zurück zur ersten Farbwelt
+  renderLeitung();
+  hostJoinForm();
   show('s-join');
 }
 
 function onStatus(status) {
   state.status = status;
   setPills(status);
+  watchHost(status);
   if (status === 'online') { banner(''); return; }
   if (status === 'unsupported') return disconnect('Dieser Browser kann das leider nicht. Nimm Chrome oder Safari.');
-  if (status === 'notfound' && !state.joined) return disconnect('Raum nicht gefunden. Stimmt der Code? Ist der Raum am großen Bildschirm offen?');
+  if (status === 'notfound' && !state.joined) return disconnect(state.hosting ? 'Der Raum geht gerade nicht auf. Internet prüfen und neu laden.' : 'Raum nicht gefunden. Stimmt der Code? Ist der Raum noch offen?');
   if (state.joined) banner(status === 'notfound' ? 'Der Raum ist gerade nicht erreichbar. Ich versuche es weiter …' : 'Verbindung weg. Ich verbinde neu …');
 }
 
@@ -194,7 +206,7 @@ function onMessage(msg) {
     }
     case 'wait':
       // Mein Name ist schon vergeben und gerade offline: Der Host entscheidet am großen Bildschirm.
-      $('join-error').textContent = typeof msg.msg === 'string' ? msg.msg.slice(0, 200) : 'Warte auf den großen Bildschirm …';
+      $('join-error').textContent = typeof msg.msg === 'string' ? msg.msg.slice(0, 200) : 'Warte, bis dich jemand reinlässt …';
       $('btn-join').textContent = 'Warte …';
       break;
     case 'reject':
@@ -203,6 +215,8 @@ function onMessage(msg) {
     case 'lobby':
       state.lobby = msg.lobby || null;
       useTheme();
+      renderLeitung();
+      if (state.screen === 's-wait') renderWait();
       if (state.lobby && state.lobby.phase === 'lobby' && (state.assign || state.stage)) {
         // Runde vorbei: fremdes Gesicht, eigenen Clip und die Clips der anderen wegwerfen
         dropShows(); clearConfetti(); state.finalSig = ''; clearTimeout(finalTimer);
@@ -300,7 +314,21 @@ function onMessage(msg) {
       break;
     case 'bye':
       break;
+    case 'heir':
+      if (msg.rank === 0 || !Number.isInteger(msg.rank)) { state.heir = null; break; }
+      if (typeof msg.snap !== 'string' || msg.snap.length > 400000) break;
+      state.heir = { rank: Math.min(2, Math.max(1, msg.rank)), snap: msg.snap, faces: { ...(state.heir ? state.heir.faces : {}) } };
+      if (msg.faces && typeof msg.faces === 'object') for (const [id, f] of Object.entries(msg.faces)) if (/^p\d{1,3}$/.test(id)) state.heir.faces[id] = f;
+      break;
+    case 'takeover':
+      state.takeoverName = typeof msg.name === 'string' ? cleanName(msg.name) : '';
+      renderTakeover();
+      break;
+    case 'note':
+      if (typeof msg.msg === 'string' && !tv()) toast(msg.msg.slice(0, 200));
+      break;
     case 'closed':
+      dropHostFrame();
       forgetRoom();
       disconnect('Der Raum wurde geschlossen. Alle Fotos sind gelöscht.');
       break;
@@ -323,6 +351,12 @@ function forgetRoom() {
 }
 
 function leave() {
+  if (state.hosting) {
+    if (!confirm('Du hast den Raum geöffnet. Raum für alle schließen? Alle Fotos werden gelöscht.')) return;
+    if (hostFrame && hostFrame.contentWindow) hostFrame.contentWindow.postMessage({ grimazo: 'play', type: 'close' }, location.origin);
+    setTimeout(() => { if (state.joined) { dropHostFrame(); forgetRoom(); disconnect('Der Raum ist geschlossen. Alle Fotos sind gelöscht.'); } }, 1500);
+    return;
+  }
   if (!confirm('Raum verlassen? Dein Foto wird gelöscht.')) return;
   if (!state.net || !state.net.online || !state.net.send({ t: 'leave' })) {
     alert('Gerade keine Verbindung. Der große Bildschirm erfährt es sonst nicht. Versuch es gleich nochmal.');
@@ -339,8 +373,15 @@ $('join-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const code = normalizeCode($('in-code').value);
   const name = cleanName($('in-name').value);
-  if (!code) { $('join-error').textContent = 'Der Code hat 4 Buchstaben. Schau auf den großen Bildschirm.'; $('in-code').focus(); return; }
   if (!name) { $('join-error').textContent = 'Wie heißt du?'; $('in-name').focus(); return; }
+  if (state.hosting && !code) {
+    // Neuer Raum nur mit Handys: Dieses Handy öffnet ihn und spielt selbst mit.
+    state.name = name; saveStore();
+    $('btn-join').disabled = true; $('btn-join').textContent = 'Öffne Raum …';
+    startHostFrame();
+    return;
+  }
+  if (!code) { $('join-error').textContent = 'Der Code hat 4 Buchstaben. Frag die anderen danach.'; $('in-code').focus(); return; }
   state.code = code; state.name = name;
   saveStore();
   connect();
@@ -508,8 +549,9 @@ function renderWait() {
   $('wait-title').textContent = state.hasFace ? `Du bist drin, ${state.name}` : 'Die Runde läuft schon';
   $('wait-text').textContent = playing
     ? (state.hasFace ? 'Die Runde läuft. Gleich bekommst du dein Gesicht.' : 'Du bist beim nächsten Mal dabei. Warte kurz.')
-    : 'Schau auf den großen Bildschirm. Gleich geht es los.';
+    : tv() ? 'Schau auf den großen Bildschirm. Gleich geht es los.' : 'Alle drin und mit Selfie? Dann tippt einer auf Start.';
   $('btn-redo').hidden = !!playing;
+  renderLobbyTools();
   const list = $('wait-names');
   list.textContent = '';
   if (!lobby || !Array.isArray(lobby.players)) return;
@@ -520,6 +562,13 @@ function renderWait() {
     li.classList.toggle('bereit', !!p.ready);
     li.classList.toggle('offline', !p.online);
     li.classList.toggle('ich', name === state.name);
+    if (!p.online && !tv() && !playing && name !== state.name) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'weg'; x.textContent = '✕';
+      x.setAttribute('aria-label', name + ' entfernen');
+      x.addEventListener('click', () => { if (confirm(`${name} ist nicht verbunden. Entfernen? Das Foto wird gelöscht.`)) sendCtl('kick', name); });
+      li.appendChild(x);
+    }
     list.appendChild(li);
   }
 }
@@ -680,7 +729,7 @@ function recIdle() {
   btn.hidden = false;
   btn.disabled = !state.maskReady;
   btn.textContent = state.maskReady ? 'Aufnahme starten' : 'Maske lädt …';
-  $('rec-hint').textContent = state.maskReady ? `${CLIP_SECONDS} Sekunden. Der Clip läuft bei der Premiere am großen Bildschirm und auf den Handys im Raum.` : '';
+  $('rec-hint').textContent = state.maskReady ? `${CLIP_SECONDS} Sekunden. Der Clip läuft bei der Premiere auf den Handys im Raum.` : '';
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -874,7 +923,31 @@ const int = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.
 function cleanStage(st) {
   if (!st || typeof st !== 'object') return null;
   const round = int(st.round, 0, 9999);
-  if (st.phase === 'play') return { phase: 'play', round, haveClip: st.haveClip === true, canSwap: st.canSwap === true };
+  if (st.phase === 'play') return { phase: 'play', round, haveClip: st.haveClip === true, canSwap: st.canSwap === true, judge: st.judge === true, victim: cleanName(text(st.victim)) };
+  if (st.phase === 'frage') {
+    const kind = st.kind === 'eo' || st.kind === 'paket' ? st.kind : 'wer';
+    const q = kind === 'paket' ? 'Welche Fragen wollt ihr?' : kind === 'eo' ? (Array.isArray(st.q) ? [text(st.q[0], 120), text(st.q[1], 120)] : ['', '']) : text(st.q, 200);
+    const names = (list, max = 8) => (Array.isArray(list) ? list.slice(0, max).map((n) => cleanName(text(n))).filter(Boolean) : []);
+    const out = {
+      phase: 'frage', round, kind, n: int(st.n, 0, 99999), q, step: st.step === 'reveal' ? 'reveal' : 'vote',
+      mine: kind === 'eo' ? (st.mine === 0 || st.mine === 1 ? st.mine : null) : kind === 'paket' ? (PACKS.includes(st.mine) ? st.mine : null) : (typeof st.mine === 'string' ? cleanName(text(st.mine)) : null),
+      mode: st.mode === 'eo' ? 'eo' : 'wer', pack: PACKS.includes(st.pack) ? st.pack : null,
+      options: kind === 'paket' ? PACKS.slice() : names(st.options), got: int(st.got, 0, 99), expected: int(st.expected, 0, 99), result: null,
+    };
+    const r = st.result && typeof st.result === 'object' ? st.result : null;
+    if (r && kind === 'wer' && Array.isArray(r.counts)) out.result = { counts: r.counts.slice(0, 8).map((c) => ({ name: cleanName(text(c && c.name)), count: int(c && c.count, 0, 99) })), top: names(r.top) };
+    if (r && kind === 'paket' && Array.isArray(r.counts)) {
+      const counts = r.counts.filter((c) => c && PACKS.includes(c.name)).map((c) => ({ name: c.name, count: int(c.count, 0, 99) }));
+      const top = Array.isArray(r.top) ? r.top.filter((x) => PACKS.includes(x)).slice(0, 1) : [];
+      out.result = { counts, top, tie: !!r.tie };
+    }
+    if (r && kind === 'eo' && Array.isArray(r.sides)) out.result = { sides: [names(r.sides[0]), names(r.sides[1])], explain: names(r.explain) };
+    return out;
+  }
+  if (st.phase === 'rache') {
+    const opts = Array.isArray(st.options) ? st.options.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : null;
+    return { phase: 'rache', round, from: cleanName(text(st.from)), me: st.me === true, step: ['choose', 'countdown', 'reveal'].includes(st.step) ? st.step : 'choose', options: opts, pick: typeof st.pick === 'string' ? cleanName(text(st.pick)) : '' };
+  }
   if (st.phase === 'premiere') {
     const r = st.result && typeof st.result === 'object' ? { percent: int(st.result.percent, 0, 100), laughs: int(st.result.laughs, 0, 99), points: int(st.result.points, 0, 9999) } : null;
     return {
@@ -882,7 +955,7 @@ function cleanStage(st) {
       actor: cleanName(text(st.actor)), target: cleanName(text(st.target)), mine: st.mine === true, voted: st.voted === true, result: r,
       card: text(st.card, 160), clips: ['stumm', 'ton', 'aus'].includes(st.clips) ? st.clips : 'aus',
       myIndex: Number.isInteger(st.myIndex) && st.myIndex >= 0 && st.myIndex < 99 ? st.myIndex : -1,
-      got: int(st.got, 0, 99), expected: int(st.expected, 0, 99),
+      got: int(st.got, 0, 99), expected: int(st.expected, 0, 99), judge: st.judge === true,
     };
   }
   if (st.phase === 'final') {
@@ -923,9 +996,15 @@ function onStage(raw) {
     if (state.screen === 's-sent') renderSent();
     return;
   }
-  // Premiere oder Finale: Maske und Aufnahme sind vorbei
+  // Fragen-Runde, Rache, Premiere oder Finale: Maske und Aufnahme sind vorbei
   state.redo = false;
-  if (newPhase && calm()) sceneChange(st.phase === 'final' ? 'Finale!' : 'Premiere!');
+  if (st.phase === 'frage' || st.phase === 'rache') {
+    if (state.shows.size) dropShows();
+    if (state.assign) { state.assign = null; state.clip = null; dropTargetFace(); }
+  }
+  const sceneText = { final: 'Finale!', premiere: 'Premiere!', frage: st.kind === 'eo' ? 'A oder B?' : 'Wer von uns?', rache: 'RACHE' }[st.phase];
+  if (st.phase === 'rache' && newPhase) buzz([200, 80, 400]);
+  if (newPhase && calm() && st.phase !== 'rache') sceneChange(sceneText);
   route();
   if (st.phase === 'premiere') pullNext();
 }
@@ -1110,8 +1189,9 @@ function showVote() {
     title = 'Stimme ist drin';
     msg = count || 'Gleich kommt das Ergebnis.';
   } else {
-    title = `Wie sehr ist das ${st.target}?`;
-    msg = withClip ? 'Schau den Clip, dann stimm ab.' : 'Schau erst den Clip am großen Bildschirm, dann stimm ab.';
+    title = st.judge ? 'Wie sehr bist das DU?' : `Wie sehr ist das ${st.target}?`;
+    msg = st.judge ? 'Du bist Richter: Deine Stimme zählt doppelt. ' : '';
+    msg += withClip ? 'Schau den Clip, dann stimm ab.' : tv() ? 'Schau erst den Clip am großen Bildschirm, dann stimm ab.' : 'Der Clip lädt noch …';
     box = true;
   }
   const result = st.step === 'result' && !!st.result;
@@ -1146,6 +1226,181 @@ $('btn-vote').addEventListener('click', () => {
   replay($('vote-title'), 'fx-knall');
 });
 
+// ---------- Alle gegen einen: Opfer und Richter ----------
+
+function showJudge() {
+  const st = state.stage;
+  $('judge-name').textContent = st.victim || state.name;
+  if (state.screen !== 's-judge') { show('s-judge'); buzz([60, 40, 160]); }
+  keepAwake();
+}
+
+// ---------- Fragen-Runde ----------
+
+function showQuiz() {
+  const st = state.stage;
+  if (!st || st.phase !== 'frage') return;
+  const qid = st.round + ':' + st.n;
+  const key = qid + ':' + st.step;
+  const eo = st.kind === 'eo';
+  const paket = st.kind === 'paket';
+  const modeName = st.mode === 'eo' ? 'Entweder-oder' : 'Wer von uns?';
+  $('quiz-kind').textContent = paket ? `${modeName} · Abstimmung` : `${modeName} · ${PACK_NAMES[st.pack] || ''} · Frage ${st.n}`;
+  $('quiz-q').textContent = paket ? 'Welche Fragen wollt ihr?' : eo ? 'Was nimmst du?' : st.q;
+  const reveal = st.step === 'reveal' && st.result;
+  const box = $('quiz-choices');
+  box.hidden = !!reveal;
+  box.classList.toggle('zwei', eo);
+  if (!reveal) {
+    const wanted = eo ? [0, 1] : st.options;
+    const mine = state.quizPick && state.quizPick.key === qid ? state.quizPick.choice : st.mine;
+    if (box.dataset.key !== qid) {
+      box.dataset.key = qid;
+      box.textContent = '';
+      for (const choice of wanted) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        if (paket) {
+          const t = document.createElement('b'); t.textContent = PACK_NAMES[choice];
+          const h = document.createElement('small'); h.textContent = PACK_HINTS[choice];
+          b.append(t, h);
+          b.classList.add('paket-knopf');
+        } else b.textContent = eo ? st.q[choice] : choice;
+        b.dataset.choice = String(choice);
+        b.addEventListener('click', () => sendPick(choice));
+        box.appendChild(b);
+      }
+      if (navigator.vibrate) navigator.vibrate(60);
+    }
+    for (const b of box.children) b.setAttribute('aria-pressed', String(String(mine) === b.dataset.choice && mine !== null));
+    $('quiz-msg').textContent = mine !== null && mine !== undefined
+      ? `Gewählt. Umentscheiden geht noch. ${st.got} von ${st.expected} haben gewählt.`
+      : `Tipp ${paket ? 'ein Paket' : eo ? 'eine Seite' : 'einen Namen'} an. ${st.got} von ${st.expected} haben gewählt.`;
+    $('quiz-result').hidden = true;
+  } else if (state.quizShown !== key) {
+    state.quizShown = key;
+    const list = $('quiz-result');
+    list.textContent = '';
+    list.hidden = false;
+    if (paket) {
+      for (const c of st.result.counts) {
+        const li = document.createElement('li');
+        const a = document.createElement('span'); a.textContent = PACK_NAMES[c.name];
+        const b = document.createElement('b'); b.textContent = String(c.count);
+        li.append(a, b);
+        li.classList.toggle('oben', st.result.top.includes(c.name));
+        list.appendChild(li);
+      }
+      const win = st.result.top[0];
+      $('quiz-msg').textContent = win ? `${st.result.tie ? 'Gleichstand, der Zufall sagt: ' : 'Gewonnen hat: '}${PACK_NAMES[win]}` : '';
+      buzz(win === 'gemein' ? [80, 50, 80, 50, 200] : 80);
+    } else if (eo) {
+      st.result.sides.forEach((names, i) => {
+        const li = document.createElement('li');
+        const a = document.createElement('span'); a.textContent = st.q[i];
+        const b = document.createElement('b'); b.textContent = names.join(', ') || 'keiner';
+        li.append(a, b);
+        li.classList.toggle('ich', names.includes(state.name));
+        list.appendChild(li);
+      });
+      const ex = st.result.explain;
+      $('quiz-msg').textContent = ex.includes(state.name) ? 'Du bist in der Minderheit. Erklär dich!' : ex.length ? `${ex.join(' & ')} muss sich erklären!` : 'Schau auf den großen Bildschirm.';
+      if (ex.includes(state.name)) buzz([100, 60, 100]);
+    } else {
+      for (const c of st.result.counts) {
+        const li = document.createElement('li');
+        const a = document.createElement('span'); a.textContent = c.name + (st.result.top.includes(c.name) ? ' 👑' : '');
+        const b = document.createElement('b'); b.textContent = String(c.count);
+        li.append(a, b);
+        li.classList.toggle('oben', st.result.top.includes(c.name));
+        li.classList.toggle('ich', c.name === state.name);
+        list.appendChild(li);
+      }
+      const me = st.result.top.includes(state.name);
+      $('quiz-msg').textContent = me ? 'Die meisten haben dich gewählt. Verteidige dich!' : 'Wer wen gewählt hat, bleibt geheim.';
+      if (me) { buzz([80, 60, 80, 60, 200]); confetti({ count: 60 }); }
+    }
+    replay(list, 'fx-rein');
+  }
+  if (state.screen !== 's-quiz') show('s-quiz');
+  keepAwake();
+}
+
+function sendPick(choice) {
+  const st = state.stage;
+  if (!st || st.phase !== 'frage' || st.step !== 'vote') return;
+  if (!state.net || !state.net.send({ t: 'pick', round: st.round, n: st.n, choice })) {
+    $('quiz-msg').textContent = 'Gerade keine Verbindung. Gleich nochmal tippen.';
+    return;
+  }
+  state.quizPick = { key: st.round + ':' + st.n, choice };
+  buzz(30);
+  showQuiz();
+}
+
+// ---------- Rache ----------
+
+function showRache() {
+  const st = state.stage;
+  if (!st || st.phase !== 'rache') return;
+  const key = st.round + ':' + st.step;
+  const box = $('rache-choices');
+  const btn = $('btn-rache');
+  const choosing = st.me && st.step === 'choose' && Array.isArray(st.options);
+  box.hidden = !choosing;
+  btn.hidden = !choosing;
+  if (state.racheKey !== key) {
+    state.racheKey = key;
+    replay($('rache-wort'), 'fx-knall');
+    if (choosing) {
+      state.racheWish = '';
+      box.textContent = '';
+      for (const name of st.options) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = name; b.dataset.choice = name;
+        b.addEventListener('click', () => { state.racheWish = name; showRache(); buzz(20); });
+        box.appendChild(b);
+      }
+    }
+    if (st.step === 'countdown' && !tv() && calm()) phoneCountdown();
+    if (st.step === 'reveal') {
+      const me = st.pick === state.name;
+      buzz(me ? [300, 100, 300] : 120);
+      if (!me && st.me) confetti({ count: 70 });
+    }
+  }
+  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.choice === state.racheWish));
+  btn.disabled = !state.racheWish;
+  btn.textContent = state.racheWish ? `${state.racheWish} ist dran!` : 'Wähl dein Opfer';
+  let title, text2;
+  if (st.step === 'reveal') {
+    const me = st.pick === state.name;
+    title = me ? 'DU bist dran!' : `${st.pick} ist dran!`;
+    text2 = me ? `${st.from} hat dich gewählt. Nächste Runde machen dich alle nach.` : `Nächste Runde machen alle ${st.pick} nach.`;
+  } else if (st.me) {
+    title = st.step === 'choose' ? 'Räch dich!' : 'Gewählt!';
+    text2 = st.step === 'choose' ? 'Alle haben dich nachgemacht. Wer muss als Nächstes dran glauben? Geheim wählen.' : (tv() ? 'Schau auf den großen Bildschirm. 3, 2, 1 …' : '3, 2, 1 …');
+  } else {
+    title = `${st.from} rächt sich …`;
+    text2 = st.step === 'choose' ? `${st.from} sucht sich gerade das nächste Opfer aus. Bist du es?` : (tv() ? 'Gewählt. Schau auf den großen Bildschirm!' : 'Gewählt. 3, 2, 1 …');
+  }
+  $('rache-title').textContent = title;
+  $('rache-text').textContent = text2;
+  if (state.screen !== 's-rache') show('s-rache');
+  keepAwake();
+}
+
+$('btn-rache').addEventListener('click', () => {
+  const st = state.stage;
+  if (!st || st.phase !== 'rache' || !st.me || st.step !== 'choose' || !state.racheWish) return;
+  if (!state.net || !state.net.send({ t: 'revenge', round: st.round, name: state.racheWish })) {
+    $('rache-text').textContent = 'Gerade keine Verbindung. Gleich nochmal tippen.';
+    return;
+  }
+  buzz([60, 40, 200]);
+  $('btn-rache').disabled = true;
+});
+
 // ---------- Finale ----------
 
 function showFinal() {
@@ -1157,7 +1412,7 @@ function showFinal() {
     state.finalSig = sig;
     clearTimeout(finalTimer);
     // Am großen Bildschirm fährt erst das Podest hoch. Das Handy verrät den Sieger nicht vorher.
-    const waitMs = calm() ? podiumSeconds(st.table) * 1000 : 0;
+    const waitMs = calm() && tv() ? podiumSeconds(st.table) * 1000 : 0;
     if (waitMs) {
       $('final-title').textContent = 'Trommelwirbel …';
       $('final-points').textContent = 'Schau auf den großen Bildschirm.';
@@ -1210,6 +1465,252 @@ $('btn-mask-toggle').addEventListener('click', (e) => {
   if (state.mask) state.mask.setMaskEnabled(state.maskOn);
 });
 
+// ---------- Ohne großen Bildschirm: Raum am Handy öffnen und steuern ----------
+// Die Mitte des Raums ist dieselbe Seite wie am Laptop (host.html). Sie läuft unsichtbar in einem
+// Rahmen auf dem Handy, das den Raum geöffnet hat. Dieses Handy spielt ganz normal mit.
+
+/** Gibt es einen großen Bildschirm? Ohne Lobby-Info: ja (so wie bisher). */
+function tv() {
+  return !state.lobby || state.lobby.tv !== false;
+}
+
+let hostFrame = null;
+function startHostFrame() {
+  if (hostFrame) return;
+  hostFrame = document.createElement('iframe');
+  hostFrame.className = 'host-rahmen';
+  hostFrame.title = 'Raum (unsichtbar)';
+  hostFrame.setAttribute('aria-hidden', 'true');
+  hostFrame.tabIndex = -1;
+  hostFrame.src = 'host.html?embed=1' + (debug ? '&debug=1' : '');
+  document.body.appendChild(hostFrame);
+}
+function dropHostFrame() {
+  if (hostFrame) { hostFrame.remove(); hostFrame = null; }
+  state.hosting = false;
+  saveStore();
+}
+window.addEventListener('message', (e) => {
+  if (!hostFrame || e.source !== hostFrame.contentWindow || e.origin !== location.origin) return;
+  const d = e.data;
+  if (!d || d.grimazo !== 'host') return;
+  if (d.type === 'room' && typeof d.code === 'string') {
+    const code = normalizeCode(d.code);
+    if (!code) return;
+    if (typeof d.url === 'string' && /^https?:\/\//.test(d.url)) state.joinUrl = d.url;
+    hostFrame.contentWindow.postMessage({ grimazo: 'play', type: 'me', token: state.token }, location.origin);
+    if (state.code !== code || !state.net) {
+      state.code = code;
+      $('in-code').value = code;
+      saveStore();
+      connect();
+    }
+    renderLobbyTools();
+  } else if (d.type === 'error') {
+    $('join-error').textContent = typeof d.msg === 'string' ? d.msg.slice(0, 200) : 'Der Raum ging nicht auf.';
+    $('btn-join').disabled = false; $('btn-join').textContent = 'Raum öffnen';
+    dropHostFrame(); state.hosting = true; saveStore(); // nochmal versuchen darf man
+  } else if (d.type === 'closed') {
+    dropHostFrame();
+  } else if (d.type === 'lost' || (d.type === 'net' && d.state === 'lost')) {
+    lostHost();
+  } else if (d.type === 'net' && d.state === 'online') {
+    takeoverPending = false;
+  }
+});
+
+/** Dieses Handy ist nicht mehr die Mitte (ein anderes hat übernommen): nur noch Spieler. */
+function lostHost() {
+  takeoverPending = false;
+  dropHostFrame();
+  try { sessionStorage.removeItem(HOST_STORE_KEY); } catch { /* egal */ }
+}
+
+// ---------- Übernahme: Das Gastgeber-Handy ist weg ----------
+
+const HOST_STORE_KEY = 'grimazo.host.v1'; // derselbe Schlüssel wie in host.js (gleicher Tab, gleicher Speicher)
+let heirTimer = 0;
+let takeoverPending = false;
+
+/** Wird bei jeder Änderung der Verbindung aufgerufen. Erbe Nummer 1 wartet kurz, Nummer 2 etwas länger. */
+function watchHost(status) {
+  if (status === 'online') {
+    clearTimeout(heirTimer); heirTimer = 0;
+    // Der alte Raum ist wieder da, bevor meine Kopie offen war: Kopie wegwerfen.
+    if (takeoverPending) lostHost();
+    return;
+  }
+  if (heirTimer || !state.joined || !state.heir || state.hosting || tv()) return;
+  heirTimer = setTimeout(takeOver, state.heir.rank === 1 ? 7000 : 20000);
+}
+
+function takeOver() {
+  heirTimer = 0;
+  const heir = state.heir;
+  if (!heir || state.status === 'online' || state.hosting || !state.joined) return;
+  let room;
+  try { room = JSON.parse(heir.snap); } catch { return; }
+  if (!room || !Array.isArray(room.players) || normalizeCode(room.code) !== state.code) return;
+  for (const p of room.players) if (heir.faces[p.id]) p.face = heir.faces[p.id];
+  room.savedAt = Date.now();
+  try { sessionStorage.setItem(HOST_STORE_KEY, JSON.stringify(room)); } catch { return; }
+  state.heir = null;
+  state.hosting = true;
+  takeoverPending = true;
+  saveStore();
+  toast('Das Handy mit dem Raum ist weg. Dein Handy übernimmt …');
+  startHostFrame();
+}
+
+/** Eingabe-Seite für "Neuen Raum öffnen": nur der Name. */
+function hostJoinForm() {
+  const hosting = state.hosting && !state.code;
+  $('code-feld').hidden = hosting;
+  $('join-title').textContent = hosting ? 'Neuen Raum öffnen' : 'Rein in den Raum';
+  $('btn-join').textContent = hosting ? 'Raum öffnen' : 'Beitreten';
+}
+
+const MODE_LABELS = { karte: 'Mit Aufgabe', frei: 'Nur nachmachen', alle: 'Alle gegen einen', wer: 'Wer von uns?', eo: 'Entweder-oder' };
+
+function joinLink() {
+  if (state.joinUrl) return state.joinUrl;
+  return new URL('play.html?r=' + state.code, location.href).href;
+}
+
+let qrDrawn = '';
+function drawPhoneQr(text) {
+  const canvas = $('gast-qr');
+  if (typeof qrcode !== 'function' || qrDrawn === text) return;
+  qrDrawn = text;
+  const qr = qrcode(0, 'M');
+  qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), size = canvas.width, cell = size / (n + 8);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
+  g.fillStyle = '#111';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(Math.floor((c + 4) * cell), Math.floor((r + 4) * cell), Math.ceil(cell), Math.ceil(cell));
+}
+
+/** Warum der Start noch nicht geht (wie canStart im Spiel, nur mit dem, was die Lobby verrät). */
+function startWhy(lobby) {
+  const ps = Array.isArray(lobby.players) ? lobby.players : [];
+  const min = Number.isInteger(lobby.min) ? lobby.min : 3;
+  if (ps.length < min) return `Noch ${min - ps.length} Spieler nötig (mindestens ${min}).`;
+  const noFace = ps.filter((p) => !p.ready).map((p) => cleanName(p.name));
+  if (noFace.length) return `Selfie fehlt noch: ${noFace.join(', ')}.`;
+  const off = ps.filter((p) => !p.online).map((p) => cleanName(p.name));
+  if (off.length) return `Nicht verbunden: ${off.join(', ')}.`;
+  return '';
+}
+
+/** Lobby ohne großen Bildschirm: Code, QR, Spiel-Art und Start auf jedem Handy. */
+function renderLobbyTools() {
+  const lobby = state.lobby;
+  const on = !!(state.joined && lobby && lobby.tv === false && lobby.phase === 'lobby');
+  $('raum-code').hidden = !on;
+  $('gast-box').hidden = !on;
+  $('lobby-steuer').hidden = !on || !state.hasFace;
+  if (!on) return;
+  $('raum-code').textContent = 'Raumcode: ' + state.code;
+  drawPhoneQr(joinLink());
+  $('btn-share').hidden = !navigator.share;
+  const chips = $('mode-chips');
+  if (!chips.children.length) {
+    for (const [val, label] of Object.entries(MODE_LABELS)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label; b.dataset.choice = val;
+      b.addEventListener('click', () => { sendCtl('mode', val); buzz(15); });
+      chips.appendChild(b);
+    }
+  }
+  for (const b of chips.children) b.setAttribute('aria-pressed', String(b.dataset.choice === lobby.mode));
+  const why = startWhy(lobby);
+  $('start-why').textContent = why;
+  $('btn-ctl-start').disabled = !!why;
+  $('btn-ctl-start').textContent = lobby.mode === 'wer' || lobby.mode === 'eo' ? 'Erste Frage' : 'Start';
+}
+
+let ctlLockUntil = 0;
+function sendCtl(a, v) {
+  const now = Date.now();
+  if (now < ctlLockUntil || !state.net || !state.net.online) return;
+  ctlLockUntil = now + 700;
+  state.net.send(v === undefined ? { t: 'ctl', a } : { t: 'ctl', a, v });
+}
+
+/** Welcher Knopf gerade dran ist (sonst drückt man ihn am Laptop). null = keiner. */
+function leitungFor(st, lobby) {
+  const phase = st ? st.phase : lobby.phase;
+  if (phase === 'premiere' && st) {
+    if (st.step === 'vote') return { label: 'Wertung zeigen', a: 'next' };
+    if (st.step === 'result') return { label: st.index + 1 >= st.total ? 'Zum Finale' : 'Nächster Clip', a: 'next' };
+    return null;
+  }
+  if (phase === 'play') return { label: 'Premiere starten', a: 'premiere' };
+  if (phase === 'frage' && st) return st.step === 'reveal' ? { label: st.kind === 'paket' ? 'Erste Frage' : 'Nächste Frage', a: 'quiz' } : { label: 'Auflösen', a: 'quiz' };
+  if (phase === 'final') return lobby.mode === 'alle' ? { label: 'Rache!', a: 'revenge' } : { label: 'Nächste Runde', a: 'round' };
+  if (phase === 'rache' && st) {
+    if (st.step === 'reveal') return { label: 'Nächste Runde', a: 'round' };
+    if (st.step === 'choose' && !st.me) {
+      // Nur wenn das Opfer nicht verbunden ist: Sonst nimmt man ihm die Wahl weg.
+      const victim = (lobby.players || []).find((p) => cleanName(p.name) === st.from);
+      return victim && victim.online ? null : { label: `${st.from} ist weg: Zufall wählen`, a: 'random', small: true };
+    }
+    return null;
+  }
+  return null;
+}
+
+function renderLeitung() {
+  const lobby = state.lobby;
+  const on = !!(state.joined && lobby && lobby.tv === false && lobby.phase !== 'lobby');
+  const bar = $('leitung');
+  bar.hidden = !on;
+  document.body.classList.toggle('mit-leitung', on);
+  renderTakeover();
+  if (!on) return;
+  const item = leitungFor(state.stage, lobby);
+  const main = $('ctl-main');
+  main.hidden = !item;
+  if (item) {
+    main.textContent = item.label;
+    main.dataset.a = item.a;
+    main.classList.toggle('klein', !!item.small);
+    main.classList.toggle('papier', !!item.small);
+  }
+}
+
+function renderTakeover() {
+  const show = !!(state.takeoverName && state.joined && !tv());
+  $('frage-rein').hidden = !show;
+  if (show) $('frage-rein-text').textContent = `„${state.takeoverName}“ will mit einem anderen Handy rein. Ist das wirklich ${state.takeoverName}?`;
+}
+
+let toastTimer = 0;
+function toast(text) {
+  banner(text);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { if (state.status === 'online') banner(''); }, 5000);
+}
+
+/** Rache ohne großen Bildschirm: 3, 2, 1 groß auf dem Handy. */
+let countTimers = [];
+function phoneCountdown() {
+  for (const t of countTimers) clearTimeout(t);
+  const el = $('rache-zahl-h');
+  countTimers = [3, 2, 1].map((n, i) => setTimeout(() => {
+    el.hidden = false; el.textContent = String(n); replay(el, 'fx-knall'); buzz(40);
+  }, i * 800));
+  countTimers.push(setTimeout(() => { el.hidden = true; }, 2400));
+}
+
+$('ctl-main').addEventListener('click', (e) => { const a = e.currentTarget.dataset.a; if (a) sendCtl(a); });
+$('ctl-lobby').addEventListener('click', () => { if (confirm('Zurück zur Lobby? Die Runde ist dann vorbei.')) sendCtl('lobby'); });
+$('btn-ctl-start').addEventListener('click', () => sendCtl('start'));
+$('btn-letin').addEventListener('click', () => { sendCtl('letin'); state.takeoverName = ''; renderTakeover(); });
+$('btn-deny').addEventListener('click', () => { sendCtl('deny'); state.takeoverName = ''; renderTakeover(); });
+$('btn-share').addEventListener('click', () => { navigator.share({ title: 'GRIMAZO', text: `Komm in meinen GRIMAZO-Raum: ${state.code}`, url: joinLink() }).catch(() => {}); });
+
 // ---------- Bildschirm wach halten ----------
 
 let wakeLock = null;
@@ -1234,6 +1735,10 @@ document.addEventListener('visibilitychange', () => {
   const fromUrl = normalizeCode(params.get('r'));
   const savedRoom = normalizeCode(saved.room);
   state.code = fromUrl || savedRoom;
+  // "Neuen Raum öffnen" oder nach Neuladen des Handys, das den Raum offen hat
+  if (typeof saved.host === 'string' && saved.host && (saved.host === state.code || saved.host === '*')) state.hosting = true;
+  if (params.has('neu') && !fromUrl) { state.hosting = true; if (savedRoom && saved.host !== savedRoom) state.code = ''; }
+  if (state.hosting && state.code && saved.host === state.code) startHostFrame(); // der Raum steht noch im Speicher dieses Tabs
   $('in-code').value = state.code;
   $('in-name').value = state.name;
   saveStore();
@@ -1242,8 +1747,10 @@ document.addEventListener('visibilitychange', () => {
   if (location.protocol === 'file:') { $('join-error').textContent = 'Bitte nicht per Doppelklick öffnen. Siehe README.'; return; }
   if (typeof Peer !== 'function') { $('join-error').textContent = 'Die Seite konnte nicht ganz laden. Internet prüfen und neu laden.'; $('btn-join').disabled = true; return; }
   // Nach Neuladen im selben Raum: gleich wieder rein.
+  hostJoinForm();
+  if (state.hosting && state.code && saved.host === state.code) return; // verbindet sich, sobald der Rahmen den Raum wieder offen hat
   if (state.code && state.name && savedRoom === state.code) connect();
-  else if (state.code) $('in-name').focus();
+  else if (state.code || state.hosting) $('in-name').focus();
 })();
 
 if (debug) {

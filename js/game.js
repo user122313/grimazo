@@ -1,6 +1,7 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
 import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js';
+import { WHO, EITHER, PACKS } from './questions.js';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;
@@ -13,8 +14,16 @@ export const CLIP_SECONDS = 15;
 export const LAUGH_POINTS = 10;
 /** Nach so vielen Millisekunden ohne Lebenszeichen gilt ein Spieler als offline. */
 export const OFFLINE_AFTER_MS = 7000;
-/** Spiel-Arten: 'karte' = jeder bekommt eine Aufgabe, 'frei' = einfach die Person nachmachen. */
-export const MODES = ['karte', 'frei'];
+/**
+ * Spiel-Arten: 'karte' = jeder bekommt eine Aufgabe, 'frei' = einfach die Person nachmachen,
+ * 'alle' = alle gegen einen (alle spielen dasselbe Opfer, danach Rache), 'wer' = Wer von uns?, 'eo' = Entweder-oder.
+ */
+export const MODES = ['karte', 'frei', 'alle', 'wer', 'eo'];
+/** Spiel-Arten mit Fragen statt Kamera. */
+export const QUIZ_MODES = ['wer', 'eo'];
+/** So stark zählt die Stimme des Opfers in „Alle gegen einen“. */
+export const JUDGE_WEIGHT = 2;
+const modeOf = (room) => (MODES.includes(room.mode) ? room.mode : 'karte');
 /** Clips bei der Premiere auch am Handy zeigen: ohne Ton (alle sitzen zusammen), mit Ton (jeder woanders) oder gar nicht. */
 export const PHONE_CLIPS = ['stumm', 'ton', 'aus'];
 /** Reaktionen, die man während eines Clips schicken kann. Nur Spaß, keine Punkte. */
@@ -185,6 +194,8 @@ export function removePlayer(room, token) {
   const gone = room.players[i];
   room.players.splice(i, 1);
   if (room.scores) delete room.scores[gone.id];
+  // Fragen-Runde: Sie läuft ohne ihn weiter, seine Stimme fällt weg (Stimmen für ihn zählen nicht mehr).
+  if (room.phase === 'frage' && room.poll && room.players.length >= MIN_PLAYERS) { delete room.poll.votes[gone.id]; return true; }
   if (room.phase !== 'lobby') backToLobby(room); // Zuteilung stimmt nicht mehr
   return true;
 }
@@ -225,7 +236,7 @@ export function assignRotation(order, round = 0) {
   return map;
 }
 
-export function start(room, now, rng = Math.random) {
+export function start(room, now, rng = Math.random, opts = {}) {
   const check = canStart(room, now);
   if (!check.ok) return check;
   // Die Reihenfolge wird nur beim ersten Start gemischt und dann behalten,
@@ -236,14 +247,183 @@ export function start(room, now, rng = Math.random) {
   // Neue Besetzung: neu mischen, Punkte auf 0. Die Runden-Nummer läuft weiter, damit ein alter Clip oder
   // eine alte Stimme nie zu einer neuen Runde passt.
   if (!keep) { room.order = shuffle(ids, rng); room.scores = {}; }
-  room.assign = assignRotation(room.order, room.round);
-  room.cards = room.mode === 'frei' ? {} : dealCards(room.order, rng);
+  const mode = modeOf(room);
   clearRound(room);
+  if (QUIZ_MODES.includes(mode)) {
+    room.assign = {};
+    room.cards = {};
+    room.phase = 'frage';
+    // Erst stimmen alle ab, welches Fragen-Paket kommt. Bei jedem neuen Start neu.
+    room.pack = null;
+    room.poll = { kind: 'paket', mode, q: null, n: 0, votes: {}, step: 'vote', result: null };
+    return { ok: true, why: '' };
+  }
+  if (mode === 'alle') {
+    const before = room.victim;
+    const wish = opts.victim && playerById(room, opts.victim) ? opts.victim : null;
+    room.victim = wish || drawVictim(room, before, rng);
+    if (before && before !== room.victim && playerById(room, before)) room.lastVictim = before;
+    const actors = room.order.filter((id) => id !== room.victim);
+    room.assign = {};
+    for (const id of actors) room.assign[id] = room.victim;
+    room.cards = dealCards(actors, rng);
+  } else {
+    room.victim = null;
+    room.assign = assignRotation(room.order, room.round);
+    room.cards = mode === 'frei' ? {} : dealCards(room.order, rng);
+  }
   room.phase = 'play';
   return { ok: true, why: '' };
 }
 
+/** Lost ein Opfer aus. Das letzte Opfer nur, wenn es keinen anderen gibt. */
+function drawVictim(room, before, rng) {
+  const ids = room.players.map((p) => p.id);
+  const pool = ids.filter((id) => id !== before);
+  const list = pool.length ? pool : ids;
+  return list[Math.floor(rng() * list.length) % list.length];
+}
+
+// ---------- Rache (nur „Alle gegen einen“) ----------
+
+/** Nach dem Finale: Das Opfer darf sich das nächste Opfer aussuchen. */
+export function startRevenge(room) {
+  if (modeOf(room) !== 'alle' || room.phase !== 'final') return { ok: false, why: 'Rache gibt es nur im Finale von „Alle gegen einen“.' };
+  if (!playerById(room, room.victim)) return { ok: false, why: 'Das Opfer ist nicht mehr da.' };
+  room.revenge = { from: room.victim, pick: null, step: 'choose' };
+  room.phase = 'rache';
+  return { ok: true, why: '' };
+}
+
+/** Wen das Opfer wählen darf: alle anderen, ohne das Opfer davor (wenn dann noch jemand übrig bleibt). */
+export function revengeOptions(room) {
+  const from = room.revenge ? room.revenge.from : room.victim;
+  const others = room.players.filter((p) => p.id !== from);
+  const fresh = others.filter((p) => p.id !== room.lastVictim);
+  return (fresh.length ? fresh : others).map((p) => p.name);
+}
+
+/** Das Opfer wählt am Handy. Gilt nur einmal und nur für erlaubte Namen. */
+export function pickRevenge(room, token, name) {
+  const me = findPlayer(room, token);
+  const r = room.revenge;
+  if (room.phase !== 'rache' || !r || !me) return { ok: false, msg: 'Gerade keine Rache.' };
+  if (me.id !== r.from) return { ok: false, msg: 'Nur das Opfer darf wählen.' };
+  if (r.step !== 'choose') return { ok: false, msg: 'Die Wahl steht schon fest.' };
+  if (!revengeOptions(room).includes(name)) return { ok: false, msg: 'Diese Person geht nicht.' };
+  r.pick = name;
+  r.step = 'countdown';
+  return { ok: true };
+}
+
+/** Der Laptop wählt für das Opfer (z. B. wenn es offline ist). */
+export function randomRevenge(room, rng = Math.random) {
+  const r = room.revenge;
+  if (room.phase !== 'rache' || !r || r.step !== 'choose') return { ok: false };
+  const opts = revengeOptions(room);
+  if (!opts.length) return { ok: false };
+  r.pick = opts[Math.floor(rng() * opts.length) % opts.length];
+  r.step = 'countdown';
+  return { ok: true };
+}
+
+/** Nach dem Countdown: Jetzt dürfen alle sehen, wer dran ist. */
+export function revealRevenge(room) {
+  const r = room.revenge;
+  if (room.phase !== 'rache' || !r || !r.pick) return { ok: false };
+  r.step = 'reveal';
+  return { ok: true };
+}
+
+// ---------- Fragen-Runden („Wer von uns?“, „Entweder-oder“) ----------
+
+/** Nächste Frage, ohne Wiederholung, bis alle durch sind. */
+export function nextPoll(room, rng = Math.random) {
+  const kind = modeOf(room);
+  if (!QUIZ_MODES.includes(kind) || (room.phase !== 'frage')) return { ok: false };
+  const pack = PACKS.includes(room.pack) ? room.pack : 'frech';
+  const list = (kind === 'wer' ? WHO : EITHER)[pack];
+  const askedKey = kind + ':' + pack;
+  room.asked = room.asked || {};
+  let used = (room.asked[askedKey] || []).filter((i) => Number.isInteger(i) && i >= 0 && i < list.length);
+  if (used.length >= list.length) used = [];
+  const free = [];
+  for (let i = 0; i < list.length; i++) if (!used.includes(i)) free.push(i);
+  const q = free[Math.floor(rng() * free.length) % free.length];
+  used.push(q);
+  room.asked[askedKey] = used;
+  room.poll = { kind, pack, q, n: room.poll ? room.poll.n + 1 : 0, votes: {}, step: 'vote', result: null };
+  return { ok: true };
+}
+
+/** Geheime Wahl: bei „wer“ ein anderer Name, bei „eo“ 0 oder 1. Bis zur Auflösung darf man umentscheiden. */
+export function castPick(room, token, choice) {
+  const me = findPlayer(room, token);
+  const poll = room.poll;
+  if (room.phase !== 'frage' || !poll || !me) return { ok: false, msg: 'Gerade keine Frage.' };
+  if (poll.step !== 'vote') return { ok: false, msg: 'Die Frage ist schon aufgelöst.' };
+  if (poll.kind === 'paket') {
+    if (!PACKS.includes(choice)) return { ok: false, msg: 'Dieses Paket gibt es nicht.' };
+  } else if (poll.kind === 'wer') {
+    if (typeof choice !== 'string' || choice === me.name || !room.players.some((p) => p.name === choice)) return { ok: false, msg: 'Diese Person geht nicht.' };
+  } else if (choice !== 0 && choice !== 1) return { ok: false, msg: 'Ungültige Wahl.' };
+  poll.votes[me.id] = choice;
+  return { ok: true };
+}
+
+/** Wie viele schon gewählt haben. Gewartet wird nur auf Leute, die verbunden sind. */
+export function pollStatus(room, now) {
+  const poll = room.poll;
+  if (!poll) return { expected: 0, got: 0, missing: [], all: false };
+  const voters = room.players.filter((p) => isOnline(p, now) || poll.votes[p.id] !== undefined);
+  const missing = voters.filter((p) => poll.votes[p.id] === undefined);
+  return { expected: voters.length, got: voters.length - missing.length, missing: missing.map((p) => p.name), all: voters.length > 0 && !missing.length };
+}
+
+/** Auflösen. „wer“: Stimmen pro Name (ohne Wähler). „eo“: Namen pro Seite, die kleinere Seite muss sich erklären. */
+export function revealPoll(room, rng = Math.random) {
+  const poll = room.poll;
+  if (room.phase !== 'frage' || !poll) return null;
+  if (poll.step === 'reveal') return poll.result;
+  if (poll.kind === 'paket') {
+    // Mehrheit gewinnt. Gleichstand (oder keiner hat gewählt): Zufall unter den Besten.
+    const counts = PACKS.map((name) => ({ name, count: 0 }));
+    for (const choice of Object.values(poll.votes)) { const c = counts.find((x) => x.name === choice); if (c) c.count += 1; }
+    const max = Math.max(...counts.map((c) => c.count));
+    const top = counts.filter((c) => c.count === max).map((c) => c.name);
+    const winner = top[Math.floor(rng() * top.length) % top.length];
+    counts.sort((a, b) => b.count - a.count || PACKS.indexOf(a.name) - PACKS.indexOf(b.name));
+    room.pack = winner;
+    poll.result = { counts, top: [winner], tie: top.length > 1 && max > 0, winner };
+  } else if (poll.kind === 'wer') {
+    const counts = room.players.map((p) => ({ name: p.name, count: 0 }));
+    for (const choice of Object.values(poll.votes)) { const c = counts.find((x) => x.name === choice); if (c) c.count += 1; }
+    counts.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'de'));
+    const max = counts.length ? counts[0].count : 0;
+    poll.result = { counts, top: max > 0 ? counts.filter((c) => c.count === max).map((c) => c.name) : [], votes: Object.keys(poll.votes).length };
+  } else {
+    const sides = [[], []];
+    for (const p of room.players) if (poll.votes[p.id] === 0 || poll.votes[p.id] === 1) sides[poll.votes[p.id]].push(p.name);
+    sides.forEach((s) => s.sort((a, b) => a.localeCompare(b, 'de')));
+    const [a, b] = sides;
+    const explain = a.length && b.length && a.length !== b.length ? (a.length < b.length ? a : b) : [];
+    poll.result = { sides, explain: explain.slice() };
+  }
+  poll.step = 'reveal';
+  return poll.result;
+}
+
+/** Die Frage, wie sie auf dem Bildschirm steht. */
+export function pollQuestion(poll) {
+  if (!poll) return null;
+  if (poll.kind === 'paket') return 'Welche Fragen wollt ihr?';
+  const pack = PACKS.includes(poll.pack) ? poll.pack : 'frech';
+  return poll.kind === 'wer' ? WHO[pack][poll.q] : EITHER[pack][poll.q];
+}
+
 function clearRound(room) {
+  room.poll = null;
+  room.revenge = null;
   room.clips = {};
   room.swapped = {};
   room.show = null;
@@ -279,8 +459,11 @@ export function backToLobby(room) {
 
 /** Nächste Runde mit denselben Leuten: neue Zuteilung, neue Karten, Punkte bleiben. */
 export function nextRound(room, now, rng = Math.random) {
+  // Rache entschieden: Das gewählte Opfer ist in der nächsten Runde dran.
+  const r = room.revenge;
+  const chosen = r && r.pick ? room.players.find((p) => p.name === r.pick) : null;
   backToLobby(room);
-  return start(room, now, rng);
+  return start(room, now, rng, { victim: chosen ? chosen.id : null });
 }
 
 /** Was alle sehen dürfen: Namen und Status, keine Gesichter, keine Zuteilung. */
@@ -288,8 +471,13 @@ export function publicLobby(room, now) {
   return {
     code: room.code,
     phase: room.phase,
-    mode: room.mode === 'frei' ? 'frei' : 'karte',
+    mode: modeOf(room),
+    // Wen alle spielen, darf jeder wissen (steht ja auch groß am Bildschirm).
+    victim: modeOf(room) === 'alle' && room.phase === 'play' && playerById(room, room.victim) ? playerById(room, room.victim).name : null,
     theme: THEMES.includes(room.theme) ? room.theme : 'nacht',
+    // Gibt es einen großen Bildschirm? Ohne ihn zeigen die Handys die Knöpfe zum Steuern.
+    tv: room.tv !== false,
+    clips: PHONE_CLIPS.includes(room.phoneClips) ? room.phoneClips : 'stumm',
     min: MIN_PLAYERS,
     max: MAX_PLAYERS,
     players: room.players.map((p) => ({ name: p.name, ready: !!p.face, online: isOnline(p, now), clip: !!(room.clips && room.clips[p.id]) })),
@@ -303,7 +491,7 @@ export function assignmentFor(room, token) {
   const target = me && playerById(room, room.assign[me.id]);
   if (!target || !target.face) return null;
   const card = cardText((room.cards || {})[me.id]);
-  return { round: room.round, target: { name: target.name, face: target.face }, card, mode: room.mode === 'frei' ? 'frei' : 'karte' };
+  return { round: room.round, target: { name: target.name, face: target.face }, card, mode: modeOf(room) };
 }
 
 // ---------- Aufgabe tauschen (Veto) ----------
@@ -313,6 +501,7 @@ export function swapCard(room, token, rng = Math.random, count = CARDS.length) {
   const me = findPlayer(room, token);
   if (!me || room.phase !== 'play') return { ok: false, msg: 'Gerade nicht möglich.' };
   if (room.mode === 'frei') return { ok: false, msg: 'In dieser Spiel-Art gibt es keine Aufgabe.' };
+  if (!room.assign[me.id]) return { ok: false, msg: 'Du drehst in dieser Runde nicht.' };
   if (room.clips[me.id]) return { ok: false, msg: 'Dein Clip ist schon da.' };
   if (room.swapped[me.id]) return { ok: false, msg: 'Du hast schon einmal getauscht.' };
   const used = new Set(Object.values(room.cards));
@@ -384,7 +573,8 @@ export function castVote(room, token, percent, laugh) {
   if (clip.step !== 'vote') return { ok: false, msg: 'Die Wertung ist schon zu.' };
   if (me.id === clip.actorId) return { ok: false, msg: 'Für den eigenen Clip stimmst du nicht ab.' };
   if (typeof percent !== 'number' || !Number.isFinite(percent)) return { ok: false, msg: 'Ungültige Stimme.' };
-  room.show.votes[me.id] = { percent: Math.round(Math.min(100, Math.max(0, percent))), laugh: laugh === true };
+  const weight = modeOf(room) === 'alle' && me.id === room.victim ? JUDGE_WEIGHT : 1;
+  room.show.votes[me.id] = { percent: Math.round(Math.min(100, Math.max(0, percent))), laugh: laugh === true, weight };
   return { ok: true };
 }
 
@@ -405,7 +595,9 @@ export function closeVote(room) {
   if (!clip) return null;
   if (clip.step === 'result') return room.results[clip.actorId];
   const votes = Object.values(room.show.votes);
-  const percent = votes.length ? Math.round(votes.reduce((s, v) => s + v.percent, 0) / votes.length) : 0;
+  const w = (v) => (Number.isFinite(v.weight) && v.weight > 0 ? v.weight : 1);
+  const sum = votes.reduce((s, v) => s + w(v), 0);
+  const percent = sum ? Math.round(votes.reduce((s, v) => s + v.percent * w(v), 0) / sum) : 0;
   const laughs = votes.filter((v) => v.laugh).length;
   const result = { percent, laughs, votes: votes.length, points: percent + laughs * LAUGH_POINTS };
   room.results[clip.actorId] = result;
@@ -467,14 +659,43 @@ export function standings(room) {
 export function stageFor(room, token, now) {
   const me = findPlayer(room, token);
   if (!me || room.phase === 'lobby') return null;
-  if (room.phase === 'play') return { phase: 'play', round: room.round, haveClip: !!room.clips[me.id], canSwap: room.mode !== 'frei' && !room.swapped[me.id] && !room.clips[me.id] };
+  const judge = modeOf(room) === 'alle' && me.id === room.victim;
+  if (room.phase === 'play') {
+    const victim = modeOf(room) === 'alle' ? playerById(room, room.victim) : null;
+    return { phase: 'play', round: room.round, haveClip: !!room.clips[me.id], canSwap: !judge && room.mode !== 'frei' && !room.swapped[me.id] && !room.clips[me.id], judge, victim: victim ? victim.name : null };
+  }
+  if (room.phase === 'frage') {
+    const poll = room.poll;
+    if (!poll) return null;
+    const ps = pollStatus(room, now);
+    const out = { phase: 'frage', round: room.round, kind: poll.kind, mode: modeOf(room), pack: poll.pack || null, n: poll.n, q: pollQuestion(poll), step: poll.step, mine: poll.votes[me.id] === undefined ? null : poll.votes[me.id], got: ps.got, expected: ps.expected };
+    if (poll.kind === 'wer') out.options = room.players.filter((p) => p.id !== me.id).map((p) => p.name);
+    if (poll.kind === 'paket') out.options = PACKS.slice();
+    if (poll.step === 'reveal' && poll.result) {
+      out.result = poll.kind === 'paket'
+        ? { counts: poll.result.counts.map((c) => ({ name: c.name, count: c.count })), top: poll.result.top.slice(), tie: !!poll.result.tie }
+        : poll.kind === 'wer'
+        ? { counts: poll.result.counts.map((c) => ({ name: c.name, count: c.count })), top: poll.result.top.slice() }
+        : { sides: poll.result.sides.map((s) => s.slice()), explain: poll.result.explain.slice() };
+    }
+    return out;
+  }
+  if (room.phase === 'rache') {
+    const r = room.revenge;
+    const from = r && playerById(room, r.from);
+    if (!r || !from) return null;
+    const out = { phase: 'rache', round: room.round, from: from.name, me: me.id === r.from, step: r.step };
+    if (out.me && r.step === 'choose') out.options = revengeOptions(room);
+    if (r.step === 'reveal') out.pick = r.pick;
+    return out;
+  }
   if (room.phase === 'premiere') {
     const clip = currentClip(room);
     if (!clip) return null;
     const out = {
       phase: 'premiere', round: room.round, index: clip.index, total: clip.total, step: clip.step,
       actor: clip.actor, target: clip.target, mine: clip.actorId === me.id, voted: !!room.show.votes[me.id],
-      card: clip.card,
+      card: clip.card, judge,
       // Für die Clips am Handy: ob sie dort laufen sollen und an welcher Stelle mein eigener kommt (-1 = keiner).
       clips: PHONE_CLIPS.includes(room.phoneClips) ? room.phoneClips : 'stumm',
       myIndex: room.show.order.indexOf(me.id),

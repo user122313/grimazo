@@ -54,8 +54,11 @@
               <span class="wahl-titel">Spiel-Art</span>
               <button class="wahl-knopf" data-opt="mode" data-val="karte" aria-pressed="true">Mit Aufgabe</button>
               <button class="wahl-knopf" data-opt="mode" data-val="frei" aria-pressed="false">Nur nachmachen</button>
+              <button class="wahl-knopf" data-opt="mode" data-val="alle" aria-pressed="false">Alle gegen einen</button>
+              <button class="wahl-knopf" data-opt="mode" data-val="wer" aria-pressed="false">Wer von uns?</button>
+              <button class="wahl-knopf" data-opt="mode" data-val="eo" aria-pressed="false">Entweder-oder</button>
             </div>
-            <div class="wahl" role="group" aria-label="Clips am Handy">
+            <div id="wahl-clips" class="wahl" role="group" aria-label="Clips am Handy">
               <span class="wahl-titel">Clips am Handy</span>
               <button class="wahl-knopf" data-opt="phoneClips" data-val="stumm" aria-pressed="true">Ohne Ton</button>
               <button class="wahl-knopf" data-opt="phoneClips" data-val="ton" aria-pressed="false">Mit Ton</button>
@@ -99,6 +102,46 @@
       </div>
     </section>
 
+    <!-- Fragen-Runde: Wer von uns? / Entweder-oder -->
+    <section id="quiz" class="quiz" hidden>
+      <p id="quiz-kind" class="zaehler"></p>
+      <h2 id="quiz-q" class="quiz-frage"></h2>
+      <div id="quiz-eo" class="eo-seiten" hidden>
+        <div class="eo-seite a sticker"><p id="eo-a" class="eo-text"></p><ul id="eo-a-names" class="eo-namen"></ul></div>
+        <b class="eo-oder" aria-hidden="true">oder</b>
+        <div class="eo-seite b sticker"><p id="eo-b" class="eo-text"></p><ul id="eo-b-names" class="eo-namen"></ul></div>
+      </div>
+      <div id="quiz-koepfe" class="quiz-koepfe" aria-hidden="true"></div>
+      <div id="quiz-bars" class="balken" hidden></div>
+      <p id="quiz-explain" class="erklaer" hidden></p>
+      <div class="quiz-fuss">
+        <p id="quiz-status" class="hinweis" aria-live="polite"></p>
+        <div class="knoepfe">
+          <button id="btn-quiz-lobby" class="btn papier">Zurück zur Lobby</button>
+          <button id="btn-quiz-next" class="btn pink">Auflösen</button>
+        </div>
+      </div>
+      <div id="quiz-fx" class="fx-ebene" aria-hidden="true"></div>
+    </section>
+
+    <!-- Rache: das Opfer sucht sich das nächste Opfer aus -->
+    <section id="rache" class="rache" hidden>
+      <p id="rache-wort" class="rache-wort">RACHE</p>
+      <p id="rache-sub" class="rache-sub"></p>
+      <div id="rache-koepfe" class="rache-koepfe"></div>
+      <div id="rache-zahl" class="rache-zahl" hidden></div>
+      <div id="rache-reveal" class="rache-reveal" hidden>
+        <p class="zaehler">Nächstes Opfer</p>
+        <div class="head"><div id="rache-foto" class="head-foto"></div></div>
+        <h2 id="rache-name"></h2>
+      </div>
+      <div class="knoepfe">
+        <button id="btn-rache-lobby" class="btn papier">Zurück zur Lobby</button>
+        <button id="btn-rache-random" class="btn papier" hidden>Zufall wählen</button>
+        <button id="btn-rache-next" class="btn pink" hidden>Nächste Runde</button>
+      </div>
+    </section>
+
     <!-- Finale: Sieger und Tabelle -->
     <section id="final" class="finale" hidden>
       <div class="sieger">
@@ -112,6 +155,7 @@
         <div class="knoepfe">
           <button id="btn-final-lobby" class="btn papier">Zurück zur Lobby</button>
           <button id="btn-next-round" class="btn pink">Nächste Runde</button>
+          <button id="btn-revenge" class="btn pink" hidden>Rache!</button>
         </div>
       </div>
     </section>
