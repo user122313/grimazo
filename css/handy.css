@@ -228,3 +228,35 @@ body.lichter-an #vorsatz-titel, body.lichter-an #vorsatz-name, body.lichter-an #
   .spiel-karte { grid-template-columns: 4.2rem minmax(0, 1fr); column-gap: 0.7rem; padding: 0.4rem 0.9rem; gap: 0.15rem 0.7rem; } .spiel-karten { padding-inline: 7vw; }
   .karten-bild { grid-row: 1 / 3; } .spiel-karte span { min-height: 0; font-size: 0.86rem; line-height: 1.25; text-wrap: wrap; } .spiel-karte b { align-self: end; font-size: 1.2rem; } .spiel-karte em { top: auto; bottom: 0.5rem; left: 0.9rem; right: auto; }
 }
+
+/* 22.12.2026: Übersicht über alle Spiele, geplante als „Bald verfügbar“ */
+.punkte-zeile { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.punkte-zeile .spiel-punkte { grid-column: 2; }
+#btn-alle-spiele:not(.btn) { grid-column: 3; justify-self: end; position: relative; padding: 0; border: 0; background: none; color: var(--papier); font: 700 1rem/1.2 var(--text); cursor: pointer; }
+#btn-alle-spiele:not(.btn)::after { content: ""; position: absolute; inset: -0.8rem -0.6rem; }
+.uebersicht { width: 100%; max-width: 34rem; height: 100%; max-height: 100%; margin: 0 auto; padding: 0; border: 0; color: var(--papier); background: linear-gradient(170deg, #3a1580, #1d0a4a 70%); overflow: hidden; }
+.uebersicht[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: blatt-auf 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.uebersicht::backdrop { background: rgba(20, 6, 50, 0.7); }
+@keyframes blatt-auf { from { opacity: 0; transform: translateY(2.5rem); } }
+.uebersicht header { display: flex; align-items: center; justify-content: space-between; padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0.6rem; }
+.uebersicht h2 { margin: 0; font: 800 2rem/1.1 var(--display); }
+.uebersicht-zu { min-height: 2.75rem; padding: 0 1.2rem; border: 0; border-radius: 99px; background: rgba(255, 246, 229, 0.16); color: var(--papier); font: 700 1rem var(--text); cursor: pointer; }
+.uebersicht-rolle { overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); scrollbar-width: none; }
+.uebersicht-rolle::-webkit-scrollbar { display: none; }
+.uebersicht section + section { margin-top: 2rem; }
+.uebersicht h3 { margin: 0; font: 800 1.45rem/1.2 var(--display); }
+.uebersicht section > p { margin: 0.1rem 0 0.8rem; color: #eadfff; font-size: 1rem; }
+.uebersicht ul { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.uebersicht-spiel { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); align-items: center; gap: 0.9rem; width: 100%; padding: 0.65rem 1rem 0.65rem 0.8rem; border: 0; border-radius: 1.5rem; background: linear-gradient(100deg, #b32a86, #6a2cc4); color: var(--papier); font: inherit; text-align: left; }
+button.uebersicht-spiel { cursor: pointer; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); } button.uebersicht-spiel:active { transform: scale(0.97); }
+.uebersicht-spiel img { width: 100%; height: auto; }
+.uebersicht-spiel b, .uebersicht-spiel small { display: block; } .uebersicht-spiel b { font: 800 1.2rem/1.2 var(--display); } .uebersicht-spiel small { margin-top: 0.1rem; font-size: 0.98rem; line-height: 1.3; text-wrap: pretty; }
+.uebersicht-spiel.kommt { background: rgba(255, 246, 229, 0.07); } .uebersicht-spiel.kommt img { opacity: 0.65; } .uebersicht-spiel.kommt small { color: #d9ccf5; }
+.uebersicht-bald { margin: 0.5rem 0 0 0.2rem; color: #ffb3d1; font-weight: 700; font-size: 0.98rem; }
+@media (prefers-reduced-motion: reduce) { .uebersicht[open] { animation: none; } }
+.landing-box { grid-template-rows: 1fr auto auto auto auto auto 1fr auto auto; } .landing #btn-alle-spiele { grid-row: 8; min-height: 2.75rem; margin-bottom: 0.2rem; font-size: 1.05rem; text-decoration: none; } .landing a.btn.flach { grid-row: 9; }
+@media (max-height: 600px) { .landing { padding-block: 0.8rem; } .landing .was { margin-bottom: 1.2rem; } .landing .oder-code { margin-top: 1rem; } .landing a.btn.gross { min-height: 3.6rem; } .landing .claim { margin-top: 0.5rem; font-size: 1.15rem; } }
+
+/* 22.12.2026, Samet: „Symbole noch immer zu groß“. Vorher füllte das Symbol den freien Platz und wuchs mit dem Handy. Jetzt feste Größe, alles sitzt mittig in der Karte. */
+@media (min-height: 601px) { .spiel-karte { grid-template-rows: minmax(0, 4.6rem) auto auto; align-content: center; } }
+@media (max-height: 600px) { .spiel-karte { grid-template-columns: 3.2rem minmax(0, 1fr); } }

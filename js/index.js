@@ -2,6 +2,7 @@ import { grund } from './grund.js';
 // Startseite: Code eintippen und zur Handy-Seite springen.
 import { normalizeCode } from './game.js';
 import './bewegung.js';
+import { zeigeUebersicht } from './spiele.js';
 import { lichterStimmen } from './lichter.js';
 
 lichterStimmen(3, true);
@@ -19,4 +20,5 @@ document.getElementById('code-form').addEventListener('submit', (e) => {
   location.href = 'play.html?r=' + code;
 });
 document.getElementById('btn-code').disabled = false; // vorher würde ein Klick ins Leere gehen
+document.getElementById('btn-alle-spiele').addEventListener('click', () => zeigeUebersicht());
 grund(true);

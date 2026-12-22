@@ -1,6 +1,7 @@
 // Host-Seite (Laptop/TV): Raum öffnen, Lobby zeigen, Runde starten.
 // Der Host ist die Mitte des Sterns. Er hält den Spielstand und alle Selfies im Speicher
 // dieses Browser-Tabs. Nichts davon geht an einen Server.
+import { KOMMT } from './spiele.js';
 import {
   PROTOCOL, MIN_PLAYERS, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
   canStart, start, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
@@ -1153,7 +1154,7 @@ function zeigeAuswahl(knopf) {
   box.querySelector('img').src = knopf.querySelector('img').getAttribute('src');
   box.querySelector('b').textContent = knopf.querySelector('b').textContent; box.querySelector('p').textContent = knopf.querySelector('span').textContent;
   box.classList.remove('neu'); void box.offsetWidth; box.classList.add('neu');
-  $('auswahl-bald').textContent = 'Bald: ' + [...document.querySelectorAll('.modus-karte.bald b')].map((x) => x.textContent).join(', ');
+  $('auswahl-bald').textContent = 'Bald verfügbar: ' + KOMMT.join(', ');
 }
 
 // „So geht’s“ in drei Schritten. Steht dort, wo sowieso alle kurz warten (Paket- oder Themenwahl).

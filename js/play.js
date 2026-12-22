@@ -4,6 +4,7 @@ import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js';
 import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
 import { VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js';
 import { PlayerNet } from './net.js';
+import { GRUPPEN, BALD, zeigeUebersicht } from './spiele.js';
 import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js';
 import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js';
 import { makeThumb, fillHead } from './thumb.js';
@@ -492,7 +493,6 @@ async function selfieButton() {
   } else if (selfieMode === 'live') {
     const lib = await loadFaceLib();
     const canvas = lib.toCanvas($('selfie-video'), { maxSide: SELFIE_MAX_SIDE });
-    stopCamera($('selfie-video'));
     if (fxOn()) replay($('selfie-frame'), 'blitz'); // Foto gemacht: kurzer Blitz
     buzz(30);
     await checkSelfie(canvas, true);
@@ -514,6 +514,9 @@ async function checkSelfie(canvas, mirrored) {
   $('btn-selfie').disabled = true; $('btn-selfie').textContent = 'Suche dein Gesicht …';
   $('selfie-msg').textContent = '';
   $('selfie-frame').classList.add('sucht');
+  // Erst muss das Foto zu sehen sein, dann geht die Kamera aus. Sonst war der Kreis am iPhone kurz schwarz und es wirkte wie ein Hänger.
+  await new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });
+  if (mirrored) stopCamera($('selfie-video'));
   try {
     const lib = await loadFaceLib();
     const face = await lib.createFace(canvas, state.name, 0.85);
@@ -2250,13 +2253,6 @@ function hostJoinForm() {
 }
 
 const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026' };
-/** Die Auswahl in drei Gruppen. BALD: Karten für Spiele, die es noch nicht gibt. Sie lassen sich ansehen, aber nicht starten. Gleiche Ordnung in host.html. */
-const GRUPPEN = [['Diskutieren', ['falsch', 'wer', 'eo', 'luege']], ['Familie', ['vorsatz', 'jahr', 'kennt', 'noch']], ['Gesichter', ['karte', 'frei', 'alle']]];
-const BALD = {
-  luege: ['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen. Merken sie, welche?'],
-  kennt: ['Wer kennt wen?', 'Du beantwortest geheim eine Frage über dich. Wer errät deine Antwort?'],
-  noch: ['Weißt du noch?', 'Eine Erinnerung von euch, ein Detail fehlt. Wer weiß es noch?'],
-};
 const gruppeVon = (m) => GRUPPEN.findIndex(([, l]) => l.includes(m));
 
 function joinLink() {
@@ -2378,6 +2374,7 @@ function baueKarten(box) {
   };
   box.addEventListener('scroll', () => { clearTimeout(kartenTimer); kartenTimer = setTimeout(ruht, 160); }, { passive: true });
 }
+$('btn-alle-spiele').addEventListener('click', () => zeigeUebersicht((id) => { if (!state.lobby || state.lobby.phase !== 'lobby') return; kartenFinger = false; zeigeKarte(id, 'smooth'); waehleKarte(id); }));
 $('btn-zur-wahl').addEventListener('click', () => { state.lobbySchritt = 'wahl'; renderWait(); });
 $('wait-names').addEventListener('click', (e) => { if (e.target.closest('.weg') || !$('s-wait').classList.contains('nur-handys')) return; state.lobbySchritt = state.lobbySchritt === 'holen' ? 'wahl' : 'holen'; renderWait(); });
 
