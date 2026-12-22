@@ -207,3 +207,5 @@ body.spannung .leitung, body.lichter-an .leitung, body:has(#s-quiz.spannt:not([h
 body.lichter-an #vorsatz-titel, body.lichter-an #vorsatz-name, body.lichter-an #vorsatz-msg { opacity: 0; } #vorsatz-titel, #vorsatz-name, #vorsatz-msg { transition: opacity 0.5s; }
 .vorsatz-form { grid-template-columns: auto minmax(0, 1fr); } .vorsatz-form textarea { grid-column: 1 / -1; } #btn-vorsatz-idee { order: 1; } #btn-vorsatz-ok { order: 2; } #s-vorsatz:has(#vorsatz-form:not([hidden])) #vorsatz-msg { font-size: 1rem; }
 #s-regeln #regeln-msg:empty { display: none; }
+/* Safari rechnet height: 100% in dieser Karte falsch (Bild lag im Text): feste Höhe nach Bildschirmhöhe */
+.spiel-karte img { height: clamp(2.8rem, calc(100vh - 36.5rem), 10rem); align-self: center; }
