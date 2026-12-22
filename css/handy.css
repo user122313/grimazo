@@ -207,5 +207,24 @@ body.spannung .leitung, body.lichter-an .leitung, body:has(#s-quiz.spannt:not([h
 body.lichter-an #vorsatz-titel, body.lichter-an #vorsatz-name, body.lichter-an #vorsatz-msg { opacity: 0; } #vorsatz-titel, #vorsatz-name, #vorsatz-msg { transition: opacity 0.5s; }
 .vorsatz-form { grid-template-columns: auto minmax(0, 1fr); } .vorsatz-form textarea { grid-column: 1 / -1; } #btn-vorsatz-idee { order: 1; } #btn-vorsatz-ok { order: 2; } #s-vorsatz:has(#vorsatz-form:not([hidden])) #vorsatz-msg { font-size: 1rem; }
 #s-regeln #regeln-msg:empty { display: none; }
-/* Safari rechnet height: 100% in dieser Karte falsch (Bild lag im Text): feste Höhe nach Bildschirmhöhe */
-.spiel-karte img { height: clamp(2.8rem, calc(100vh - 36.5rem), 10rem); align-self: center; }
+/* Safari rechnet height: 100% in dieser Karte falsch (Bild lag im Text): Das Bild liegt eingepasst in einer eigenen Fläche */
+.karten-bild { position: relative; display: block; align-self: stretch; justify-self: stretch; min-height: 0; }
+.spiel-karte img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 22.12.2026: Spielauswahl in drei Gruppen, „Bald“-Karten */
+#s-wait.nur-handys .lobby-steuer:not([hidden]) { grid-template-rows: auto minmax(0, 1fr) auto auto auto auto; }
+.spiel-gruppen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; padding: 0.25rem; border-radius: 99px; background: rgba(255, 246, 229, 0.08); }
+.spiel-gruppen button { min-height: 2.75rem; padding: 0 0.3rem; border: 0; border-radius: 99px; background: none; color: rgba(255, 246, 229, 0.75); font: 700 1rem var(--text); cursor: pointer; transition: background 0.3s, color 0.3s; }
+.spiel-gruppen button[aria-pressed="true"] { background: rgba(255, 246, 229, 0.16); color: var(--papier); }
+.spiel-karte em, .modus-karte em { position: absolute; padding: 0.3rem 0.8rem; border-radius: 99px; background: rgba(255, 246, 229, 0.16); color: var(--papier); font: 700 0.9rem var(--text); } .spiel-karte em { top: 0.9rem; right: 0.9rem; }
+.spiel-karte.bald[aria-pressed="true"] { background: linear-gradient(170deg, #4a2a9c, #24105a); box-shadow: none; } .spiel-karte.bald img { opacity: 0.6; } .spiel-punkte i[hidden] { display: none; }
+#start-why:empty { display: none; }
+/* Der Hinweis steht im Knopf, der Platz gehört dem Bild */
+#start-why { display: none; } #s-wait.nur-handys #btn-ctl-start:disabled { font-size: 1.1rem; line-height: 1.2; }
+@media (max-height: 780px) { #s-wait.nur-handys:has(#lobby-steuer:not([hidden])) #wait-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #s-wait.nur-handys:has(#lobby-steuer:not([hidden])) .screen-mitte { grid-template-rows: auto minmax(0, 1fr); } }
+@media (max-height: 600px) { .spiel-gruppen button { min-height: 2.4rem; } #s-wait.nur-handys #lobby-steuer #btn-ctl-start { min-height: 3rem; padding-block: 0.6rem; } }
+@media (max-height: 600px) { /* ganz kurze Handys: Bild links, Text rechts */
+  .spiel-karte { grid-template: auto auto / 5.6rem minmax(0, 1fr); align-content: center; justify-items: start; column-gap: 0.9rem; padding: 0.6rem 1.1rem; text-align: left; }
+  .spiel-karte { grid-template-columns: 4.2rem minmax(0, 1fr); column-gap: 0.7rem; padding: 0.4rem 0.9rem; gap: 0.15rem 0.7rem; } .spiel-karten { padding-inline: 7vw; }
+  .karten-bild { grid-row: 1 / 3; } .spiel-karte span { min-height: 0; font-size: 0.86rem; line-height: 1.25; text-wrap: wrap; } .spiel-karte b { align-self: end; font-size: 1.2rem; } .spiel-karte em { top: auto; bottom: 0.5rem; left: 0.9rem; right: auto; }
+}

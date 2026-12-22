@@ -2246,7 +2246,14 @@ function hostJoinForm() {
 }
 
 const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026' };
-const MODE_ORDER = [['Fragen und Verdacht', 'ohne Kamera'], ...['wer', 'falsch', 'vorsatz', 'jahr', 'eo'].map((m) => [m, MODE_LABELS[m]]), ['Gesichtertausch', 'Du bekommst das Gesicht von einem Freund und machst ihn nach'], ...['karte', 'frei', 'alle'].map((m) => [m, MODE_LABELS[m]])];
+/** Die Auswahl in drei Gruppen. BALD: Karten für Spiele, die es noch nicht gibt. Sie lassen sich ansehen, aber nicht starten. Gleiche Ordnung in host.html. */
+const GRUPPEN = [['Diskutieren', ['falsch', 'wer', 'eo', 'luege']], ['Familie', ['vorsatz', 'jahr', 'kennt', 'noch']], ['Gesichter', ['karte', 'frei', 'alle']]];
+const BALD = {
+  luege: ['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen. Merken sie, welche?'],
+  kennt: ['Wer kennt wen?', 'Du beantwortest geheim eine Frage über dich. Wer errät deine Antwort?'],
+  noch: ['Weißt du noch?', 'Eine Erinnerung von euch, ein Detail fehlt. Wer weiß es noch?'],
+};
+const gruppeVon = (m) => GRUPPEN.findIndex(([, l]) => l.includes(m));
 
 function joinLink() {
   if (state.joinUrl) return state.joinUrl;
@@ -2271,7 +2278,7 @@ function drawPhoneQr(text) {
 function startWhy(lobby) {
   const ps = Array.isArray(lobby.players) ? lobby.players : [];
   const min = Number.isInteger(lobby.min) ? lobby.min : 3;
-  if (ps.length < min) return `Noch ${min - ps.length} Spieler nötig (mindestens ${min}).`;
+  if (ps.length < min) return `Noch ${min - ps.length} Spieler nötig`;
   const noFace = ps.filter((p) => !p.ready).map((p) => cleanName(p.name));
   if (noFace.length) return `Selfie fehlt noch: ${noFace.join(', ')}.`;
   const off = ps.filter((p) => !p.online).map((p) => cleanName(p.name));
@@ -2309,13 +2316,16 @@ function renderLobbyTools() {
   $('btn-share').hidden = !navigator.share;
   const box = $('mode-chips');
   if (!box.children.length) baueKarten(box);
-  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.choice === lobby.mode));
-  [...$('mode-punkte').children].forEach((p, i) => p.classList.toggle('an', box.children[i].dataset.choice === lobby.mode));
-  if (!$('lobby-steuer').hidden && box.dataset.zeigt !== lobby.mode && !kartenFinger) zeigeKarte(lobby.mode, box.dataset.zeigt ? 'smooth' : 'instant');
-  const why = startWhy(lobby);
+  if (state.baldBei !== lobby.mode) state.bald = null; // jemand hat ein echtes Spiel gewählt: Das gilt
+  const zeigt = state.bald || lobby.mode;
+  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.choice === zeigt));
+  for (const p of $('mode-punkte').children) { p.classList.toggle('an', p.dataset.m === zeigt); p.hidden = gruppeVon(p.dataset.m) !== gruppeVon(zeigt); }
+  [...$('mode-gruppen').children].forEach((g, i) => g.setAttribute('aria-pressed', String(i === gruppeVon(zeigt))));
+  if (!$('lobby-steuer').hidden && box.dataset.zeigt !== zeigt && !kartenFinger) zeigeKarte(zeigt, box.dataset.zeigt ? 'smooth' : 'instant');
+  const why = state.bald ? 'Daran bauen wir gerade.' : startWhy(lobby);
   $('start-why').textContent = why;
   $('btn-ctl-start').disabled = !!why;
-  $('btn-ctl-start').textContent = 'Los geht’s';
+  $('btn-ctl-start').textContent = state.bald ? 'Bald verfügbar' : why || 'Los geht’s';
 }
 
 let kartenFinger = false, kartenTimer = 0;
@@ -2325,15 +2335,30 @@ function zeigeKarte(mode, behavior) {
   box.dataset.zeigt = mode;
   box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: fxOn() ? behavior : 'instant' });
 }
+/** Eine Karte ist gewählt: echtes Spiel für alle umstellen, „Bald“-Karte nur hier ansehen. */
+function waehleKarte(val) {
+  const vorher = state.bald || state.lobby.mode;
+  state.bald = BALD[val] ? val : null; state.baldBei = state.lobby.mode;
+  if (val !== vorher) buzz(15);
+  if (!state.bald && state.lobby.mode !== val) sendCtl('mode', val); else renderLobbyTools();
+}
 function baueKarten(box) {
-  for (const [val, label] of MODE_ORDER) {
-    if (!MODE_LABELS[val]) continue;
+  for (const [name, spiele] of GRUPPEN) {
+    const g = document.createElement('button'); g.type = 'button'; g.textContent = name;
+    g.addEventListener('click', () => { kartenFinger = false; zeigeKarte(spiele[0], 'smooth'); waehleKarte(spiele[0]); });
+    $('mode-gruppen').appendChild(g);
+  }
+  for (const val of GRUPPEN.flatMap(([, l]) => l)) {
+    const label = BALD[val] ? BALD[val][0] : MODE_LABELS[val];
     const b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('b'), h = document.createElement('span');
     b.type = 'button'; b.dataset.choice = val; b.className = 'spiel-karte';
-    im.src = `bilder/${val}.png`; im.alt = ''; t.textContent = label; h.textContent = MODE_SATZ[val];
-    b.append(im, t, h);
-    b.addEventListener('click', () => { kartenFinger = false; zeigeKarte(val, 'smooth'); if (state.lobby.mode !== val) { sendCtl('mode', val); buzz(15); } });
-    box.appendChild(b); $('mode-punkte').appendChild(document.createElement('i'));
+    im.src = `bilder/${val}.png`; im.alt = ''; t.textContent = label; h.textContent = BALD[val] ? BALD[val][1] : MODE_SATZ[val];
+    const f = document.createElement('i'); f.className = 'karten-bild'; f.append(im);
+    b.append(f, t, h);
+    if (BALD[val]) { const e = document.createElement('em'); e.textContent = 'Bald'; b.append(e); b.classList.add('bald'); }
+    b.addEventListener('click', () => { kartenFinger = false; zeigeKarte(val, 'smooth'); waehleKarte(val); });
+    const p = document.createElement('i'); p.dataset.m = val;
+    box.appendChild(b); $('mode-punkte').appendChild(p);
   }
   // Wischen wählt aus: Die Karte, die in der Mitte liegen bleibt, ist das Spiel (auf allen Handys)
   const finger = () => { kartenFinger = true; };
@@ -2343,7 +2368,7 @@ function baueKarten(box) {
     const m = box.scrollLeft + box.clientWidth / 2;
     const b = [...box.children].reduce((x, y) => (Math.abs(y.offsetLeft + y.offsetWidth / 2 - m) < Math.abs(x.offsetLeft + x.offsetWidth / 2 - m) ? y : x));
     kartenFinger = false; box.dataset.zeigt = b.dataset.choice;
-    if (state.lobby && state.lobby.mode !== b.dataset.choice) { sendCtl('mode', b.dataset.choice); buzz(15); }
+    if (state.lobby) waehleKarte(b.dataset.choice);
   };
   box.addEventListener('scroll', () => { clearTimeout(kartenTimer); kartenTimer = setTimeout(ruht, 160); }, { passive: true });
 }

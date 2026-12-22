@@ -58,3 +58,10 @@
   .host .join-karte canvas { width: 13rem; height: 13rem; }
 }
 @media (max-aspect-ratio: 5/4) { .host .join-karte .oder, .host .join-karte .warnung { display: none; } .host .host-room:not(.spielt) .host-grid { gap: 1rem; } }
+
+/* 22.12.2026: drei Spalten, jede Karte gleich hoch, jedes Bild gleich groß und ganz zu sehen */
+.host .wahl.modi-karten { gap: 0.8rem; align-items: start; } .modus-spalte { display: grid; gap: 0.5rem; min-width: 0; } .host .modus-gruppe { margin: 0 0 0.1rem 0.3rem; font-size: 1.35rem; }
+.host .modus-karte { display: flex; align-items: center; height: 4.5rem; padding: 0 5.2rem 0 1.2rem; border-radius: 1.5rem; } .host .modus-karte b { max-width: none; font-size: 1.4rem; white-space: nowrap; }
+.host .modus-bild { right: 0.9rem; top: 50%; bottom: auto; width: 3.7rem; height: 3.7rem; margin-top: -1.85rem; object-fit: contain; } .host .modus-karte[aria-pressed="true"] .modus-bild { transform: scale(1.1); }
+.host .modus-karte.bald { cursor: default; opacity: 1; background: rgba(255, 246, 229, 0.05); } .host .modus-karte.bald b { opacity: 0.6; } .host .modus-karte.bald .modus-bild { opacity: 0.45; } .host .modus-karte em { position: absolute; right: 1rem; padding: 0.3rem 0.8rem; border-radius: 99px; background: #3b2a6b; color: var(--papier); font: 700 1rem var(--text); }
+.host .host-room:not(.spielt) .heads .head.frei .head-status { display: none; }

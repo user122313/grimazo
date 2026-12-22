@@ -70,16 +70,23 @@
           <div id="options" class="optionen">
             <div class="wahl modi-karten" role="group" aria-label="Spiel-Art">
               <span class="wahl-titel">Spiel-Art</span>
-              <h3 class="modus-gruppe">Fragen und Verdacht <small>ohne Kamera</small></h3>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="wer" aria-pressed="false"><img class="modus-bild" src="bilder/wer.png" alt="" width="400" height="400" /><b>Wer von uns?</b><span>Geheim wählen, einer bekommt die Strafe</span></button>
+              <div class="modus-spalte"><h3 class="modus-gruppe">Diskutieren</h3>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="falsch" aria-pressed="false"><img class="modus-bild" src="bilder/falsch.png" alt="" width="400" height="400" /><b>Der Falsche</b><span>Einer kennt das Wort nicht</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="wer" aria-pressed="false"><img class="modus-bild" src="bilder/wer.png" alt="" width="400" height="400" /><b>Wer von uns?</b><span>Geheim wählen, einer bekommt die Strafe</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="eo" aria-pressed="false"><img class="modus-bild" src="bilder/eo.png" alt="" width="400" height="400" /><b>Entweder-oder</b><span>Die Minderheit muss sich erklären</span></button>
+              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/luege.png" alt="" width="400" height="400" /><b>Zwei Wahrheiten</b><em>Bald</em></button>
+              </div>
+              <div class="modus-spalte"><h3 class="modus-gruppe">Familie</h3>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="vorsatz" aria-pressed="false"><img class="modus-bild" src="bilder/vorsatz.png" alt="" width="400" height="400" /><b>Vorsätze-Raten</b><span>Von wem ist dieser Vorsatz?</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="jahr" aria-pressed="false"><img class="modus-bild" src="bilder/jahr.png" alt="" width="400" height="400" /><b>Das war 2026</b><span>Wer gewählt wird, erzählt</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="eo" aria-pressed="false"><img class="modus-bild" src="bilder/eo.png" alt="" width="400" height="400" /><b>Entweder-oder</b><span>Die Minderheit muss sich erklären</span></button>
-              <h3 class="modus-gruppe">Gesichtertausch <small>Du bekommst das Gesicht von einem Freund und machst ihn nach</small></h3>
+              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/kennt.png" alt="" width="400" height="400" /><b>Wer kennt wen?</b><em>Bald</em></button>
+              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/noch.png" alt="" width="400" height="400" /><b>Weißt du noch?</b><em>Bald</em></button>
+              </div>
+              <div class="modus-spalte"><h3 class="modus-gruppe">Gesichter</h3>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="karte" aria-pressed="true"><img class="modus-bild" src="bilder/karte.png" alt="" width="400" height="400" /><b>Mit Auftrag</b><span>Das Spiel sagt dir, was du spielst</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="frei" aria-pressed="false"><img class="modus-bild" src="bilder/frei.png" alt="" width="400" height="400" /><b>Frei</b><span>Wer macht die Person am besten nach?</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="alle" aria-pressed="false"><img class="modus-bild" src="bilder/alle.png" alt="" width="400" height="400" /><b>Alle auf einen</b><span>Alle spielen einen, dann seine Rache</span></button>
+              </div>
             </div>
             <div id="wahl-clips" class="wahl" role="group" aria-label="Clips am Handy">
               <span class="wahl-titel">Clips am Handy</span>
