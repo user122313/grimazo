@@ -8,18 +8,26 @@ import {
   standings, stageFor, nextRound, CLIP_SECONDS, setOptions, MODES, PHONE_CLIPS, REACTIONS, THEMES, THEME_NAMES, PODIUM, podium,
   undoResults, pruneGhosts, echoFor, makeSecret,
   QUIZ_MODES, startRevenge, revengeOptions, pickRevenge, randomRevenge, revealRevenge,
-  castPick, pollStatus, revealPoll, nextPoll, pollQuestion,
+  castPick, pollStatus, revealPoll, nextPoll, pollQuestion, discussLeft, lastQuestion, QUIZ_QUESTIONS,
+  castBet, useJoker, afterReveal, voteLeft, VOTE_MS, startRueckblick, rueckWeiter, hatRueckblick,
+  REGELN, brauchtRegeln, startRegeln, gelesen, regelnStatus, regelnFertig, WORT_RUNDEN,
+  castFalsch, falschStatus, falschLeft, falschNext, FALSCH_ROUNDS,
 } from './game.js';
 import { HostNet } from './net.js';
-import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, RateLimit } from './validate.js';
+import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js';
 import { sfx, unlockAudio, setMuted } from './sfx.js';
 import { makeThumb, fillHead } from './thumb.js';
-import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS } from './fx.js';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js';
+import { belebe } from './bewegung.js';
+import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js';
+import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer } from './fx.js';
 import { PACK_NAMES } from './questions.js';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
 
 const STORE_KEY = 'grimazo.host.v1';
 const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)
-const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#ff8a3d', '#b58cff', '#b8f03a', '#ff6b6b'];
+const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#f5ead6', '#b58cff', '#b8f03a', '#ff6b6b'];
 const $ = (id) => document.getElementById(id);
 const debug = new URLSearchParams(location.search).has('debug');
 // Gastgeber-Handy: Diese Seite läuft unsichtbar im Handy eines Spielers (play.html) und ist dort die Mitte des Raums.
@@ -48,16 +56,19 @@ let lastLobbyJson = '';
 let shuffleUntil = 0;
 let quizKey = '';                // welche Frage gerade aufgebaut ist (n:step)
 let quizLockUntil = 0;           // Doppelklick-Sperre für „Auflösen“ / „Nächste Frage“
+let discussTimer = 0;
+let voteTimer = 0;     // Countdown beim Wählen (Feigling-Zeit)
+let falschKey = '';    // zuletzt gezeichneter Schritt von „Der Falsche“
+let falschTimer = 0;   // Countdown bei „Der Falsche“
+let falschLockUntil = 0;
+let doppeltBis = 0;      // so lange schreiben die Lichter „Doppelte Strafe“
+let rueckKey = '';       // welche Karte des Rückblicks gerade steht
+let rueckTimer = 0;
+let letzteStimmen = 0;
+let falschTimers = []; // Spannungs-Pausen beim Aufdecken            // zählt den Knopf während der Diskussion runter (Zeit steht in room.poll.discussUntil)
 let rachKey = '';                // welcher Rache-Schritt gerade läuft
 let rachTimers = [];
 let rachLauf = 0;               // Takt der durchlaufenden Köpfe bei der Rache
-const MODE_HINTS = {
-  karte: 'Jeder bekommt eine Aufgabe und spielt sie als die Person, die er bekommt.',
-  frei: 'Ohne Aufgabe: Jeder macht einfach die Person nach, die er bekommt.',
-  alle: 'Alle gegen einen: Einer wird ausgelost, alle anderen machen ihn nach. Danach darf er sich rächen.',
-  wer: 'Wer von uns? Eine Frage, jeder tippt geheim einen Namen. Keine Kamera.',
-  eo: 'Entweder-oder: Jeder wählt geheim eine Seite, dann sieht jeder, wer wo steht. Keine Kamera.',
-};
 
 // ---------- Speichern (nur in diesem Tab, weg wenn der Tab zugeht) ----------
 
@@ -138,11 +149,16 @@ function makeNet(code) {
   });
 }
 
+/** „Brutal 💀“ -> „Brutal“: In der kleinen Kopfzeile bricht das Emoji sonst allein um. */
+const ohneBild = (s) => (s || '').replace(/ \S+$/, '');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Beim Verbinden sagt der Knopf, was gerade passiert, sonst drückt man ihn nochmal. */
+function oeffnet(an) { $('btn-open').disabled = an; $('btn-open').textContent = an ? 'Öffne Raum …' : 'Raum öffnen'; }
 
 async function openRoom() {
   unlockAudio();
-  $('btn-open').disabled = true;
+  oeffnet(true);
   $('start-error').textContent = '';
   for (let attempt = 0; attempt < 6; attempt++) {
     const code = makeRoomCode();
@@ -159,12 +175,12 @@ async function openRoom() {
       candidate.stop();
       if (err.type === 'unavailable-id') continue; // Code gibt es schon: neuen würfeln
       $('start-error').textContent = 'Keine Verbindung zum Vermittlungs-Server. Internet prüfen und nochmal versuchen.'; tellParent({ type: 'error', msg: 'Keine Verbindung zum Vermittlungs-Server. Internet prüfen und nochmal versuchen.' });
-      $('btn-open').disabled = false;
+      oeffnet(false);
       return;
     }
   }
   $('start-error').textContent = 'Kein freier Raumcode gefunden. Bitte nochmal versuchen.'; tellParent({ type: 'error', msg: 'Kein freier Raumcode gefunden. Bitte nochmal versuchen.' });
-  $('btn-open').disabled = false;
+  oeffnet(false);
 }
 
 /** Nach F5: denselben Raum wieder aufmachen. Die Handys verbinden sich von selbst neu. */
@@ -220,7 +236,7 @@ function closeRoom(ask = true) {
   $('heads').textContent = '';
   $('view-room').hidden = true;
   $('view-start').hidden = false;
-  $('btn-open').disabled = false;
+  oeffnet(false);
 }
 
 // ---------- Nachrichten von den Handys ----------
@@ -364,12 +380,45 @@ function handleMessage(conn, msg) {
       }
       break;
     }
+    case 'bet': {
+      const b = cleanBet(msg);
+      if (!b || room.phase !== 'frage' || !room.poll || b.round !== room.round || b.n !== room.poll.n) break;
+      if (castBet(room, info.token, b.bet).ok) { persist(); broadcastStage(); }
+      break;
+    }
+    case 'joker': {
+      if (!Number.isInteger(msg.round) || room.phase !== 'frage' || !room.poll || msg.round !== room.round || msg.n !== room.poll.n) break;
+      if (useJoker(room, info.token).ok) { sfx.click(); persist(); broadcastStage(); render(); }
+      break;
+    }
+    case 'falsch': {
+      const m = cleanFalsch(msg);
+      if (!m || room.phase !== 'falsch' || !room.falsch || m.round !== room.round || m.n !== room.falsch.n) break;
+      if (castFalsch(room, info.token, m.a, m.choice, Date.now()).ok) { sfx.click(); persist(); broadcastStage(); render(); maybeAutoFalsch(); }
+      break;
+    }
+    case 'vorsatz': {
+      const m = cleanVorsatz(msg);
+      if (!m || room.phase !== 'vorsatz' || !room.vorsatz || m.round !== room.round || m.n !== room.vorsatz.n) break;
+      if (castVorsatz(room, info.token, m).ok) { sfx.click(); persist(); broadcastStage(); render(); maybeAutoVorsatz(); }
+      break;
+    }
+    case 'meinung': {
+      const m = cleanMeinung(msg);
+      if (!m || !MODES.includes(m.mode)) break;
+      room.meinungen = [...(Array.isArray(room.meinungen) ? room.meinungen : []), m].slice(-80); // ohne Namen
+      persist(); lernenZeigen();
+      break;
+    }
     case 'revenge': {
       const r = cleanRevenge(msg);
       if (!r || r.round !== room.round) break;
       if (pickRevenge(room, info.token, r.name).ok) { persist(); broadcastStage(); render(); }
       break;
     }
+    case 'gelesen':
+      if (gelesen(room, info.token)) { sfx.click(); persist(); broadcastStage(); render(); maybeAutoRegeln(); }
+      break;
     case 'ctl':
       control(msg, player);
       break;
@@ -395,6 +444,10 @@ function control(msg, player) {
     case 'premiere': if (room.phase === 'play') doPremiere(); break;
     case 'next': if (room.phase === 'premiere') stageNext(); break;
     case 'quiz': if (room.phase === 'frage') doQuizNext(); break;
+    case 'falsch': if (room.phase === 'falsch') doFalschNext(); break;
+    case 'vorsatz': if (room.phase === 'vorsatz') doVorsatzNext(); break;
+    case 'regeln': doRegelnFertig(); break;
+    case 'rueck': if (room.phase === 'rueckblick') doRueckNext(); break;
     case 'round': if (room.phase === 'final' && room.mode !== 'alle') doNextRound(); else if (room.phase === 'rache' && room.revenge && room.revenge.step === 'reveal') doNextRound(); break;
     case 'revenge': if (room.phase === 'final') doRevenge(); break;
     case 'random': if (room.phase === 'rache') doRevengeRandom(); break;
@@ -528,7 +581,9 @@ function dropPlayer(token, why) {
   thumbs.delete(p.id);
   sfx.leave();
   persist(); render(); broadcastLobby(true);
-  if (wasPlaying) say(`${p.name} ist raus. Die Runde wurde beendet.`);
+  const weiter = wasPlaying && room.phase !== 'lobby';
+  if (weiter) broadcastStage(); // sonst steht der Gegangene noch auf den Knöpfen
+  if (wasPlaying) say(weiter ? `${p.name} ist raus. Es geht weiter.` : `${p.name} ist raus. Die Runde wurde beendet.`);
 }
 
 // ---------- Start und Ende der Runde ----------
@@ -544,31 +599,209 @@ function changeScene(text) {
   curtain($('curtain'), text).then(() => { holdView = false; render(); });
 }
 
-function doStart() {
+/** Vor dem ersten Mal: „So geht’s“ auf allen Handys. Danach startet das Spiel. */
+function doStart(ohneRegeln = false) {
   if (!room || holdView) return;
-  const res = start(room, Date.now());
+  if (!ohneRegeln && brauchtRegeln(room)) {
+    const r = startRegeln(room, Date.now());
+    if (r.ok) { persist(); broadcastLobby(true); broadcastStage(); render(); return; }
+  }
+  losGehts(start(room, Date.now()));
+}
+function doRegelnFertig() { if (room && room.phase === 'regeln' && !holdView) losGehts(regelnFertig(room, Date.now())); }
+/** Alle haben „Verstanden“ getippt: kurz warten, dann los. */
+function maybeAutoRegeln() {
+  if (!room || room.phase !== 'regeln' || !regelnStatus(room, Date.now()).all) return;
+  setTimeout(() => { if (room && room.phase === 'regeln' && regelnStatus(room, Date.now()).all) doRegelnFertig(); }, 700);
+}
+function renderRegeln() {
+  const st = regelnStatus(room, Date.now()), ol = $('regeln-liste');
+  $('regeln-kind').textContent = 'So geht’s';
+  $('regeln-titel').textContent = MODE_NAMEN[room.mode] || 'GRIMAZO';
+  if (ol.dataset.mode !== room.mode) { ol.dataset.mode = room.mode; regelListe(ol, room.mode); }
+  $('regeln-status').textContent = st.missing.length && st.missing.length <= 3 ? `Wir warten auf ${st.missing.join(' & ')}.` : `${st.got} von ${st.expected} haben es verstanden.`;
+  $('btn-regeln').classList.toggle('noch-nicht', !st.all);
+}
+const MODE_NAMEN = { wer: 'Wer von uns?', falsch: 'Der Falsche', eo: 'Entweder-oder', karte: 'Gesichtertausch: Mit Auftrag', frei: 'Gesichtertausch: Frei', alle: 'Alle auf einen', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026' };
+
+function losGehts(res) {
   if (!res.ok) { $('hint').textContent = res.why; if (embed) broadcast({ t: 'note', msg: res.why }); return; }
-  if (room.phase === 'frage') beginQuiz(); else beginRound();
+  if (room.phase === 'frage') beginQuiz(); else if (room.phase === 'falsch') beginFalsch(); else if (room.phase === 'vorsatz') beginVorsatz(); else beginRound();
 }
 
-const QUIZ_NAMES = { wer: 'Wer von uns?', eo: 'Entweder-oder' };
+const QUIZ_NAMES = { wer: 'Wer von uns?', eo: 'Entweder-oder', jahr: 'Das war 2026' };
 
 /** Fragen-Runde beginnt (oder nächste Frage): an alle schicken, Vorhang. */
 function beginQuiz(scene = true) {
   quizKey = '';
   clearConfetti();
   persist(); broadcastLobby(true); broadcastStage();
-  if (scene) changeScene(room.mode === 'eo' ? 'A oder B?' : 'Wer von uns?'); else { sfx.whoosh(); render(); }
+  if (scene) changeScene(QUIZ_NAMES[room.mode] || 'Wer von uns?'); else { sfx.whoosh(); render(); }
 }
 
+/** Lernen ohne Umfrage: wie lange redet die Gruppe nach der Auflösung über eine Frage? Nur unsere Frage und Sekunden, keine Namen. */
+let aufgeloestUm = 0;
+function merkeGespraech(poll, now) {
+  if (!aufgeloestUm || poll.kind === 'paket') { aufgeloestUm = 0; return; }
+  const q = pollQuestion(poll), s = Math.min(600, Math.round((now - aufgeloestUm) / 1000));
+  aufgeloestUm = 0;
+  room.gespraeche = [...(Array.isArray(room.gespraeche) ? room.gespraeche : []), { s, mode: room.mode, q: Array.isArray(q) ? q.join(' / ') : String(q || '') }].slice(-120);
+  lernenZeigen();
+}
+/** Nur das Handy, das den Raum geöffnet hat, sieht Rückmeldungen und Gesprächszeiten. */
+function lernenZeigen() { tellParent({ type: 'meinungen', liste: room.meinungen || [], gespraeche: room.gespraeche || [] }); }
 function doQuizNext() {
   if (!room || room.phase !== 'frage' || !room.poll || holdView) return;
   const now = Date.now();
   if (now < quizLockUntil) return;
   quizLockUntil = now + 900;
-  if (room.poll.step === 'vote') { revealPoll(room); persist(); broadcastStage(); render(); return; }
-  nextPoll(room);
+  const poll = room.poll;
+  if (poll.step === 'vote') { revealPoll(room, Math.random, now); aufgeloestUm = now; persist(); broadcastStage(); render(); return; }
+  if (poll.step === 'reveal' && discussLeft(room, now) > 0) { quizLockUntil = 0; return; } // erst verteidigen
+  if (poll.step === 'reveal' && poll.kind === 'wer') {
+    const next = afterReveal(room);
+    if (next !== 'next') { persist(); broadcastStage(); render(); return; }
+  }
+  merkeGespraech(poll, now);
+  if (lastQuestion(room)) { if (!zumRueckblick()) { doBackToLobby(); doStart(); } return; } // erst zurückschauen, dann „Nochmal!“
+  nextPoll(room, Math.random, now);
   beginQuiz(false);
+}
+
+// ---------- Vorsätze-Raten ----------
+
+let vorsatzKey = '', vorsatzTimer = 0, vorsatzLockUntil = 0;
+function beginVorsatz() { vorsatzKey = ''; clearConfetti(); persist(); broadcastLobby(true); broadcastStage(); changeScene('Vorsätze-Raten'); }
+function vorsatzWeiter() {
+  vorsatzLockUntil = Date.now() + 900;
+  const res = vorsatzNext(room, Math.random, Date.now());
+  if (res === 'zeigen') vorsatzLockUntil = Date.now() + 4500; // erst sehen alle den Namen
+  if (res === 'lobby') { doBackToLobby(); doStart(); return; } // „Nochmal!“
+  if (res === 'warten') { broadcast({ t: 'note', msg: 'Es müssen mindestens zwei von euch etwas schreiben.' }); return; }
+  persist(); broadcastStage(); render();
+}
+function doVorsatzNext() { if (room && room.phase === 'vorsatz' && room.vorsatz && !holdView && Date.now() >= vorsatzLockUntil) vorsatzWeiter(); }
+/** Alle haben geschrieben oder getippt: kurz warten, dann von selbst weiter. */
+function maybeAutoVorsatz() {
+  const key = () => (room && room.vorsatz ? room.round + ':' + room.vorsatz.step + ':' + room.vorsatz.n : ''), k = key();
+  if (!k || !vorsatzStatus(room, Date.now()).all) return;
+  setTimeout(() => { if (key() === k && vorsatzStatus(room, Date.now()).all) vorsatzWeiter(); }, 1000);
+}
+function leaveVorsatz() { if (vorsatzTimer) { clearInterval(vorsatzTimer); vorsatzTimer = 0; } vorsatzKey = ''; }
+function renderVorsatz() {
+  const v = room.vorsatz, st = vorsatzStatus(room, Date.now()), key = room.round + ':' + v.step + ':' + v.n;
+  $('vorsatz-status').textContent = v.step === 'schreiben' ? `${st.got} von ${st.expected} haben geschrieben.` : v.step === 'raten' ? `${st.got} von ${st.expected} haben getippt.` : '';
+  $('btn-vorsatz-next').textContent = { schreiben: 'Los geht’s', raten: 'Auflösen', zeigen: v.n >= v.liste.length ? 'Ergebnis' : 'Nächster Zettel', ende: 'Nochmal!' }[v.step];
+  $('btn-vorsatz-next').classList.toggle('noch-nicht', ['schreiben', 'raten'].includes(v.step) && !st.all);
+  if (key === vorsatzKey) return;
+  leaveVorsatz(); vorsatzKey = key;
+  const box = $('vorsatz-inhalt'), p = (cls, t) => { const x = document.createElement('p'); x.className = cls; x.textContent = t; return x; };
+  $('vorsatz-kind').textContent = 'Vorsätze-Raten' + (v.n && v.step !== 'ende' ? ` · Zettel ${v.n} von ${v.liste.length}` : '');
+  if (v.step === 'schreiben') { $('vorsatz-titel').textContent = 'Was willst du 2027 besser machen? Schreib es geheim ins Handy.'; box.replaceChildren(); return; }
+  const z = v.liste[v.n - 1];
+  if (v.step === 'raten') {
+    $('vorsatz-titel').textContent = `„${z.text}“`; box.replaceChildren(p('falsch-regel', 'Von wem ist das? Schaut euch in die Augen.')); replay($('vorsatz-titel'), 'fx-rein'); sfx.whoosh();
+    vorsatzTimer = setInterval(() => { if (!room || !room.vorsatz || vorsatzKey !== key) { leaveVorsatz(); return; } if (vorsatzLeft(room, Date.now()) <= 0) vorsatzWeiter(); }, 300);
+    return;
+  }
+  if (v.step === 'zeigen') {
+    const r = v.result; box.replaceChildren();
+    lichterSchreiben(r.autor, 4).then(() => { if (vorsatzKey !== key) return; box.replaceChildren(p('falsch-spruch', r.autor), p('falsch-regel', r.richtig.length ? `Erraten von ${r.richtig.join(' & ')}` : 'Keiner hat es gemerkt!')); nebel(1); sfx.reveal(2); });
+    return;
+  }
+  $('vorsatz-titel').textContent = v.result.sieger.length ? (v.result.sieger.length > 2 ? `${v.result.sieger.length} von euch gewinnen!` : `${v.result.sieger.join(' & ')} ${v.result.sieger.length > 1 ? 'gewinnen' : 'gewinnt'}!`) : 'Alle gleich gut!';
+  const ol = document.createElement('ol'); ol.className = 'falsch-tabelle';
+  for (const x of v.result.table) { const li = document.createElement('li'); li.textContent = `${x.name}: ${x.points}`; ol.appendChild(li); }
+  box.replaceChildren(ol, ...(v.result.letzte.length ? [p('falsch-regel', `${v.result.letzte.join(' & ')}: ${v.result.strafe}`)] : [])); sfx.win();
+}
+
+// ---------- Rückblick (nach der letzten Frage oder Runde) ----------
+
+function zumRueckblick() {
+  if (!startRueckblick(room)) return false;
+  if (!fxOn()) rueckWeiter(room, true); // ohne Bewegung: gleich alles auf einmal
+  clearConfetti(); sfx.heart(false);
+  rueckKey = '';
+  persist(); broadcastLobby(true); broadcastStage();
+  changeScene('Rückblick');
+  return true;
+}
+
+/** Knopf: solange Karten laufen, ans Ende springen. Danach dasselbe Spiel nochmal. */
+function doRueckNext() {
+  if (!room || room.phase !== 'rueckblick' || !room.rueck || holdView) return;
+  const now = Date.now();
+  if (now < quizLockUntil) return;
+  quizLockUntil = now + 900;
+  if (room.rueck.i >= room.rueck.karten.length) { doBackToLobby(); doStart(); return; }
+  rueckWeiter(room, true); persist(); broadcastStage(); render();
+}
+
+function leaveRueck() { clearTimeout(rueckTimer); rueckTimer = 0; rueckKey = ''; }
+
+function renderRueck() {
+  const r = room.rueck;
+  if (!r) return;
+  const key = room.round + ':' + r.i;
+  if (key === rueckKey) return;
+  rueckKey = key;
+  clearTimeout(rueckTimer);
+  const fertig = r.i >= r.karten.length;
+  $('rueck').classList.toggle('alle', fertig);
+  $('rueck-kind').textContent = fertig ? 'Das war heute los' : 'Rückblick';
+  $('rueck-status').textContent = fertig ? 'Noch eine Runde?' : '';
+  const btn = $('btn-rueck-next');
+  btn.textContent = fertig ? 'Nochmal!' : 'Überspringen';
+  btn.classList.toggle('noch-nicht', !fertig);
+  $('rueck-karten').replaceChildren(...(fertig ? r.karten : [r.karten[r.i]]).map((k, i) => {
+    const el = rueckKarte(k, i);
+    if (k.namen.length) { // Gesichter gibt es nur hier am Laptop
+      const reihe = document.createElement('div'); reihe.className = 'rueck-koepfe'; reihe.setAttribute('aria-hidden', 'true');
+      for (const name of k.namen) {
+        const p = room.players.find((x) => x.name === name), kopf = document.createElement('div');
+        kopf.className = 'head-foto';
+        if (p) kopf.style.setProperty('--c', colorOf(p));
+        fillHead(kopf, p ? thumbFor(p, render) : null, name);
+        reihe.appendChild(kopf);
+      }
+      el.insertBefore(reihe, el.children[1]);
+    }
+    return el;
+  }));
+  nebel(1);
+  if (fertig) { sfx.win(); if (fxOn()) { confetti({ count: 45, x: 0.06, y: 0.6, power: 0.9 }); confetti({ count: 45, x: 0.94, y: 0.6, power: 0.9 }); } return; }
+  sfx.reveal(r.i === r.karten.length - 1 ? 2 : 1);
+  rueckTimer = setTimeout(() => {
+    if (!room || room.phase !== 'rueckblick' || rueckKey !== key) return;
+    rueckWeiter(room); persist(); broadcastStage(); render();
+  }, rueckDauer(r.karten[r.i]));
+}
+
+/** Wählen mit Zeitdruck: läuft die Zeit ab, wird aufgelöst. Wer dann nichts hat, ist Feigling. */
+function startVoteTimer(on) {
+  if (voteTimer) { clearInterval(voteTimer); voteTimer = 0; }
+  const el = $('quiz-zeit');
+  el.hidden = !on;
+  if (!on) { sfx.heart(false); return; }
+  sfx.heart(true);
+  const n = room.poll.n;
+  const tick = () => {
+    if (!room || room.phase !== 'frage' || !room.poll || room.poll.n !== n || room.poll.step !== 'vote') {
+      clearInterval(voteTimer); voteTimer = 0; el.hidden = true; return;
+    }
+    const left = Math.ceil(voteLeft(room, Date.now()) / 1000);
+    el.textContent = String(left);
+    el.classList.toggle('knapp', left <= 5);
+    if (left <= 5 && left > 0 && el.dataset.last !== String(left)) { sfx.tick(80); sfx.heart(true, true); }
+    el.dataset.last = String(left);
+    if (left <= 0) {
+      clearInterval(voteTimer); voteTimer = 0; el.hidden = true; sfx.heart(false);
+      quizLockUntil = Date.now() + 900;
+      aufgeloestUm = Date.now(); revealPoll(room, Math.random, aufgeloestUm); persist(); broadcastStage(); render();
+    }
+  };
+  tick();
+  voteTimer = setInterval(tick, 250);
 }
 
 /** Alle haben gewählt: nach kurzer Pause von selbst auflösen. */
@@ -579,7 +812,7 @@ function maybeAutoReveal() {
   setTimeout(() => {
     if (room && room.phase === 'frage' && room.poll && room.poll.n === n && room.poll.step === 'vote' && pollStatus(room, Date.now()).all) {
       quizLockUntil = Date.now() + 900;
-      revealPoll(room); persist(); broadcastStage(); render();
+      aufgeloestUm = Date.now(); revealPoll(room, Math.random, aufgeloestUm); persist(); broadcastStage(); render();
     }
   }, 900);
 }
@@ -730,7 +963,7 @@ function renderStage() {
   } else {
     const st = voteStatus(room, Date.now());
     $('stage-votes').textContent = st.all ? 'Alle Stimmen sind da.'
-      : st.expected ? `Stimmt am Handy ab: ${st.got} von ${st.expected}. Fehlt noch: ${st.missing.join(', ')}.`
+      : st.expected ? `Stimmt am Handy ab: ${st.got} von ${st.expected}.${st.missing.length && st.missing.length < 4 ? ' Fehlt noch: ' + st.missing.join(', ') + '.' : ''}`
         : 'Gerade ist niemand zum Abstimmen verbunden.';
   }
   const last = clip.index + 1 >= clip.total;
@@ -753,6 +986,7 @@ async function revealResult(key, result) {
   const stark = result.percent >= 75 ? 2 : result.percent >= 40 ? 1 : 0;
   replay(num, 'fx-knall');
   sfx.reveal(stark);
+  nebel(stark / 2);
   if (stark === 2) { confetti({ count: 150, x: 0.6, y: 0.6, power: 1.1 }); shake($('stage')); }
   else if (stark === 1) confetti({ count: 45, x: 0.6, y: 0.6, power: 0.8 });
   for (let i = 0; i < Math.min(result.laughs, 6); i++) setTimeout(() => { if (alive()) floatEmoji($('stage-fx'), REACTIONS[0]); }, 400 + i * 130);
@@ -784,9 +1018,11 @@ function renderFinal() {
   const winner = $('final-winner');
   winner.style.setProperty('--d', showAt + 's');
   replay(winner, 'fx-spaet');
+  if (winners.length) finalTimers.push(setTimeout(() => { if (room && room.phase === 'final') nebel(1); }, showAt * 1000));
   $('final-awards').style.setProperty('--d', (showAt + 0.5) + 's');
   replay($('final-awards'), 'fx-spaet');
   const list = $('final-table');
+  list.classList.toggle('ohne-sieger', !winners.length);
   list.textContent = '';
   list.style.setProperty('--start', Math.round(showAt * 1000 + 700) + 'ms');
   for (const [i, row] of table.entries()) {
@@ -795,9 +1031,13 @@ function renderFinal() {
     li.style.setProperty('--i', String(i));
     const place = document.createElement('b'); place.textContent = row.place + '.';
     const name = document.createElement('span'); name.textContent = row.name;
-    const now = document.createElement('small'); now.textContent = row.round ? `+${row.round.points} (${row.round.percent} %)` : room.mode === 'alle' && row.id === room.victim ? 'Opfer 🎯' : 'kein Clip';
+    const now = document.createElement('small'); now.textContent = row.round ? `+${row.round.points} (${row.round.percent} %)` : room.mode === 'alle' && row.id === room.victim ? 'Opfer' : 'kein Clip';
     const pts = document.createElement('i'); pts.textContent = String(row.points);
-    li.append(place, name, now, pts);
+    const kopf = document.createElement('div'); kopf.className = 'head-foto';
+    const wer = playerById(room, row.id);
+    if (wer) kopf.style.setProperty('--c', colorOf(wer));
+    fillHead(kopf, wer ? thumbFor(wer, render) : null, row.name);
+    li.append(place, kopf, name, now, pts);
     list.appendChild(li);
   }
 }
@@ -853,16 +1093,78 @@ function buildPodium(table) {
 
 // ---------- Fragen-Runde (Anzeige) ----------
 
+/** Diskussionszeit nach dem Auflösen: Knopf zählt runter, erst danach geht es weiter. */
+function startDiscuss(on) {
+  if (discussTimer) { clearInterval(discussTimer); discussTimer = 0; }
+  if (!on) return;
+  discussTimer = setInterval(() => {
+    if (!room || room.phase !== 'frage' || !room.poll || discussLeft(room, Date.now()) <= 0) {
+      clearInterval(discussTimer); discussTimer = 0;
+      if (room && room.phase === 'frage') broadcastStage(); // Handys: Knopf wieder frei
+    }
+    if (room && room.phase === 'frage' && room.poll) quizButton(room.poll.step === 'reveal', room.poll.kind === 'paket');
+  }, 250);
+}
+
+function quizButton(reveal, paket) {
+  const btn = $('btn-quiz-next');
+  const poll = room.poll;
+  const left = reveal && !paket ? Math.ceil(discussLeft(room, Date.now()) / 1000) : 0;
+  const wait = left > 0;
+  const ende = lastQuestion(room) && hatRueckblick(room);
+  const next = ende ? 'Rückblick' : lastQuestion(room) ? 'Nochmal!' : 'Nächste Frage';
+  if (poll.step === 'strafe') {
+    btn.textContent = next;
+    btn.classList.remove('wartet-diskussion', 'noch-nicht'); btn.setAttribute('aria-disabled', 'false');
+    $('quiz-status').textContent = ende ? 'Letzte Strafe erledigt? Dann schaut zurück.' : 'Strafe erledigt? Dann weiter.';
+    return;
+  }
+  const res = poll.result;
+  const dran = reveal && poll.kind === 'wer' && res && res.accused && res.accused.length;
+  const toPenalty = reveal && poll.kind === 'wer' && res && (dran || (res.bets || []).some((b) => !b.ok) || (res.cowards || []).length);
+  const after = toPenalty ? (room.mode === 'jahr' && dran ? 'Erzählen' : 'Zur Strafe') : next;
+  btn.textContent = !reveal ? 'Auflösen' : paket ? 'Erste Frage' : wait ? `${after} (${left})` : after;
+  btn.classList.toggle('wartet-diskussion', wait);
+  const da = reveal ? null : pollStatus(room, Date.now()); // Pink erst, wenn alle gewählt haben
+  btn.classList.toggle('noch-nicht', !!da && da.got < da.expected);
+  btn.setAttribute('aria-disabled', String(wait));
+  if (reveal && !paket) {
+    const end = lastQuestion(room) ? ' Das war die letzte Frage!' : '';
+    const lost = poll.kind === 'wer' && res ? (res.bets || []).filter((b) => !b.ok).map((b) => b.name) : [];
+    const cow = poll.kind === 'wer' && res ? res.cowards || [] : [];
+    const extra = (lost.length ? ` Angst-Wette verloren: ${lost.join(', ')}.` : '') + (cow.length ? ` Feigling: ${cow.join(', ')}.` : '') + (res && res.safe && res.safe.length ? ` Joker rettet ${res.safe.join(' & ')}!` : '');
+    $('quiz-status').textContent = (wait ? (dran ? `Noch ${left} s.` : `Diskutiert! Wer gewählt hat, sagt warum. Noch ${left} s.`) : 'Fertig gestritten? Dann weiter.') + extra + end;
+  }
+}
+
+// „So geht’s“ in drei Schritten. Steht dort, wo sowieso alle kurz warten (Paket- oder Themenwahl).
+function regelListe(ol, mode) { // Texte: REGELN in game.js, gleich auf Laptop und Handy
+  ol.className = 'regel';
+  ol.replaceChildren(...(REGELN[mode] || []).map((t, i) => {
+    const li = document.createElement('li'); li.style.setProperty('--i', String(i));
+    const n = document.createElement('b'); n.textContent = String(i + 1);
+    const s = document.createElement('span'); s.textContent = t;
+    li.append(n, s);
+    return li;
+  }));
+  return ol;
+}
+
 function renderQuiz() {
   const poll = room.poll;
   if (!poll) return;
   const key = poll.n + ':' + poll.step;
   const st = pollStatus(room, Date.now());
+  $('quiz-droht').hidden = !(poll.kind === 'wer' && poll.step === 'vote' && poll.strafe);
+  $('quiz').classList.toggle('doppelt', !!poll.strafe2 && poll.step === 'vote');
+  if (poll.step === 'strafe') { renderStrafe(key); return; }
+  $('quiz-strafen').hidden = true;
+  strafeAngesagt($, poll);
   const reveal = poll.step === 'reveal';
   $('quiz-status').textContent = reveal ? '' : st.all ? 'Alle haben gewählt!'
-    : st.expected ? `Geheim am Handy wählen: ${st.got} von ${st.expected}. Fehlt noch: ${st.missing.join(', ')}.` : 'Gerade ist niemand verbunden.';
+    : st.expected ? `Geheim am Handy wählen: ${st.got} von ${st.expected}.${st.missing.length && st.missing.length < 4 ? ' Fehlt noch: ' + st.missing.join(', ') + '.' : ''}` : 'Gerade ist niemand verbunden.';
   const paket = poll.kind === 'paket';
-  $('btn-quiz-next').textContent = reveal ? (paket ? 'Erste Frage' : 'Nächste Frage') : 'Auflösen';
+  quizButton(reveal, paket);
   // Während gewählt wird: Köpfe aller Spieler, wer schon gewählt hat, bekommt einen Haken (nicht was).
   const row = $('quiz-koepfe');
   row.hidden = reveal;
@@ -887,21 +1189,33 @@ function renderQuiz() {
   } else if (row.dataset.sig) { row.dataset.sig = ''; row.textContent = ''; }
   if (key === quizKey) return; // nur neu bauen, wenn sich die Frage oder der Schritt ändert
   quizKey = key;
+  startDiscuss(reveal && !paket);
+  startVoteTimer(!reveal && poll.kind === 'wer' && voteLeft(room, Date.now()) > 0);
   const q = pollQuestion(poll);
   const eo = poll.kind === 'eo';
   $('quiz').classList.toggle('ist-eo', eo);
   $('quiz').classList.toggle('zeigt', reveal);
+  $('quiz').classList.remove('wartet');
   const packName = PACK_NAMES[poll.pack] || '';
-  $('quiz-kind').textContent = paket ? `${QUIZ_NAMES[room.mode] || ''} · Welche Fragen?` : `${QUIZ_NAMES[poll.kind]} · ${packName} · Frage ${poll.n}`;
+  $('quiz-kind').textContent = paket ? `${QUIZ_NAMES[room.mode] || ''} ` : `${QUIZ_NAMES[room.mode]}${room.mode === 'jahr' ? '' : ' · ' + ohneBild(packName)} · Frage ${poll.n} von ${QUIZ_QUESTIONS}`;
   $('quiz-q').textContent = paket ? (reveal ? 'Welche Fragen wollt ihr?' : 'Welche Fragen? Stimmt am Handy ab!') : eo ? 'Was nimmst du?' : q;
   replay($('quiz-q'), 'fx-rein');
+  $('quiz-regel').hidden = !(paket && !reveal);
+  if (paket && !reveal) regelListe($('quiz-regel'), room.mode);
   $('quiz-eo').hidden = !eo;
   $('quiz-bars').hidden = eo || !reveal;
   $('quiz-explain').hidden = true;
+  $('quiz-knapp').hidden = true;
+  if (poll.strafe2 && !reveal && fxOn() && voteLeft(room, Date.now()) > VOTE_MS) { // kurzer Lichtmoment, danach stehen beide Strafen da
+    doppeltBis = Date.now() + 3200;
+    sfx.schreiben(schreibDauer(6)); nebel(1);
+    lichterSchreiben(DOPPELT_LICHT, 6).then((da) => { if (da && quizKey === key) sfx.reveal(2); });
+  }
   if (eo) {
     $('eo-a').textContent = q[0];
     $('eo-b').textContent = q[1];
-    for (const side of ['a', 'b']) $(`eo-${side}-names`).textContent = '';
+    for (const side of ['a', 'b']) { $(`eo-${side}-names`).textContent = ''; $(`eo-${side}-zahl`).textContent = ''; }
+    $('quiz-eo').className = 'eo-seiten';
   }
   if (!reveal || !poll.result) return;
   const res = poll.result;
@@ -926,9 +1240,17 @@ function renderQuiz() {
     ex.hidden = false;
     ex.textContent = res.explain.length ? `Erklär dich, ${res.explain.join(' & ')}!`
       : !a.length || !b.length ? 'Alle einer Meinung. Langweilig!' : 'Gleichstand. Streitet euch!';
-    replay(ex, 'fx-knall');
-    sfx.reveal(res.explain.length ? 2 : 1);
-    if (res.explain.length) shake($('quiz-eo'));
+    const seiten = $('quiz-eo'), ges = a.length + b.length, za = ges ? Math.round(a.length / ges * 100) : 0;
+    $('quiz').classList.add('wartet'); seiten.className = 'eo-seiten spannt';
+    const zeigen = () => {
+      if (!room || room.phase !== 'frage' || quizKey !== key) return;
+      $('quiz').classList.remove('wartet');
+      seiten.className = 'eo-seiten offen' + (a.length > b.length ? ' a-gross' : b.length > a.length ? ' b-gross' : '');
+      if (ges) { $('eo-a-zahl').textContent = za + ' %'; $('eo-b-zahl').textContent = 100 - za + ' %'; }
+      nebel(1); replay(ex, 'fx-knall'); sfx.reveal(res.explain.length ? 2 : 1);
+      if (res.knapp === 'eine') knappZeigen(res.knapp, key);
+    };
+    if (fxOn()) { sfx.spannung(1400); setTimeout(zeigen, 1400); } else zeigen();
     return;
   }
   // Wer von uns: Balken mit Köpfen, der Meistgewählte kriegt die Krone. Paket-Abstimmung: Balken pro Paket.
@@ -956,12 +1278,15 @@ function renderQuiz() {
     const wait = fxOn() ? 250 + res.counts.length * 120 : 0;
     setTimeout(() => {
       if (!room || room.phase !== 'frage' || quizKey !== key) return;
-      replay(ex, 'fx-knall'); sfx.reveal(res.winner === 'gemein' ? 2 : 1);
-      if (res.winner === 'gemein') shake($('quiz-bars')); else confetti({ count: 60, x: 0.5, y: 0.35, power: 0.8 });
+      replay(ex, 'fx-knall'); sfx.reveal(res.winner === 'gemein' || res.winner === 'brutal' ? 2 : 1);
+      if (res.winner === 'gemein' || res.winner === 'brutal') shake($('quiz-bars')); else confetti({ count: 60, x: 0.5, y: 0.35, power: 0.8 });
     }, wait);
     return;
   }
-  res.counts.forEach((c, i) => {
+  // Ab 6 Leuten nur die mit Stimmen als Balken, der Rest steht in einer Zeile. Sonst läuft die Liste aus dem Bild.
+  const reihen = res.counts.length > 5 ? res.counts.filter((c) => c.count > 0) : res.counts;
+  box.classList.toggle('viele', reihen.length > 4);
+  reihen.forEach((c, i) => {
     const p = room.players.find((x) => x.name === c.name);
     const row = document.createElement('div');
     row.className = 'balken-reihe fx-reihe' + (res.top.includes(c.name) ? ' oben' : '');
@@ -969,27 +1294,357 @@ function renderQuiz() {
     if (p) row.style.setProperty('--c', colorOf(p));
     const head = document.createElement('div'); head.className = 'head-foto';
     if (p) fillHead(head, thumbFor(p, render), p.name); else fillHead(head, null, c.name);
-    const name = document.createElement('span'); name.className = 'balken-name'; name.textContent = c.name + (res.top.includes(c.name) ? ' 👑' : '');
+    const name = document.createElement('span'); name.className = 'balken-name'; name.textContent = c.name;
+    if (c.by && c.by.length) {
+      const von = document.createElement('small'); von.className = 'balken-von';
+      von.style.setProperty('--d', fxOn() ? (1.2 + (res.counts.length - 1 - i) * 0.25).toFixed(2) + 's' : '0s');
+      von.textContent = 'von ' + c.by.join(', ');
+      name.appendChild(von);
+    }
     const bar = document.createElement('div'); bar.className = 'balken-bar';
     const fill = document.createElement('i'); fill.style.setProperty('--w', (c.count / max * 100).toFixed(0) + '%');
     bar.appendChild(fill);
     const num = document.createElement('b'); num.textContent = String(c.count);
     row.append(head, name, bar, num);
     box.appendChild(row);
-  });
+  });  if (reihen.length < res.counts.length) {
+    const ohne = document.createElement('p'); ohne.className = 'balken-ohne';
+    ohne.textContent = 'Ohne Stimme: ' + res.counts.filter((c) => !reihen.includes(c)).map((c) => c.name).join(', ');
+    box.appendChild(ohne);
+  }
+
   const ex = $('quiz-explain');
   ex.hidden = false;
-  ex.textContent = !res.top.length ? 'Keiner hat gewählt.' : res.top.length > 1 ? `${res.top.join(' & ')} teilen sich die Ehre!` : `${res.top[0]}, das bist du!`;
-  const wait = fxOn() ? 250 + res.counts.length * 120 : 0;
+  ex.textContent = !res.top.length ? 'Keiner hat gewählt.' : res.top.length > 1 ? `${res.top.join(' & ')}: Wer hat recht? Streitet euch!` : `${res.top[0]}, verteidige dich!`;
+  // Die Lichter schreiben den Namen, erst dann kommen Ton und Konfetti. Danach laufen die Balken los (body.lichter-an).
+  if (fxOn() && res.top.length) sfx.schreiben(schreibDauer(Math.max(3, Math.min(6, st.got))));
+  lichterSchreiben(res.top.join(' & '), st.got).then(() => {
+    if (!room || room.phase !== 'frage' || quizKey !== key) return;
+    knappZeigen(res.knapp, key);
+    nebel(1); replay(ex, 'fx-knall'); sfx.reveal(2);
+    if (res.top.length) { confetti({ count: 45, x: 0.08, y: 0.6, power: 0.9 }); confetti({ count: 45, x: 0.92, y: 0.6, power: 0.9 }); } // an den Seiten, nie über dem Text
+  });
+}
+
+/** „Nur eine Stimme Unterschied!“ kommt erst, wenn der Name schon dasteht. Nur bei echten Zahlen (game.js knappheit). */
+function knappZeigen(knapp, key) {
+  if (!knapp) return;
+  const el = $('quiz-knapp');
+  el.textContent = KNAPP_TEXT[knapp]; el.hidden = false; el.classList.add('spaeter'); // Platz ist schon da, nichts springt
   setTimeout(() => {
     if (!room || room.phase !== 'frage' || quizKey !== key) return;
-    replay(ex, 'fx-knall'); sfx.reveal(2);
-    if (res.top.length) confetti({ count: 90, x: 0.5, y: 0.35, power: 0.9 });
-  }, wait);
+    el.classList.remove('spaeter');
+    replay(el, 'fx-weich'); sfx.count(2);
+  }, fxOn() ? 1900 : 0);
+}
+
+/** Strafe am großen Bildschirm: groß, wen es trifft und was er tun muss. Darunter Wette und Feigling. */
+/**
+ * Viele Strafen auf einmal liest keiner. Ab `ab` Leuten steht immer eine groß da, die Namen darunter bleiben als Übersicht.
+ * Läuft im Kreis, bis der Bildschirm wechselt; jeder hat seine Strafe zusätzlich am eigenen Handy.
+ */
+function strafenNacheinander(list, items, why, ab) {
+  const viele = items.length >= ab;
+  list.classList.toggle('nacheinander', viele);
+  if (!viele) return false;
+  list.textContent = '';
+  const gross = document.createElement('li'); gross.className = 'strafe-gross';
+  const wer = document.createElement('b'), was = document.createElement('span');
+  gross.append(wer, was);
+  const namen = items.map((x) => { const li = document.createElement('li'); li.className = 'strafe-name'; li.textContent = x.name; return li; });
+  list.append(gross, ...namen);
+  let i = -1;
+  const weiter = () => {
+    i = (i + 1) % items.length;
+    const x = items[i];
+    wer.textContent = `${x.name} (${x.why.map((w) => why[w] || w).join(', ')})`;
+    was.textContent = x.strafe;
+    namen.forEach((li, k) => li.classList.toggle('dran', k === i));
+    replay(gross, 'fx-weich');
+  };
+  weiter();
+  const uhr = setInterval(() => { if (!gross.isConnected) clearInterval(uhr); else weiter(); }, 4200);
+  return true;
+}
+
+function renderStrafe(key) {
+  $('quiz-regel').hidden = true;
+  const poll = room.poll;
+  quizButton(true, false);
+  if (key === quizKey) return;
+  quizKey = key;
+  startDiscuss(false); startVoteTimer(false);
+  $('quiz-bars').hidden = true; $('quiz-explain').hidden = true; $('quiz-knapp').hidden = true; $('quiz-eo').hidden = true; $('quiz-koepfe').hidden = true;
+  const box = $('quiz-strafen');
+  box.hidden = false;
+  const all = poll.punished || [];
+  const main = all.filter((x) => x.why.includes('gewaehlt'));
+  const rest = all.filter((x) => !main.includes(x));
+  $('quiz-q').textContent = main.length ? `${main.map((x) => x.name).join(' & ')}, ${main.length > 1 ? 'ihr seid' : 'du bist'} dran!` : 'Nicht gewählt, trotzdem dran!';
+  const heads = $('strafe-koepfe');
+  heads.textContent = '';
+  for (const x of main) {
+    const p = room.players.find((y) => y.name === x.name);
+    const head = document.createElement('div'); head.className = 'head-foto';
+    if (p) head.style.setProperty('--c', colorOf(p));
+    fillHead(head, p ? thumbFor(p, render) : null, x.name);
+    heads.appendChild(head);
+  }
+  const text = $('strafe-text');
+  text.hidden = !main.length;
+  strafText(text, main[0]);
+  const WHY = { wette: 'Angst-Wette verloren', feigling: 'nicht gewählt' };
+  const list = $('strafe-liste');
+  list.textContent = '';
+  rest.forEach((x, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--d', fxOn() ? (0.9 + i * 0.35).toFixed(2) + 's' : '0s');
+    const b = document.createElement('b'); b.textContent = `${x.name} (${x.why.map((w) => WHY[w] || w).join(', ')}): `;
+    li.append(b, document.createTextNode(x.strafe));
+    list.appendChild(li);
+  });
+  const reihum = strafenNacheinander(list, rest, WHY, 3);
+  sfx.heart(false);
+  box.classList.toggle('viele', reihum);
+  sfx.bass();
+  replay(main.length ? text : list, 'fx-knall');
+  if (main.length) shake($('quiz'));
+}
+
+// ---------- Der Falsche (Ablauf und Anzeige) ----------
+
+function beginFalsch() {
+  falschKey = '';
+  clearConfetti();
+  persist(); broadcastLobby(true); broadcastStage();
+  changeScene('Der Falsche');
+}
+
+function doFalschNext() {
+  if (!room || room.phase !== 'falsch' || !room.falsch || holdView) return;
+  const now = Date.now();
+  if (now < falschLockUntil) return;
+  falschLockUntil = now + 900;
+  const res = falschNext(room, Math.random, now);
+  if (res === 'lobby') { if (!zumRueckblick()) doBackToLobby(); return; }
+  persist(); broadcastStage(); render();
+}
+
+/** Alle haben getippt: kurz warten, dann von selbst weiter. */
+function maybeAutoFalsch() {
+  const f = room && room.falsch;
+  if (!f || !['edition', 'wort', 'streit', 'vote', 'raten'].includes(f.step) || !falschStatus(room, Date.now()).all) return;
+  const key = f.n + ':' + f.step;
+  setTimeout(() => {
+    const g = room && room.falsch;
+    if (g && g.n + ':' + g.step === key && falschStatus(room, Date.now()).all) {
+      falschLockUntil = Date.now() + 900;
+      falschNext(room, Math.random, Date.now()); persist(); broadcastStage(); render();
+    }
+  }, 1200);
+}
+
+function leaveFalsch() {
+  if (falschTimer) { clearInterval(falschTimer); falschTimer = 0; }
+  falschTimers.forEach(clearTimeout); falschTimers = [];
+  falschKey = '';
+}
+
+/** Countdown beim Abstimmen und Raten, mit Herzschlag. Läuft die Zeit ab, geht es von selbst weiter. */
+function startFalschTimer() {
+  if (falschTimer) { clearInterval(falschTimer); falschTimer = 0; }
+  const f = room.falsch;
+  const el = $('falsch-zeit');
+  const on = ['streit', 'vote', 'raten'].includes(f.step) && falschLeft(room, Date.now()) > 0;
+  el.hidden = !on;
+  if (!on) { sfx.heart(false); return; }
+  const key = f.n + ':' + f.step, ruhig = f.step === 'streit'; // beim Streiten klopft das Herz erst am Schluss
+  sfx.heart(!ruhig);
+  const tick = () => {
+    const g = room && room.falsch;
+    if (!g || g.n + ':' + g.step !== key) { clearInterval(falschTimer); falschTimer = 0; el.hidden = true; return; }
+    const left = Math.ceil(falschLeft(room, Date.now()) / 1000);
+    el.textContent = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left);
+    if (ruhig && left === 15) sfx.heart(true);
+    el.classList.toggle('knapp', left <= 5);
+    if (left <= 5) sfx.heart(true, true);
+    if (left <= 0) {
+      clearInterval(falschTimer); falschTimer = 0; el.hidden = true; sfx.heart(false);
+      falschLockUntil = Date.now() + 900;
+      falschNext(room, Math.random, Date.now()); persist(); broadcastStage(); render();
+    }
+  };
+  tick();
+  falschTimer = setInterval(tick, 250);
+}
+
+function falschHead(name, extra) {
+  const p = room.players.find((x) => x.name === name);
+  const el = document.createElement('div'); el.className = 'falsch-kopf';
+  if (p) el.style.setProperty('--c', colorOf(p));
+  const head = document.createElement('div'); head.className = 'head-foto';
+  fillHead(head, p ? thumbFor(p, render) : null, name);
+  const label = document.createElement('span'); label.textContent = name;
+  el.append(head, label);
+  if (extra) { const x = document.createElement('small'); x.textContent = extra; el.appendChild(x); }
+  return el;
+}
+
+function falschButton(f) {
+  const btn = $('btn-falsch-next');
+  const st = falschStatus(room, Date.now());
+  const last = f.n >= FALSCH_ROUNDS;
+  const r = f.result;
+  btn.textContent = { edition: 'Thema festlegen', wort: 'Los geht’s', reden: 'Weiter', streit: 'Abstimmen!', vote: 'Auflösen', reveal: r && r.caught ? 'Letzte Chance' : 'Ergebnis', raten: 'Ergebnis', ende: last ? 'Rückblick' : 'Nächste Runde' }[f.step] || 'Weiter';
+  btn.classList.toggle('noch-nicht', ['edition', 'wort', 'reden', 'streit', 'vote'].includes(f.step) && (f.step === 'reden' || st.got < st.expected));
+  $('falsch-status').textContent = f.step === 'edition' ? `${st.got} von ${st.expected} haben gewählt.`
+    : f.step === 'wort' ? `${st.got} von ${st.expected} haben ihr Wort angeschaut.`
+      : f.step === 'reden' ? `Runde ${Math.floor(f.dran / f.order.length) + 1} von ${WORT_RUNDEN}. Danach streitet ihr.`
+      : f.step === 'streit' ? `${st.got} von ${st.expected} wollen abstimmen.`
+      : f.step === 'vote' ? `${st.got} von ${st.expected} haben abgestimmt. Wer nicht wählt, ist Feigling.`
+        : f.step === 'raten' ? `${r ? r.imposter : ''} rät jetzt am Handy das Wort …`
+          : f.step === 'ende' && last ? 'Das war die letzte Runde.' : '';
+}
+
+function falschLine(cls, text) {
+  const p = document.createElement('p'); p.className = cls; p.textContent = text; return p;
+}
+
+function renderFalsch() {
+  const f = room.falsch;
+  if (!f) return;
+  falschButton(f);
+  const key = f.n + ':' + f.step + (f.step === 'reden' ? ':' + f.dran : '');
+  if (key === falschKey) return;
+  falschKey = key;
+  falschTimers.forEach(clearTimeout); falschTimers = [];
+  const box = $('falsch-inhalt');
+  box.textContent = '';
+  box.className = 'falsch-inhalt schritt-' + f.step;
+  const r = f.result;
+  $('falsch-kind').textContent = f.step === 'edition' ? 'Der Falsche · Thema wählen' : `Der Falsche · ${ohneBild(EDITION_NAMES[f.edition])} · Runde ${f.n} von ${FALSCH_ROUNDS}`;
+  startFalschTimer();
+  const order = (f.order || []).map((id) => (playerById(room, id) || {}).name).filter(Boolean);
+  if (f.step === 'edition') {
+    $('falsch-titel').textContent = 'Welches Thema? Stimmt am Handy ab!';
+    const list = document.createElement('div'); list.className = 'editionen';
+    for (const e of EDITIONS) {
+      const c = document.createElement('div'); c.className = 'edition sticker';
+      c.append(falschLine('edition-name', EDITION_NAMES[e]), falschLine('edition-tipp', EDITION_HINTS[e]));
+      list.appendChild(c);
+    }
+    box.append(regelListe(document.createElement('ol'), 'falsch'), list);
+    sfx.whoosh();
+    return;
+  }
+  if (f.step === 'wort') {
+    $('falsch-titel').textContent = 'Schaut aufs Handy. Einer von euch kennt das Wort NICHT.';
+    box.appendChild(falschLine('falsch-regel', 'Reihum sagt jeder EIN Wort dazu. Zu leicht, und der Falsche errät es. Zu schwer, und ihr haltet euch gegenseitig für den Falschen.'));
+    const row = document.createElement('div'); row.className = 'falsch-reihe';
+    order.forEach((name, i) => row.appendChild(falschHead(name, `${i + 1}.`)));
+    box.appendChild(row);
+    sfx.whoosh();
+    return;
+  }
+  if (f.step === 'reden' || f.step === 'streit') {
+    const name = order[f.dran % order.length];
+    $('falsch-titel').textContent = f.step === 'reden' ? `${name}, sag ein Wort!` : 'Streitet! Wer ist der Falsche?';
+    const row = document.createElement('div'); row.className = 'falsch-reihe' + (f.step === 'reden' ? ' pruefung' : ' verdacht');
+    order.forEach((n) => { const k = falschHead(n); if (f.step === 'reden' && n === name) k.classList.add('prueft'); row.appendChild(k); });
+    box.appendChild(row);
+    if (f.step === 'streit') { box.appendChild(falschLine('falsch-regel', 'Fragt nach: Warum genau dieses Wort?')); sfx.whoosh(); }
+    return;
+  }
+  if (f.step === 'vote') {
+    $('falsch-titel').textContent = 'Wer ist der Falsche? Stimmt am Handy ab!';
+    const row = document.createElement('div'); row.className = 'falsch-reihe verdacht';
+    order.forEach((name) => row.appendChild(falschHead(name)));
+    box.appendChild(row);
+    return;
+  }
+  if (f.step === 'reveal') {
+    falschLockUntil = Date.now() + 3200; // erst die Spannung, dann weiter
+    $('falsch-titel').textContent = r.accused || !r.counts.some((c) => c.count > 0) ? 'Und der Falsche ist …' : 'Gleichstand! Und der Falsche ist …';
+    const bars = document.createElement('ul'); bars.className = 'falsch-stimmen';
+    for (const c of r.counts.filter((x) => x.count > 0)) {
+      const li = document.createElement('li');
+      li.append(falschLine('stimmen-name', `${c.name}: ${c.count}`), falschLine('stimmen-von', c.by.length ? 'von ' + c.by.join(', ') : ''));
+      bars.appendChild(li);
+    }
+    const alle = order.includes(r.imposter) ? order : [...order, r.imposter], n = alle.length;
+    const reihe = document.createElement('div'); reihe.className = 'falsch-reihe pruefung';
+    const kopf = new Map(alle.map((name) => [name, falschHead(name, ' ')]));
+    reihe.append(...kopf.values()); box.append(reihe, bars);
+    const da = () => room && room.phase === 'falsch' && falschKey === key;
+    const frei = (name) => { const k = kopf.get(name); k.classList.remove('prueft'); k.classList.add('frei'); k.querySelector('small').textContent = 'war es nicht'; };
+    const fest = () => {
+      if (!da()) return;
+      kopf.get(r.imposter).classList.add('war-es'); box.classList.add('aufgeloest');
+      $('falsch-titel').textContent = `${r.imposter} war der Falsche!`; replay($('falsch-titel'), 'fx-knall');
+      if (!r.caught) box.appendChild(falschLine('falsch-regel', r.accused ? `${r.accused} war es nicht. ${r.imposter} kommt davon!` : `Keiner hat's gemerkt. ${r.imposter} kommt davon!`));
+      nebel(1); sfx.reveal(2); shake($('falsch'));
+    };
+    // Einer nach dem anderen wird freigesprochen, der Beschuldigte kommt so spät wie möglich. Den Namen schreiben die Lichter.
+    const rest = alle.filter((x) => x !== r.imposter).sort((x, y) => (x === r.accused) - (y === r.accused));
+    if (!fxOn()) { rest.forEach(frei); fest(); return; }
+    falschLockUntil = Date.now() + pruefDauer(n) + schreibDauer(4) + 400;
+    sfx.spannung(pruefDauer(n));
+    const takt = pruefTakt(n);
+    rest.forEach((name, i) => {
+      falschTimers.push(setTimeout(() => { kopf.get(name).classList.add('prueft'); sfx.tick(60); }, 700 + i * takt));
+      falschTimers.push(setTimeout(() => frei(name), 700 + i * takt + takt * 0.62));
+    });
+    falschTimers.push(setTimeout(() => { if (!da()) return; sfx.schreiben(schreibDauer(4)); lichterSchreiben(r.imposter, 4).then(fest); }, pruefDauer(n)));
+    return;
+  }
+  if (f.step === 'raten') {
+    $('falsch-titel').textContent = `${r.imposter}, letzte Chance: Welches Wort war es?`;
+    box.appendChild(falschLine('falsch-regel', 'Rät er richtig, rettet er sich. Rät er falsch, kassiert er die Strafe.'));
+    const list = document.createElement('div'); list.className = 'raten-woerter';
+    for (const w of f.options) list.appendChild(falschLine('raten-wort sticker', w));
+    box.appendChild(list);
+    return;
+  }
+  // ende
+  const crew = r.winner === 'crew';
+  const richtig = ((r.counts || []).find((c) => c.name === r.imposter) || { by: [] }).by;
+  $('falsch-titel').textContent = `Das Wort war: ${r.word}`;
+  const spruch = falschLine('falsch-spruch ' + (crew ? 'erwischt' : 'entkommen'), crew ? 'ERWISCHT!' : r.caught ? 'GERETTET!' : 'DER FALSCHE GEWINNT!');
+  box.appendChild(spruch);
+  box.appendChild(falschLine('falsch-regel', r.caught
+    ? (r.guessed ? `${r.imposter} hat „${r.guessWord}“ geraten. Richtig! Er rettet sich.` : `${r.imposter} hat ${r.guessWord ? `„${r.guessWord}“` : 'nichts'} geraten. Falsch!`)
+    : richtig.length ? `${r.imposter} kommt davon. Nur ${richtig.join(' & ')} ${richtig.length > 1 ? 'hatten' : 'hatte'} recht.` : `${r.imposter} war der Falsche und keiner hat's gemerkt.`));
+  const WHY = { erwischt: 'erwischt', reingelegt: 'reingelegt', feigling: 'Feigling' };
+  const list = document.createElement('ul'); list.className = 'strafen-liste';
+  r.punished.forEach((x, i) => {
+    const li = document.createElement('li');
+    li.style.setProperty('--d', fxOn() ? (0.6 + i * 0.3).toFixed(2) + 's' : '0s');
+    const was = document.createElement('p'); was.textContent = x.strafe;
+    li.append(falschHead(x.name, x.why.map((w) => WHY[w] || w).join(', ')), was);
+    list.appendChild(li);
+  });
+  list.classList.add('mit-kopf');
+  if (strafenNacheinander(list, r.punished, WHY, 4)) list.classList.remove('mit-kopf');
+  box.appendChild(list);
+  if (r.last && r.table.length) {
+    const t = document.createElement('ol'); t.className = 'falsch-tabelle';
+    for (const row of r.table) { const li = document.createElement('li'); li.textContent = `${row.name}: ${row.points} Punkte`; t.appendChild(li); }
+    box.append(falschLine('falsch-regel', 'Punkte'), t);
+  }
+  sfx.hammer();
+  if (crew) { setTimeout(() => sfx.win(), 400); confetti({ count: 90, x: 0.5, y: 0.3, power: 0.9 }); } else setTimeout(() => sfx.bass(), 300);
+  replay(spruch, 'fx-knall'); shake($('falsch'));
 }
 
 // ---------- Rache (Anzeige) ----------
 
+function isDrama(room) {
+  if (!room) return false;
+  if (room.phase === 'rache') return true;
+  if (room.phase === 'frage') return !!room.poll && room.poll.step === 'strafe';
+  if (room.phase === 'falsch') return !!room.falsch && ['reveal', 'raten', 'ende'].includes(room.falsch.step);
+  return false;
+}
 function stopRache() {
   for (const t of rachTimers) clearTimeout(t);
   rachTimers = [];
@@ -1142,7 +1797,7 @@ async function setupJoinLink() {
       else throw new Error('keine WLAN-Adresse');
     } catch {
       warn.hidden = false;
-      warn.textContent = 'So kommen nur Tabs auf diesem Laptop rein. Für Handys: „python serve.py“ ohne „--local“ starten (siehe README).';
+      warn.textContent = 'Testfassung: läuft gerade nur auf diesem Laptop.';
     }
   }
   if (!room) return;
@@ -1217,13 +1872,41 @@ function render() {
   const final = room.phase === 'final';
   const quiz = room.phase === 'frage';
   const rache = room.phase === 'rache';
+  const falsch = room.phase === 'falsch';
+  const rueck = room.phase === 'rueckblick';
   $('view-room').classList.toggle('spielt', playing && !shuffling);
-  $('host-grid').hidden = onStage || final || quiz || rache;
+  $('host-grid').hidden = onStage || final || quiz || rache || falsch || rueck || room.phase === 'vorsatz';
+  $('vorsatz').hidden = room.phase !== 'vorsatz';
+  if (room.phase !== 'vorsatz') leaveVorsatz();
+  $('rueck').hidden = !rueck;
+  const regeln = room.phase === 'regeln';
+  if (regeln) $('host-grid').hidden = true;
+  $('regeln').hidden = !regeln;
+  if (!rueck) leaveRueck();
+  $('falsch').hidden = !falsch;
+  if (!falsch) leaveFalsch();
+  if (!quiz && !falsch) sfx.heart(false);
+  // Jede abgegebene Stimme ist ein Licht. Sonst sind keine Lichter da.
+  const doppeltLaeuft = quiz && room.poll && room.poll.strafe2 && room.poll.step === 'vote' && now < doppeltBis;
+  if (!doppeltLaeuft && (!quiz || !room.poll || room.poll.step !== 'reveal') && !(falsch && room.falsch.step === 'reveal') && !(room.phase === 'vorsatz' && room.vorsatz.step === 'zeigen')) lichterWeg();
+  if (room.phase === 'lobby') lichterStimmen(room.players.length, true); // jeder Spieler ist ein Licht
+  else {
+    const stimmenJetzt = quiz && room.poll && room.poll.step === 'vote' ? pollStatus(room, now).got : falsch && ['vote', 'edition'].includes(room.falsch.step) ? falschStatus(room, now).got : 0; // auch bei „Der Falsche“ ist jede Stimme ein Licht
+    lichterStimmen(stimmenJetzt);
+    if (stimmenJetzt > letzteStimmen) nebel(0.8);
+    letzteStimmen = stimmenJetzt;
+  }
+  // Dunkler Look nur bei Strafen, Aufdecken und Rache (Samet, 21.12.2026). Fragen, Abstimmung und Ergebnis laufen im Glas-Look.
+  document.body.classList.toggle('drama', isDrama(room));
   $('stage').hidden = !onStage;
   $('final').hidden = !final;
   $('quiz').hidden = !quiz;
   $('rache').hidden = !rache;
   if (!rache) stopRache();
+  if (regeln) { renderRegeln(); return; }
+  if (rueck) { renderRueck(); return; }
+  if (falsch) { renderFalsch(); return; }
+  if (room.phase === 'vorsatz') { renderVorsatz(); return; }
   if (quiz) { renderQuiz(); return; }
   if (rache) { renderRache(); return; }
   if (onStage) { renderStage(); return; }
@@ -1232,6 +1915,7 @@ function render() {
   if (final) { renderFinal(); return; }
 
   // Köpfe der Spieler (bleiben im DOM, damit die Einflug-Animation nur einmal läuft)
+  belebe(heads);
   const seen = new Set();
   room.players.forEach((p, i) => {
     seen.add(p.id);
@@ -1245,7 +1929,12 @@ function render() {
       });
       headEls.set(p.id, el);
     }
+    const neu = !el.isConnected;
     if (heads.children[i] !== el) heads.insertBefore(el, heads.children[i] || null);
+    if (neu) { // jeder Spieler ist ein Licht: es fliegt herein und wird zum Kopf
+      const r = el.getBoundingClientRect();
+      if (r.width) lichtFlug([window.innerWidth * (i % 2 ? 1.05 : -0.05), window.innerHeight * 0.2], [r.left + r.width / 2, r.top + r.height * 0.4], { dauer: 0.7, breite: 13 });
+    }
     const online = isOnline(p, now);
     const judge = playing && room.mode === 'alle' && p.id === room.victim;
     const hasClip = playing && (!!room.clips[p.id] || judge);
@@ -1258,17 +1947,24 @@ function render() {
     el.querySelector('.head-status').textContent = !online ? 'nicht verbunden'
       : !p.face ? 'macht Selfie …'
         : !playing ? 'bereit'
-          : judge ? 'ist das Opfer 🎯' : hasClip ? 'Clip ist da' : 'dreht …';
+          : judge ? 'ist das Opfer' : hasClip ? 'Clip ist da' : 'dreht …';
     el.classList.toggle('opfer', judge);
     el.querySelector('.head-weg').setAttribute('aria-label', `${p.name} entfernen`);
     fillHead(el.querySelector('.head-foto'), thumbFor(p, render), p.name);
   });
-  for (const [id, el] of headEls) if (!seen.has(id)) { el.remove(); headEls.delete(id); }
+  for (const [id, el] of headEls) if (!seen.has(id)) {
+    const r = el.getBoundingClientRect();
+    if (r.width) lichtFlug([r.left + r.width / 2, r.top + r.height * 0.4], [window.innerWidth / 2, -120], { dauer: 0.7, breite: 11 });
+    el.remove(); headEls.delete(id);
+  }
 
   // Freie Plätze (nur in der Lobby)
-  heads.querySelectorAll('.head.frei').forEach((el) => el.remove());
-  if (!playing) {
-    for (let i = room.players.length; i < MAX_PLAYERS; i++) {
+  const frei = playing ? '' : room.players.length + '/' + Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, room.players.length + 1));
+  if (heads.dataset.frei !== frei) heads.querySelectorAll('.head.frei').forEach((el) => el.remove());
+  if (!playing && heads.dataset.frei !== frei) {
+    // Nur so viele leere Plätze, wie bis zum Start fehlen, plus einer für den Nächsten (Lobby wie Stilbild 2, 21.12.2026)
+    const shown = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, room.players.length + 1));
+    for (let i = room.players.length; i < shown; i++) {
       const el = makeHead();
       el.classList.add('frei');
       el.querySelector('.head-foto').textContent = '?';
@@ -1278,16 +1974,16 @@ function render() {
       heads.appendChild(el);
     }
   }
+  heads.dataset.frei = frei;
 
   // Einstellungen (nur in der Lobby zu sehen)
   $('options').hidden = playing;
   for (const btn of document.querySelectorAll('[data-opt]')) btn.setAttribute('aria-pressed', String(room[btn.dataset.opt] === btn.dataset.val));
-  const quizMode = QUIZ_MODES.includes(room.mode);
+  const quizMode = QUIZ_MODES.includes(room.mode) || ['falsch', 'vorsatz'].includes(room.mode); // ohne Kamera: keine Clip-Einstellung
   $('wahl-clips').hidden = quizMode;
-  $('options-hint').textContent = (MODE_HINTS[room.mode] || MODE_HINTS.karte)
-    + (quizMode ? '' : ' ' + (room.phoneClips === 'ton' ? 'Clips laufen am Handy mit Ton (wenn jeder woanders sitzt).'
-      : room.phoneClips === 'aus' ? 'Clips laufen nur hier am großen Bildschirm (spart Daten).'
-        : 'Clips laufen am Handy stumm mit (wenn ihr zusammen sitzt).'));
+  // Nur die gewählte Karte erklärt sich, dafür groß genug für 3 m Abstand.
+  const gewaehlt = document.querySelector('[data-opt="mode"][aria-pressed="true"] span');
+  $('options-hint').textContent = gewaehlt ? gewaehlt.textContent + '.' : '';
 
   // Texte und Knöpfe
   const n = room.players.length;
@@ -1301,7 +1997,7 @@ function render() {
     $('hint').textContent = shuffling ? ''
       : cs.have === cs.total ? 'Alle Clips sind da. Film ab!'
         : cs.have ? `${cs.have} von ${cs.total} Clips da. Dreht noch: ${cs.missing.join(', ')}.`
-          : victim ? `Alle machen ${victim.name} nach, ${CLIP_SECONDS} Sekunden. ${victim.name} ist Richter, die Stimme zählt doppelt.`
+          : victim ? `Alle machen ${victim.name} nach, ${CLIP_SECONDS} Sekunden. Die Stimme von ${victim.name} zählt doppelt.`
           : room.mode === 'frei' ? 'Schaut aufs Handy und macht die Person nach. Keinem zeigen, wen ihr spielt!'
             : 'Schaut aufs Handy. Keinem zeigen, wen ihr spielt!';
     startBtn.hidden = true;
@@ -1339,6 +2035,8 @@ function say(text, ms = 8000) {
 $('btn-open').addEventListener('click', openRoom);
 $('btn-close').addEventListener('click', () => closeRoom());
 $('btn-start').addEventListener('click', () => { unlockAudio(); doStart(); });
+$('btn-regeln').addEventListener('click', () => doRegelnFertig());
+$('btn-regeln-lobby').addEventListener('click', () => doBackToLobby());
 $('btn-lobby').addEventListener('click', doBackToLobby);
 $('btn-premiere').addEventListener('click', () => { unlockAudio(); doPremiere(); });
 $('btn-stage-next').addEventListener('click', stageNext);
@@ -1351,6 +2049,12 @@ $('btn-rache-next').addEventListener('click', () => { unlockAudio(); doNextRound
 $('btn-rache-lobby').addEventListener('click', doBackToLobby);
 $('btn-quiz-next').addEventListener('click', () => { unlockAudio(); doQuizNext(); });
 $('btn-quiz-lobby').addEventListener('click', doBackToLobby);
+$('btn-rueck-lobby').addEventListener('click', doBackToLobby);
+$('btn-rueck-next').addEventListener('click', () => { unlockAudio(); doRueckNext(); });
+$('btn-falsch-next').addEventListener('click', () => { unlockAudio(); doFalschNext(); });
+$('btn-vorsatz-next').addEventListener('click', () => { unlockAudio(); doVorsatzNext(); });
+$('btn-vorsatz-lobby').addEventListener('click', doBackToLobby);
+$('btn-falsch-lobby').addEventListener('click', doBackToLobby);
 $('stage-video').addEventListener('ended', () => { clipPlayed = true; maybeAutoClose(); });
 $('stage-video').addEventListener('error', () => { clipPlayed = true; $('stage-missing').hidden = false; $('stage-missing').textContent = 'Dieser Clip lässt sich hier nicht abspielen.'; });
 $('btn-full').addEventListener('click', () => {
@@ -1414,6 +2118,7 @@ setInterval(() => {
   if (!room) return;
   if (pruneGhosts(room, Date.now()).length) persist();
   render(); broadcastLobby();
+  if (room && room.phase === 'vorsatz') maybeAutoVorsatz();
   maybeAutoClose(); // falls der letzte fehlende Wähler still offline ging
 }, 1000);
 
@@ -1426,18 +2131,24 @@ if (debug) {
     get room() { return room; },
     get online() { return net && net.peer && net.peer.open; },
     get clips() { return clips; },
-    start: doStart,
+    start: () => doStart(true), startMitRegeln: () => doStart(),
     backToLobby: doBackToLobby,
     premiere: doPremiere,
     stageNext,
     nextRound: doNextRound,
     revenge: doRevenge,
     quizNext: doQuizNext,
+    falschNext: doFalschNext,
+    vorsatzNext: doVorsatzNext,
+    rueckNext: doRueckNext,
+    render,
   };
 }
 
 const saved = loadSaved();
+oeffnet(false); // im HTML gesperrt, bis der Code da ist: sonst geht der erste Klick ins Leere
 if (saved) resumeRoom(saved);
+else if (!embed && new URLSearchParams(location.search).has('neu')) openRoom(); // auf der Startseite wurde schon „Raum öffnen“ gedrückt: kein zweiter Klick
 if (embed) {
   // Unsichtbar im Handy: kein Ton (die Handys machen ihre eigenen), Clips stumm, Raum gleich öffnen.
   setMuted(true);
@@ -1450,3 +2161,10 @@ if (embed) {
     if (e.data.type === 'me' && typeof e.data.token === 'string') { selfToken = e.data.token; syncHeirs(); }
   });
 }
+
+// Im Spiel gehört der Bildschirm der Runde: Die Knöpfe oben kommen erst, wenn sich die Maus bewegt.
+let mausTimer = 0;
+window.addEventListener('mousemove', () => {
+  document.body.classList.add('maus');
+  clearTimeout(mausTimer); mausTimer = setTimeout(() => document.body.classList.remove('maus'), 2500);
+});

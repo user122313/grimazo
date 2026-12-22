@@ -666,7 +666,7 @@ html.host { font-size: min(1.04vw, 1.85vh); }
 /* Host: Rache. Bildschirm dunkel, großes Wort, Köpfe laufen durch. */
 .rache { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; align-items: center; gap: 1.4rem; padding: 3rem; text-align: center; background: radial-gradient(circle at 50% 40%, #3a0a1e 0%, #0b0414 70%); color: var(--papier); }
 .rache.start { animation: dunkel 0.6s ease-out both; }
-.rache-wort { font-family: var(--display); font-size: 12rem; line-height: 0.9; color: #ff2d55; letter-spacing: 0.04em; text-shadow: 0.04em 0.04em 0 #000, -0.03em 0 0 #00e5ff; }
+.rache-wort { font-family: var(--display); font-size: 12rem; line-height: 0.9; color: #ff2f74; letter-spacing: 0.04em; text-shadow: 0.04em 0.04em 0 #000, -0.03em 0 0 #00e5ff; }
 .rache.enthuellt .rache-wort { font-size: 6rem; }
 .fx-rache { animation: rache-knall 1s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes rache-knall {
@@ -683,13 +683,13 @@ html.host { font-size: min(1.04vw, 1.85vh); }
 .rache-koepfe .head { opacity: 0.55; filter: grayscale(0.6); transition: transform 0.15s, opacity 0.15s, filter 0.15s; }
 .rache-koepfe .head.dran { opacity: 1; filter: none; transform: scale(1.18) rotate(var(--tilt)); }
 .rache-koepfe .head-name { color: var(--tinte); }
-.rache-zahl { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 22rem; color: #ff2d55; text-shadow: 0.05em 0.05em 0 #000; background: rgba(11, 4, 20, 0.7); pointer-events: none; }
+.rache-zahl { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 22rem; color: #ff2f74; text-shadow: 0.05em 0.05em 0 #000; background: rgba(11, 4, 20, 0.7); pointer-events: none; }
 .rache-reveal { display: grid; justify-items: center; gap: 0.8rem; }
 .rache-reveal .head-foto { width: 15rem; height: 17.8rem; font-size: 7rem; border-width: 0.6rem; box-shadow: 0.7rem 0.7rem 0 var(--c); animation: wackeln 1.8s ease-in-out infinite; }
-.rache-reveal h2 { font-family: var(--display); font-weight: 400; font-size: 7rem; line-height: 1; color: var(--gelb); text-shadow: 0.06em 0.06em 0 #ff2d55; }
+.rache-reveal h2 { font-family: var(--display); font-weight: 400; font-size: 7rem; line-height: 1; color: var(--gelb); text-shadow: 0.06em 0.06em 0 #ff2f74; }
 .rache .knoepfe { display: flex; gap: 1rem; }
 .rache .btn { font-size: 2rem; padding: 1rem 2.4rem; }
-.head.opfer .head-foto { outline-color: #ff2d55; box-shadow: 0 0 0 0.5rem #ff2d55, 0.5rem 0.5rem 0 var(--tinte); }
+.head.opfer .head-foto { outline-color: #ff2f74; box-shadow: 0 0 0 0.5rem #ff2f74, 0.5rem 0.5rem 0 var(--tinte); }
 .head.opfer .head-status { color: #ff8fa8; }
 
 /* Handy: Fragen und Rache */
@@ -710,6 +710,12 @@ html.host { font-size: min(1.04vw, 1.85vh); }
 .ergebnis-liste li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.9rem; border-radius: 0.9rem; background: var(--nacht-2); font-weight: 800; }
 .ergebnis-liste li.oben { background: var(--gelb); color: var(--tinte); }
 .ergebnis-liste li.ich { outline: 0.15rem solid var(--papier); }
+.ergebnis-liste li { flex-wrap: wrap; }
+.gewaehlt-von { flex-basis: 100%; font-size: 0.85em; font-weight: 600; opacity: 0.8; }
+.balken-von { display: block; font-size: 0.6em; font-weight: 600; color: var(--leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: von-rein 0.4s ease-out both; animation-delay: var(--d, 1.4s); }
+@keyframes von-rein { 0% { opacity: 0; transform: translateY(0.4em); } }
+.btn.wartet-diskussion { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .balken-von { animation: none; } }
 .screen.rache-handy { background: radial-gradient(circle at 50% 30%, #3a0a1e 0%, #0b0414 75%); }
 .rache-handy .rache-wort { font-size: clamp(3rem, 16vw, 4.6rem); letter-spacing: 0; text-align: center; max-width: 100%; }
 .richter-icon { font-size: 4rem; text-align: center; }
@@ -765,3 +771,650 @@ body.mit-leitung .screen { padding-bottom: calc(5.6rem + env(safe-area-inset-bot
 .paket-knopf { display: grid; gap: 0.15rem; text-align: left; }
 .paket-knopf small { font-family: var(--text); font-weight: 500; font-size: 0.85rem; opacity: 0.8; }
 .paket-icon { display: grid; place-items: center; font-size: 2.6rem; background: var(--papier); }
+
+/* ---------- Angst-Wette, Joker, Strafen (Feedback 20.12.2026: Adrenalin) ---------- */
+.zeit-gross, .screen p.zeit-gross { font-family: var(--display); font-size: clamp(2.6rem, 12vw, 5.5rem); line-height: 1; margin: 0; color: var(--gelb); text-shadow: 0.06em 0.06em 0 var(--tinte); }
+.zeit-gross.knapp { color: #ff2f74; animation: zeit-puls 0.5s ease-in-out infinite alternate; }
+@keyframes zeit-puls { from { transform: scale(1); } to { transform: scale(1.12); } }
+.wette { width: 100%; background: #120a22; border: 0.18rem solid #ff2f74; border-radius: 1rem; padding: 0.7rem 0.8rem; }
+.wette-titel { margin: 0 0 0.5rem; font-weight: 800; font-size: 1.05rem; }
+.wette-knoepfe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
+.wette-knoepfe button { font: inherit; font-family: var(--display); font-size: 1.5rem; padding: 0.55rem 0; border-radius: 0.8rem; border: var(--kontur); background: var(--papier); color: var(--tinte); cursor: pointer; }
+.wette-knoepfe button[aria-pressed="true"] { background: #ff2f74; color: #fff; transform: translateY(0.1rem); }
+.klein { font-size: 0.85rem; margin: 0.45rem 0 0; }
+.btn.joker[aria-pressed="true"] { background: var(--gelb); color: var(--tinte); }
+.btn.joker:disabled { opacity: 0.45; }
+.strafe-karte { width: 100%; background: #ff2f74; color: #fff; border: var(--kontur); border-radius: 1rem; padding: 0.9rem 1rem; transform: rotate(-1.5deg); box-shadow: 0.35rem 0.35rem 0 var(--tinte); }
+.strafe-karte h3 { font-family: var(--display); margin: 0 0 0.35rem; font-size: 1.6rem; }
+.strafe-karte p { margin: 0; font-weight: 800; font-size: 1.15rem; line-height: 1.3; }
+.strafe-karte.sicher { background: #1fd18a; color: var(--tinte); transform: rotate(1deg); }
+@keyframes spot { from { box-shadow: 0 0 0 0.3rem #ff2f74, 0 0 1.5rem 0.2rem rgba(255, 47, 116, 0.4); } to { box-shadow: 0 0 0 0.3rem #ff2f74, 0 0 3.5rem 1rem rgba(255, 47, 116, 0.75); } }
+@media (prefers-reduced-motion: reduce) { .zeit-gross.knapp, .strafe-koepfe .head-foto { animation: none; } .strafen-liste li { animation: none; } }
+
+/* ---------- Gerichtssaal trifft Fight Night (20.12.2026) ----------
+   Während „Wer von uns?“, „Entweder-oder“, „Der Falsche“ und Rache: fast schwarz, Blutrot, Gold,
+   ein Spotlight von oben und rotes Licht vom Boden. Die Farbwelt der Lobby kommt danach zurück. */
+body.drama {
+  --nacht: #0c0508; --nacht-2: #22090f; --tinte: #050102;
+  --pink: #ff2f74; --gelb: #ffcf3a; --minze: #3ddba8; --leise: #d8a9b0; --aus: #6b3a42; --blass: #4a1d26;
+  background-color: var(--nacht);
+  background-image:
+    radial-gradient(ellipse 55% 60% at 50% -12%, rgba(255, 236, 214, 0.2), rgba(255, 236, 214, 0.05) 45%, transparent 70%),
+    radial-gradient(ellipse 90% 45% at 50% 118%, rgba(255, 47, 116, 0.42), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9rem);
+  background-attachment: fixed;
+}
+body.drama::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  box-shadow: inset 0 0 12vmax 0 rgba(5, 2, 12, 0.45);
+}
+body.drama .quiz-frage, body.drama .frage-text { text-shadow: 0.05em 0.05em 0 #000, 0 0 1.2em rgba(255, 47, 116, 0.45); }
+body.drama .btn.pink { background: #ff2f74; box-shadow: 0.35rem 0.35rem 0 #000, 0 0 1.6rem rgba(255, 47, 116, 0.55); }
+body.drama .zaehler, body.drama #quiz-kind, body.drama #falsch-kind { letter-spacing: 0.06em; color: var(--gelb); }
+body.drama .zeit-gross { color: #fff; text-shadow: 0 0 0.4em rgba(255, 47, 116, 0.9), 0.06em 0.06em 0 #000; }
+body.drama .zeit-gross.knapp { color: #ff2f74; text-shadow: 0 0 0.6em #ff2f74; }
+
+/* Ein Schlag beim Aufdecken */
+.falsch-spruch:not([hidden])::before {
+  content: "🔨"; display: inline-block; margin-right: 0.2em; transform-origin: 80% 80%;
+  animation: hammer-schlag 0.45s cubic-bezier(0.5, 0, 0.8, 0.3) both;
+}
+@keyframes hammer-schlag { 0% { transform: rotate(-70deg) translateY(-0.3em); opacity: 0; } 60% { transform: rotate(12deg); opacity: 1; } 100% { transform: rotate(0); } }
+
+/* ---------- Der Falsche ---------- */
+.falsch-inhalt { display: grid; justify-items: center; align-content: center; gap: 1rem; width: min(100%, 70rem); margin: 0 auto; text-align: center; }
+.falsch-regel { font-size: 1.35rem; font-weight: 700; max-width: 52rem; color: var(--leise); }
+.editionen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; width: 100%; }
+.edition { background: var(--papier); color: var(--tinte); border: var(--kontur); border-radius: 1rem; padding: 1.2rem 0.8rem; box-shadow: var(--schatten); }
+.edition:nth-child(odd) { transform: rotate(-2deg); } .edition:nth-child(even) { transform: rotate(2deg); }
+.edition-name { font-family: var(--display); font-size: 1.7rem; }
+.edition-tipp { font-size: 1rem; margin-top: 0.3rem; }
+.falsch-reihe { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem; }
+.falsch-kopf { display: grid; justify-items: center; gap: 0.35rem; font-weight: 800; font-size: 1.35rem; }
+.falsch-kopf .head-foto { width: 7.5rem; height: 7.5rem; }
+.falsch-kopf small { font-family: var(--display); font-size: 1.6rem; color: var(--gelb); }
+.falsch-reihe.verdacht .head-foto { animation: verdacht 1.6s ease-in-out infinite; }
+.falsch-reihe.verdacht .falsch-kopf:nth-child(2n) .head-foto { animation-delay: -0.8s; }
+@keyframes verdacht { 0%, 100% { box-shadow: 0 0 0 0.25rem #ff2f74, 0 0 0.6rem rgba(255, 47, 116, 0.2); } 50% { box-shadow: 0 0 0 0.25rem #ff2f74, 0 0 2.6rem 0.4rem rgba(255, 47, 116, 0.7); } }
+.falsch-enthuellung { display: grid; justify-items: center; gap: 0.6rem; }
+.falsch-enthuellung .head-foto { width: 11rem; height: 11rem; box-shadow: 0 0 0 0.35rem #ff2f74, 0 0 4rem 1rem rgba(255, 47, 116, 0.6); animation: spot 1s ease-in-out infinite alternate; }
+.falsch-spruch { font-family: var(--display); font-size: clamp(2.6rem, 6.5vw, 6rem); line-height: 1; color: #fff; text-shadow: 0.05em 0.05em 0 #000; }
+.falsch-spruch.erwischt { color: #ff2f74; text-shadow: 0.05em 0.05em 0 #000, 0 0 0.6em rgba(255, 47, 116, 0.6); }
+.falsch-spruch.entkommen { color: var(--gelb); text-shadow: 0.05em 0.05em 0 #000, 0 0 0.6em rgba(203, 176, 255, 0.5); }
+.falsch-stimmen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; }
+.falsch-stimmen li { background: rgba(0, 0, 0, 0.45); border: 0.15rem solid var(--blass); border-radius: 0.8rem; padding: 0.4rem 0.9rem; }
+.stimmen-name { font-weight: 800; font-size: 1.2rem; }
+.stimmen-von { font-size: 0.95rem; color: var(--leise); }
+.raten-woerter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; width: min(100%, 56rem); }
+.raten-wort { background: var(--papier); color: var(--tinte); border: var(--kontur); border-radius: 1rem; padding: 1rem; font-family: var(--display); font-size: 2rem; box-shadow: var(--schatten); }
+.falsch-tabelle { margin: 0; padding-left: 1.4em; text-align: left; font-size: 1.3rem; font-weight: 700; }
+
+/* Geheimes Wort am Handy: nur sichtbar, solange der Finger drauf ist */
+.wort-karte {
+  width: 100%; min-height: 9.5rem; border-radius: 1.2rem; border: 0.2rem dashed var(--gelb);
+  background: repeating-linear-gradient(135deg, #1b0a10 0 0.9rem, #12060a 0.9rem 1.8rem); color: var(--papier);
+  display: grid; place-items: center; padding: 1rem; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; font: inherit;
+}
+.wort-karte .wort-zu { font-weight: 800; font-size: 1.15rem; }
+.wort-karte .wort-auf { display: none; font-family: var(--display); font-size: 2.3rem; line-height: 1.1; white-space: pre-line; }
+.wort-karte.offen { border-style: solid; background: var(--papier); color: var(--tinte); }
+.wort-karte.offen .wort-zu { display: none; }
+.wort-karte.offen .wort-auf { display: block; }
+.wort-karte.falsch-ich.offen { background: #ff2f74; color: #fff; }
+.wort-karte.falsch-ich.offen .wort-auf { font-size: 1.45rem; }
+#falsch-choices .paket-knopf { display: grid; gap: 0.2rem; text-align: left; }
+#falsch-choices .paket-knopf small { font-weight: 600; font-size: 0.85rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .falsch-spruch::before, .falsch-reihe.verdacht .head-foto, .falsch-enthuellung .head-foto { animation: none; }
+}
+
+/* =====================================================================
+   NEUER LOOK „Glas" (21.12.2026)
+   Grundlage: die 4 Stilbilder in grimazo/design-v4 (von Samet als „elegant" freigegeben),
+   gebaut aus 12 Dribbble-Vorbildern (docs/vorbilder-2026-12-21/tafel-auswahl.jpg).
+   Regeln: eine Schrift (Gabarito, Titel 800 eng), keine Comic-Schrift, keine dicken Tinten-Konturen,
+   keine harten versetzten Schatten, keine schiefen Karten. Glas-Karten mit Lichtkante, Pink als einziger
+   Haupt-Akzent mit weichem Glühen, Licht von oben. Die Farbwelten (data-theme) und der Gerichtssaal-Look
+   (body.drama, Rache) bleiben: alles hier rechnet mit den Farb-Variablen.
+   Nur CSS. Kein Spielablauf, kein JS geändert. Alter Stand: grimazo/sicherung-app-2026-12-21-vor-neuem-look
+   ===================================================================== */
+
+:root, body.drama {
+  --display: "Gabarito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kontur: 1.5px solid rgba(255, 246, 229, 0.16);
+  --schatten: 0 1.1rem 2.6rem rgba(8, 3, 24, 0.45);
+  --grund: color-mix(in srgb, var(--nacht) 58%, #000);
+  --feld: color-mix(in srgb, var(--grund) 78%, transparent);
+  --glas: linear-gradient(color-mix(in srgb, var(--nacht-2) 80%, transparent), color-mix(in srgb, var(--nacht) 80%, transparent)) padding-box,
+          linear-gradient(160deg, rgba(255, 246, 229, 0.36), color-mix(in srgb, var(--pink) 12%, transparent) 45%, color-mix(in srgb, var(--pink) 55%, transparent)) border-box;
+  --glas-an: linear-gradient(color-mix(in srgb, var(--pink) 26%, transparent), color-mix(in srgb, var(--nacht-2) 60%, transparent)) padding-box,
+             linear-gradient(160deg, color-mix(in srgb, var(--pink) 55%, #fff), var(--pink)) border-box;
+  --glow: color-mix(in srgb, var(--pink) 55%, transparent);
+}
+
+/* Grund: dunkel, Licht von oben in der Hauptfarbe, Farbe der Flächen von links, ein Hauch der zweiten Farbe unten rechts */
+body {
+  background-color: var(--grund);
+  background-image:
+    radial-gradient(60% 34% at 50% 0%, color-mix(in srgb, var(--pink) 34%, transparent), transparent 70%),
+    radial-gradient(70% 42% at 0% 58%, color-mix(in srgb, color-mix(in srgb, var(--nacht-2) 62%, var(--leise)) 55%, transparent), transparent 70%),
+    radial-gradient(50% 30% at 100% 100%, color-mix(in srgb, var(--gelb) 10%, transparent), transparent 70%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Titel-Schrift: Gabarito fett und eng statt Bagel Fat One */
+.logo, .btn, .code-reihe span, .head-foto, .head-name, .rec-zahl, .kino-zahl, .vorhang-text,
+.feld input.code, .join-karte h2, .crowd h2, .screen h2, .geheim .ziel-name, .aufgabe-titel, .prozent,
+.tabelle li b, .tabelle li i, .buehne-seite h2, .ergebnis .punkte, .sieger h2, .podest-block b, .quiz-frage,
+.eo-text, .eo-oder, .erklaer, .balken-reihe b, .rache-wort, .rache-zahl, .rache-reveal h2, .frage-text,
+.raum-code, .zeit-gross, .wette-knoepfe button, .strafe-karte h3,
+.edition-name, .falsch-kopf small, .falsch-spruch, .raten-wort, .wort-karte .wort-auf {
+  font-weight: 800; letter-spacing: -0.025em;
+}
+
+/* Logo: GRIMAZ + Gesicht als O, gerade, Gesicht glüht */
+.logo { text-shadow: none; transform: none; align-items: flex-end; gap: 0.03em; letter-spacing: -0.03em; line-height: 1; }
+.logo svg { height: 0.78em; margin: 0 0 0.09em 0.02em; filter: drop-shadow(0 0 0.22em var(--glow)); }
+
+/* Knöpfe: Pink-Pille mit Glühen; Zweit-Knopf als helle Kante */
+.btn {
+  font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; border: 0;
+  background: linear-gradient(color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0.6rem 1.8rem var(--glow);
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:active:not(:disabled) { transform: scale(0.97); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0.3rem 0.9rem var(--glow); }
+.btn.pink { background: linear-gradient(color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); color: #fff; }
+.btn.papier, .landing a.btn.pink {
+  background: rgba(255, 246, 229, 0.05); color: var(--papier);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 229, 0.22);
+}
+.btn.papier:active:not(:disabled), .landing a.btn.pink:active { box-shadow: inset 0 0 0 1.5px rgba(255, 246, 229, 0.35); }
+.btn.klein { font-size: 1rem; font-weight: 700; }
+.btn.flach { background: transparent; box-shadow: none; font-weight: 600; }
+.btn:disabled, .btn.pink:disabled, .btn.papier:disabled {
+  background: rgba(255, 246, 229, 0.04); color: var(--leise);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 229, 0.18); border: 0; filter: none;
+}
+body.drama .btn.pink, body.drama .btn:not(.papier):not(.flach):not(:disabled) {
+  background: linear-gradient(color-mix(in srgb, var(--pink) 82%, #fff), var(--pink));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0.6rem 1.8rem var(--glow);
+}
+
+/* Karten: Glas mit Lichtkante statt Sticker */
+.sticker {
+  background: var(--glas); color: var(--papier);
+  border: 1.5px solid transparent; border-radius: 1.4rem; box-shadow: var(--schatten);
+}
+.sticker :focus-visible { outline-color: var(--gelb); }
+.warnung { color: #ff9dbb; }
+
+/* Eingabe: dunkles Feld, Pink beim Tippen */
+.feld { font-weight: 600; color: var(--leise); }
+.feld input {
+  background: var(--feld); color: var(--papier);
+  border: 1.5px solid rgba(255, 246, 229, 0.14); border-radius: 1rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.feld input:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 1.1rem var(--glow); }
+.feld input::placeholder { color: var(--aus); }
+.feld input.code { font-size: 2.3rem; letter-spacing: 0.4em; text-indent: 0.4em; }
+.landing-box { gap: 1.3rem; }
+.landing .claim { font-weight: 500; margin-top: -0.4rem; }
+.landing form { margin-top: 1.2rem; }
+
+/* Raumcode am Laptop: dunkle Felder, das erste glüht */
+.code-reihe span {
+  background: var(--feld); color: var(--papier); border: 1.5px solid rgba(255, 246, 229, 0.16);
+  box-shadow: none; transform: none;
+}
+.code-reihe span:nth-child(odd), .code-reihe span:nth-child(even) { transform: none; background: var(--feld); }
+.code-reihe span:first-child { border-color: var(--pink); box-shadow: 0 0 1.2rem var(--glow); }
+
+/* Nichts mehr schief: Karten, Aufgaben, Kino */
+.join-karte, .geheim, .aufgabe, .kino, .handy-kino, .eo-seite.a, .eo-seite.b, .strafe-karte, .strafe-karte.sicher,
+.edition:nth-child(odd), .edition:nth-child(even), .eo-oder { transform: none; }
+@keyframes plopp { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes aufgabe-rein { 0% { transform: translateY(1rem) scale(0.96); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes umdrehen { 0% { transform: rotateY(90deg) scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.ergebnis { transform: none; }
+.aufgabe { border: 0; border-radius: 1rem; box-shadow: 0 0.6rem 1.6rem color-mix(in srgb, var(--gelb) 28%, transparent); }
+.maske-aufgabe { border: 0; }
+.kino, .handy-kino { border: 1.5px solid rgba(255, 246, 229, 0.22); outline: none; box-shadow: 0 0 2.6rem var(--glow), var(--schatten); }
+
+/* Köpfe: Ring in der Spielerfarbe mit Glühen statt Papierrand und hartem Schatten */
+.head { --tilt: 0deg; }
+.head:nth-child(3n+1), .head:nth-child(3n+2), .head:nth-child(3n) { --tilt: 0deg; }
+.head-foto, .podest-platz .head-foto, .balken-reihe .head-foto, .rache-reveal .head-foto, .eo-namen .head-foto {
+  border: 0.22rem solid color-mix(in srgb, var(--c) 72%, #fff); outline: none;
+  box-shadow: 0 0 2rem color-mix(in srgb, var(--c) 45%, transparent);
+}
+.head-foto { color: var(--tinte); }
+.head-name {
+  font-family: var(--text); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.01em;
+  background: color-mix(in srgb, var(--grund) 85%, transparent); color: var(--papier);
+  border: 1px solid rgba(255, 246, 229, 0.2);
+}
+.rache-koepfe .head-name { color: var(--papier); }
+.head.frei .head-foto { border: 0.2rem dashed var(--blass); box-shadow: none; }
+.head.opfer .head-foto { box-shadow: 0 0 0 0.3rem #ff2f74, 0 0 2.4rem rgba(255, 47, 116, 0.6); }
+.selfie-rahmen { border: 0.22rem solid color-mix(in srgb, var(--c) 72%, #fff); outline: none; box-shadow: 0 0 2.4rem color-mix(in srgb, var(--c) 45%, transparent); }
+.selfie-rahmen.passt { box-shadow: 0 0 2.4rem color-mix(in srgb, var(--minze) 60%, transparent); border-color: var(--minze); }
+
+/* Glühende Titel statt versetzter Schatten (Rache und Gerichtssaal behalten ihren eigenen Look) */
+.quiz-frage, .sieger h2, .erklaer, .rec-zahl, .kino-zahl, .vorhang-text, .zeit-gross, .ergebnis .prozent {
+  text-shadow: 0 0 0.6em color-mix(in srgb, var(--pink) 40%, transparent);
+}
+.rache-reveal h2 { text-shadow: 0 0 0.5em rgba(255, 47, 116, 0.7); }
+
+/* Listen, Pillen, Tabellen: leichte Glasflächen; Platz 1 als Pink-Balken */
+.pille, .namen li, .tabelle li, .ergebnis-liste li { background: rgba(255, 246, 229, 0.07); }
+.namen li.bereit { background: var(--minze); color: var(--tinte); }
+.tabelle li:first-child, .ergebnis-liste li.oben {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); color: #fff;
+  box-shadow: 0 0 1.4rem var(--glow);
+}
+.tabelle li:first-child small { color: rgba(255, 255, 255, 0.85); }
+
+/* Antwort-Knöpfe am Handy: Glas, gewählt = Pink */
+.wahl-liste button {
+  background: var(--glas); color: var(--papier); border: 1.5px solid transparent; border-radius: 1.3rem;
+  box-shadow: none; font-weight: 700; transition: transform 0.12s, box-shadow 0.12s;
+}
+.wahl-liste button:active { transform: scale(0.97); }
+.wahl-liste button[aria-pressed="true"] { background: var(--glas-an); color: #fff; transform: none; box-shadow: 0 0 1.6rem var(--glow); }
+.wahl-liste.zwei button:first-child { background: linear-gradient(color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); color: #fff; }
+.wahl-liste.zwei button:last-child { background: var(--minze); color: var(--tinte); }
+.paket-icon { background: rgba(255, 246, 229, 0.1); border-radius: 0.9rem; }
+
+/* Einstellungen am Laptop */
+.wahl-knopf { background: rgba(255, 246, 229, 0.06); border: 1.5px solid rgba(255, 246, 229, 0.18); }
+.wahl-knopf[aria-pressed="true"] {
+  background: linear-gradient(color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); color: #fff; border-color: transparent;
+  box-shadow: 0 0 1.2rem var(--glow); transform: none;
+}
+
+/* Balken im Ergebnis */
+.balken-bar { background: rgba(255, 246, 229, 0.07); border: 0; }
+.balken-bar i { box-shadow: 0 0 1.2rem color-mix(in srgb, var(--c, var(--pink)) 55%, transparent); }
+.rec-leiste { background: rgba(255, 246, 229, 0.12); border: 0; }
+.rec-leiste b { color: #fff; }
+
+/* Der Falsche: Karten aus Glas */
+.edition, .raten-wort { background: var(--glas); color: var(--papier); border: 1.5px solid transparent; }
+.eo-namen li { box-shadow: none; }
+.wette-knoepfe button { background: rgba(255, 246, 229, 0.08); color: var(--papier); border: 1.5px solid rgba(255, 246, 229, 0.18); }
+.wette-knoepfe button[aria-pressed="true"] { background: #ff2f74; border-color: #ff2f74; box-shadow: 0 0 1.2rem rgba(255, 47, 116, 0.55); transform: none; }
+.strafe-karte { border: 0; box-shadow: 0 0.8rem 2rem rgba(255, 47, 116, 0.4); }
+.strafe-karte.sicher { box-shadow: 0 0.8rem 2rem rgba(31, 209, 138, 0.3); }
+
+/* Kleinkram */
+.reaktion { background: rgba(255, 246, 229, 0.07); }
+.podest-block { border: 0; }
+.vorhang-band { border: 0; }
+.banner, .frage-leiste { border: 0; box-shadow: var(--schatten); }
+#s-vote .screen-fuss { background: linear-gradient(to top, var(--grund) 70%, transparent); }
+.logo svg { height: 0.76em; margin-bottom: 0.14em; }
+a.btn { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+a.btn.flach { display: inline-block; text-decoration: underline; }
+.landing a.btn.pink { font-size: 1.1rem; }
+.landing a.btn:not(.flach) { width: 100%; }
+
+/* ---------- Nachbesserung nach Qualitätsprüfung (21.12.2026) ---------- */
+/* Gerichtssaal: Titel glühen statt harter versetzter Schatten (Rache-Wort bleibt wie es ist) */
+body.drama .quiz-frage, body.drama .frage-text { text-shadow: 0 0 0.7em rgba(255, 47, 116, 0.45); }
+.falsch-spruch, .zeit-gross { text-shadow: 0 0 0.6em rgba(255, 47, 116, 0.55); }
+.falsch-spruch.entkommen { text-shadow: 0 0 0.6em rgba(203, 176, 255, 0.5); }
+.falsch-spruch.erwischt { text-shadow: 0 0 0.6em rgba(255, 47, 116, 0.6); }
+body.drama .zeit-gross { text-shadow: 0 0 0.45em rgba(255, 47, 116, 0.9); }
+.strafe-karte, .strafe-karte.sicher { box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.35); }
+
+/* Gesperrt sieht anders aus als ein Zweit-Knopf: gedimmt, ohne Kante */
+.btn:disabled, .btn.pink:disabled, .btn.papier:disabled {
+  background: #3a1530; color: #d9c8ee; opacity: 1; box-shadow: none; cursor: not-allowed;
+}
+
+/* Haken in der Einwilligung: eigenes Kästchen im Glas-Stil */
+.haken input {
+  appearance: none; -webkit-appearance: none; display: grid; place-items: center; cursor: pointer;
+  background: var(--feld); border: 1.5px solid rgba(255, 246, 229, 0.3); border-radius: 0.5rem;
+}
+.haken input:checked { background: var(--pink); border-color: var(--pink); box-shadow: 0 0 1rem var(--glow); }
+.haken input:checked::after { content: ""; width: 0.5rem; height: 0.9rem; margin-top: -0.15rem; border: solid #fff; border-width: 0 0.2rem 0.2rem 0; transform: rotate(45deg); }
+
+/* Strafen am großen Bildschirm: die Pointe ist das Größte */
+
+/* Ältere Browser ohne color-mix (Safari < 16.2, Chrome < 111): einfache Farben, damit nichts durchsichtig wird */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  body { background-color: #120a2e; background-image: radial-gradient(60% 34% at 50% 0%, rgba(255, 61, 127, 0.3), transparent 70%); }
+  .sticker, .wahl-liste button, .edition, .raten-wort { background: rgba(44, 26, 99, 0.85); border-color: rgba(255, 246, 229, 0.2); }
+  .btn, .btn.pink, .tabelle li:first-child, .ergebnis-liste li.oben, .wahl-knopf[aria-pressed="true"], .wahl-liste button[aria-pressed="true"] { background: #ff3d7f; }
+  .btn.papier, .landing a.btn.pink { background: rgba(255, 246, 229, 0.06); }
+  .feld input, .code-reihe span { background: rgba(18, 10, 46, 0.8); }
+}
+
+/* ---------- Abstimmung und Ergebnis im Glas-Look wie Stilbild 3 und 4 (21.12.2026) ----------
+   Gerichtssaal (body.drama) gibt es nur noch bei Strafen, Aufdecken und Rache (js/host.js isDrama, js/play.js onStage). */
+body:not(.drama) .wette { background: var(--glas); border: 1.5px solid transparent; border-radius: 1.3rem; }
+body:not(.drama) .wette-titel { color: var(--papier); }
+body:not(.drama) .wette-titel::first-line { color: var(--pink); }
+body:not(.drama) .wette-knoepfe button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); border-color: transparent; box-shadow: 0 0 1.2rem var(--glow); }
+body:not(.drama) .zeit-gross { color: var(--papier); text-shadow: 0 0 0.5em var(--glow); }
+body:not(.drama) .zeit-gross.knapp { color: var(--pink); }
+/* Ergebnis am Laptop: nur Platz 1 leuchtet pink, die anderen Balken leise */
+body:not(.drama) .balken-bar i { background: rgba(185, 169, 230, 0.35); box-shadow: none; }
+body:not(.drama) .balken-reihe.oben .balken-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 82%, #fff), var(--pink)); box-shadow: 0 0 1.4rem var(--glow); }
+body:not(.drama) .balken-reihe.oben .balken-name { color: var(--papier); }
+body:not(.drama) .balken-reihe.oben b { color: var(--pink); }
+
+/* ---------- Laptop-Lobby wie Stilbild 2 (21.12.2026) ---------- */
+/* Spielarten als Glas-Karten: Farbfeld, Titel, eine Zeile Erklärung. Gewählt = Pink-Rand mit Glühen und Haken. */
+.wahl.modi-karten { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: stretch; }
+.wahl.modi-karten .wahl-titel { display: none; }
+.modus-karte {
+  position: relative; display: grid; grid-template-columns: 3rem 1fr; grid-template-rows: auto auto; column-gap: 1rem; row-gap: 0.15rem;
+  align-items: center; text-align: left; padding: 0.9rem 1.1rem; border-radius: 1.2rem; line-height: 1.15;
+  background: var(--glas); border: 1.5px solid transparent; color: var(--papier);
+}
+.modus-karte .modus-farbe { grid-row: span 2; width: 3rem; height: 3rem; border-radius: 0.9rem; }
+.modus-karte b { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+.modus-karte span { font-size: 1.1rem; font-weight: 500; color: var(--leise); }
+.modus-karte[data-val="karte"] .modus-farbe { background: linear-gradient(135deg, var(--pink), color-mix(in srgb, var(--pink) 55%, var(--gelb))); }
+.modus-karte[data-val="frei"] .modus-farbe { background: linear-gradient(135deg, var(--gelb), color-mix(in srgb, var(--gelb) 50%, var(--pink))); }
+.modus-karte[data-val="alle"] .modus-farbe { background: linear-gradient(135deg, #ff2f74, #5a1fb0); }
+.modus-karte[data-val="wer"] .modus-farbe { background: linear-gradient(135deg, var(--minze), color-mix(in srgb, var(--minze) 50%, var(--nacht-2))); }
+.modus-karte[data-val="eo"] .modus-farbe { background: linear-gradient(135deg, var(--leise), var(--nacht-2)); }
+.modus-karte[data-val="falsch"] .modus-farbe { background: linear-gradient(135deg, #2a1a52, #0c0508); box-shadow: inset 0 0 0 2px #ff2f74; }
+.modus-karte[aria-pressed="true"] {
+  background: var(--glas-an); color: #fff; border-color: transparent; transform: none;
+  box-shadow: 0 0 1.8rem color-mix(in srgb, var(--pink) 40%, transparent);
+}
+.modus-karte[aria-pressed="true"] span { color: rgba(255, 246, 229, 0.88); }
+.modus-karte[aria-pressed="true"]::after {
+  content: ""; position: absolute; top: 0.7rem; right: 0.7rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--pink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 70% no-repeat;
+}
+.optionen { gap: 0.9rem 2rem; }
+
+/* Kopfleiste: Einstellungen leiser, „Raum schließen“ abgesetzt */
+.host-top-right { gap: 0.6rem; }
+.host-top-right .btn.klein.papier { box-shadow: none; background: rgba(255, 246, 229, 0.06); color: var(--leise); font-weight: 600; }
+.host-top-right .btn.klein.papier:hover { color: var(--papier); }
+#btn-close { margin-left: 1.4rem; background: transparent; color: #ff9dbb; box-shadow: inset 0 0 0 1.5px rgba(255, 157, 187, 0.35); }
+
+/* Technik-Hinweis (nur beim lokalen Testen): klein und leise statt pink */
+.join-karte .warnung { font-size: 1rem; font-weight: 500; color: var(--aus); line-height: 1.35; }
+
+/* Weniger leere Plätze: die Köpfe dürfen größer sein */
+.host-room:not(.spielt) .heads { grid-auto-rows: auto; align-content: start; }
+.host-room:not(.spielt) .heads .head { zoom: 0.9; }
+
+/* Lichter: jede Stimme ist ein Licht, bei der Auflösung schreiben sie den Namen (js/lichter.js, gleiches Zeichen wie in den Videos) */
+.lichter { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lichter.hinten { z-index: -1; }
+.lichter.vorn { z-index: 29; }
+#quiz-result, #quiz-msg, #quiz-bars, #quiz-explain { transition: opacity 0.35s ease-out; }
+body.lichter-an #quiz-result, body.lichter-an #quiz-msg, body.lichter-an #quiz-bars, body.lichter-an #quiz-explain { opacity: 0; transition: none; }
+body.lichter-an #quiz-result, body.lichter-an #quiz-bars *, body.lichter-an #quiz-explain { animation-play-state: paused; }
+
+/* ---------- GRIMAZO-Farben und Bewegung überall (Samet, 22.12.2026) ----------
+   Identität wie in den Videos: fast schwarz, Pink und Lila, Lichter. Kein Blutrot, kein Gold, kein Orange. */
+:root:not([data-theme]), [data-theme="nacht"] {
+  --nacht: #170b36; --nacht-2: #2b1866; --tinte: #0d0620;
+  --pink: #ff2f74; --gelb: #cbb0ff; --leise: #b9a9e6;
+}
+body.drama {
+  --nacht: #0a0514; --nacht-2: #22103f; --tinte: #050209;
+  --pink: #ff2f74; --gelb: #ffa9c4; --leise: #c9b3e6; --aus: #5f4a80; --blass: #3b2560;
+  background-image:
+    radial-gradient(ellipse 55% 60% at 50% -12%, rgba(255, 214, 232, 0.16), rgba(255, 214, 232, 0.04) 45%, transparent 70%),
+    radial-gradient(ellipse 90% 45% at 50% 118%, rgba(255, 47, 116, 0.4), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 0% 60%, rgba(110, 40, 220, 0.22), transparent 70%);
+}
+
+/* Licht unter dem Finger */
+.licht-tipp {
+  position: fixed; z-index: 45; width: 17rem; height: 17rem; margin: -8.5rem 0 0 -8.5rem; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 190, 214, 0.95) 0 5%, rgba(255, 47, 116, 0.6) 18%, rgba(138, 61, 255, 0.2) 45%, transparent 70%);
+  animation: licht-tipp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes licht-tipp { 0% { transform: scale(0.12); opacity: 1; } 45% { opacity: 0.75; } 100% { transform: scale(1); opacity: 0; } }
+
+/* Drücken gibt nach, Loslassen federt zurück */
+.btn, .wahl-liste button, .wahl-knopf, .modus-karte, .wette-knoepfe button, .edition, .reaktion {
+  transition: transform 0.42s cubic-bezier(0.3, 1.9, 0.5, 1), box-shadow 0.25s, filter 0.2s, background-color 0.2s, opacity 0.25s;
+}
+.btn:active:not(:disabled), .wahl-liste button:active, .wahl-knopf:active, .modus-karte:active, .wette-knoepfe button:active, .edition:active, .reaktion:active {
+  transform: scale(0.95); transition-duration: 0.07s;
+}
+
+/* Gewählt: das Licht läuft einmal um den Rand und bleibt (gleich wie die Stimmen im Video) */
+@property --lauf { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@keyframes lauf { from { --lauf: 0%; } to { --lauf: 100%; } }
+.wahl-liste button, .modus-karte, .wahl-knopf, .wette-knoepfe button { position: relative; }
+.wahl-liste button[aria-pressed="true"]::before, .modus-karte[aria-pressed="true"]::before, .wahl-knopf[aria-pressed="true"]::before, .wette-knoepfe button[aria-pressed="true"]::before {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2.5px; pointer-events: none;
+  background: conic-gradient(from -20deg, #ff2f74, #ffb3cb var(--lauf), transparent var(--lauf));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 0.35rem rgba(255, 47, 116, 0.9));
+  animation: lauf 0.65s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+/* Bildschirm-Wechsel: der alte geht weich weg, der neue baut sich Teil für Teil auf. Zurück läuft es andersherum. */
+.screen:not([hidden]) { animation: schirm-an 0.2s ease-out 0.05s backwards; }
+@keyframes schirm-an { from { opacity: 0; } }
+.screen.geht[hidden] { display: grid !important; position: fixed; inset: 0; z-index: 1; width: 100%; margin-inline: auto; pointer-events: none; animation: schirm-raus 0.15s cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes schirm-raus { to { opacity: 0; transform: translateY(-1.6rem) scale(0.98); filter: blur(8px); } }
+.zurueck .screen.geht[hidden] { animation-name: schirm-raus-zurueck; }
+@keyframes schirm-raus-zurueck { to { opacity: 0; transform: translateY(1.6rem) scale(0.98); filter: blur(8px); } }
+:where(.screen:not([hidden]) .screen-mitte > *, .screen:not([hidden]) .screen-fuss > *, .landing-box > *, .host-start > *, #quiz:not([hidden]) > *, #falsch:not([hidden]) > *, #final:not([hidden]) > *) {
+  animation: teil-rein 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--n, 0) * 55ms + 110ms);
+}
+:where(.zurueck .screen:not([hidden]) .screen-mitte > *) { animation-name: teil-rein-zurueck; }
+@keyframes teil-rein { from { opacity: 0; transform: translateY(1.4rem); filter: blur(8px); } }
+@keyframes teil-rein-zurueck { from { opacity: 0; transform: translateY(-1.2rem); filter: blur(8px); } }
+:where(.screen-mitte, .landing-box, .host-start, #quiz, #falsch, #final) > :nth-child(2) { --n: 1; }
+:where(.screen-mitte, .landing-box, .host-start, #quiz, #falsch, #final) > :nth-child(3) { --n: 2; }
+:where(.screen-mitte, .landing-box, .host-start, #quiz, #falsch, #final) > :nth-child(4) { --n: 3; }
+:where(.screen-mitte, .landing-box, .host-start, #quiz, #falsch, #final) > :nth-child(n + 5) { --n: 4; }
+:where(.screen-fuss) > * { --n: 4; }
+/* Antworten kommen nacheinander */
+.wahl-liste button { animation: teil-rein 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.wahl-liste button:nth-child(2) { animation-delay: 60ms; } .wahl-liste button:nth-child(3) { animation-delay: 120ms; } .wahl-liste button:nth-child(4) { animation-delay: 180ms; }
+.wahl-liste button:nth-child(5) { animation-delay: 240ms; } .wahl-liste button:nth-child(n + 6) { animation-delay: 300ms; }
+/* Haken federt */
+.haken input:checked::after { animation: haken 0.4s cubic-bezier(0.3, 1.9, 0.5, 1); }
+@keyframes haken { from { opacity: 0; transform: rotate(45deg) scale(0.2); } }
+
+/* Seite wechseln (Startseite zum Spiel und zurück): das Logo wandert mit, der Rest geht weich über */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .landing .logo, #s-join .logo, .host-start .logo { view-transition-name: grimazo-logo; }
+  ::view-transition-old(root) { animation: 0.22s cubic-bezier(0.4, 0, 1, 1) both schirm-raus; }
+  ::view-transition-new(root) { animation: 0.4s cubic-bezier(0.16, 1, 0.3, 1) both schirm-an; }
+}
+
+/* Der Haupt-Knopf lebt: ein Lichtstrahl wandert um den Rand.
+   Rezept „border-beam“, Copyright 2026 Jakub Antalik, MIT-Lizenz: https://github.com/Jakubantalik/border-beam */
+@property --strahl { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes strahl { to { --strahl: 360deg; } }
+.btn.pink:not(:disabled):not(.klein), .landing form .btn, #join-form .btn { position: relative; }
+.btn.pink:not(:disabled):not(.klein)::after, .landing form .btn:not(:disabled)::after, #join-form .btn:not(:disabled)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; pointer-events: none;
+  background: conic-gradient(from var(--strahl), transparent 0% 54%, rgba(255, 255, 255, 0.1) 57%, rgba(255, 255, 255, 0.3) 60%, rgba(255, 255, 255, 0.7) 63%, #fff 66%, rgba(255, 255, 255, 0.7) 69%, rgba(255, 255, 255, 0.3) 72%, rgba(255, 255, 255, 0.1) 75%, transparent 78% 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: strahl 3.2s linear infinite;
+}
+/* Eine Zeile, die sagt, was das hier ist */
+.was { margin: 0; font-weight: 600; color: var(--papier); text-align: center; font-size: 1.05rem; }
+.host-start .was { font-size: 1.6rem; margin: -2.2rem 0 2.6rem; }
+.was { text-wrap: balance; }
+
+/* ---------- Strafe steht vor der Wahl fest (22.12.2026) ---------- */
+.screen p.droht, .droht { margin: 0; padding: 0.7rem 0.95rem; border-radius: 1.1rem; background: var(--glas); border: 1.5px solid color-mix(in srgb, var(--pink) 55%, transparent); color: var(--papier); font-weight: 600; font-size: 1rem; line-height: 1.35; }
+.droht b { color: var(--gelb); }
+.host .droht { width: min(100%, 60rem); margin: 0 auto; text-align: center; font-size: 1.5rem; padding: 0.8rem 1.6rem; }
+.strafen { width: min(100%, 70rem); margin: 0 auto; display: grid; justify-items: center; gap: 1.4rem; text-align: center; }
+.strafe-koepfe { display: flex; justify-content: center; gap: 1.6rem; }
+.strafe-koepfe .head-foto { width: 11rem; height: 11rem; animation: spot 1.2s ease-in-out infinite alternate; }
+.strafe-text { margin: 0; font-family: var(--display); font-size: clamp(2rem, 4vw, 3.6rem); line-height: 1.12; text-wrap: balance; color: var(--papier); }
+.strafen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.strafen-liste:empty { display: none; }
+.strafen-liste li { font-size: 1.35rem; line-height: 1.3; padding: 0.6rem 1.2rem; border-radius: 1.2rem; background: var(--glas); text-align: left; animation: von-rein 0.4s ease-out both; animation-delay: var(--d, 0s); }
+.strafen-liste b { color: var(--gelb); }
+@media (prefers-reduced-motion: reduce) { .strafe-koepfe .head-foto, .strafen-liste li { animation: none; } }
+.strafe-text { font-weight: 800; letter-spacing: -0.025em; }
+.strafe-karte.sicher { background: var(--glas); color: var(--papier); border: 1.5px solid var(--pink); }
+.strafe-karte h3 { font-size: 2rem; }
+/* Handy: Bei Wahl und Strafe steht nur da, was man gerade braucht */
+#s-quiz.gewaehlt .screen-fuss, #s-quiz.strafzeit .screen-fuss, #s-quiz.strafzeit #quiz-q, #s-quiz.gewaehlt #quiz-droht { display: none; }
+/* Spiel-Auswahl in zwei Gruppen */
+.modus-gruppe { grid-column: 1 / -1; margin: 0.2rem 0 -0.3rem; font-size: 1.25rem; font-weight: 800; color: var(--papier); text-align: left; }
+.modus-gruppe small { margin-left: 0.5rem; font-size: 1rem; font-weight: 500; color: var(--leise); }
+.wahl-liste.modi .modus-gruppe { flex: 1 0 100%; font-size: 1rem; margin: 0.3rem 0 0; }
+.wahl-liste.modi .modus-gruppe small { font-size: 0.85rem; }
+/* Laptop-Lobby: Karten kompakt, damit die Köpfe Platz haben. Die Erklärung steht schon auf der Karte. */
+.host #options-hint { display: none; }
+.host .modus-karte { padding: 0.55rem 1rem; }
+.host .modus-karte span { font-size: 1rem; line-height: 1.2; }
+.host .wahl.modi-karten { gap: 0.55rem 0.8rem; }
+.host .modus-gruppe { margin: 0; line-height: 1.1; }
+/* Lobby ab 5 Köpfen: alle in eine Reihe, kleiner. Vorher lag die zweite Reihe hinter der Spiel-Auswahl. */
+.host-room:not(.spielt) .heads:has(.head:nth-child(5)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.8rem 0.4rem; }
+.host-room:not(.spielt) .heads:has(.head:nth-child(5)) .head { zoom: 0.62; }
+.host-room:not(.spielt) .heads:has(.head:nth-child(7)) .head { zoom: 0.5; }
+.host-room:not(.spielt) .heads:has(.head:nth-child(5)) { align-content: center; }
+.host-room:not(.spielt) .heads:has(.head:nth-child(5)) .head-name { font-size: 2.1rem; }
+.host-room:not(.spielt) .heads:has(.head:nth-child(5)) .head-status { font-size: 1.8rem; }
+/* Fragen-Runde am großen Bildschirm: Spalte, in der nichts übereinander liegt, auch mit 8 Leuten auf einem kleinen Laptop */
+.quiz { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: clamp(0.6rem, 2vh, 1.6rem); }
+.quiz[hidden] { display: none; }
+.quiz > * { flex: none; }
+.quiz > .quiz-koepfe, .quiz > .balken, .quiz > .strafen, .quiz > .eo-seiten { margin-block: auto; }
+.quiz > .quiz-koepfe[hidden], .quiz > .balken[hidden], .quiz > .strafen[hidden], .quiz > .eo-seiten[hidden] { display: none; }
+.quiz > .quiz-fuss { margin-top: auto; }
+.balken-ohne { margin: 0.3rem 0 0; font-size: 1.4rem; font-weight: 600; color: var(--leise); text-align: left; }
+.balken.viele { gap: 0.35rem; }
+.balken.viele .head-foto { width: 3.2rem; height: 3.7rem; font-size: 1.7rem; }
+.quiz:has(.quiz-koepfe .head:nth-child(7)) .quiz-koepfe { gap: 0.8rem 1.2rem; }
+.strafen.viele { gap: 0.8rem; width: min(100%, 86rem); }
+.strafen.viele .strafe-koepfe .head-foto { width: 7rem; height: 7rem; }
+.strafen.viele .strafe-text { font-size: clamp(1.6rem, 3vw, 2.6rem); }
+.strafen.viele .strafen-liste { grid-template-columns: 1fr 1fr; }
+.strafen.viele .strafen-liste li { font-size: 1.1rem; padding: 0.5rem 0.9rem; }
+.quiz-fuss .btn { white-space: nowrap; }
+.quiz-fuss .hinweis { min-width: 0; }
+.quiz:has(.droht:not([hidden])) .quiz-frage { font-size: clamp(2.4rem, 5vw, 4.4rem); text-wrap: balance; }
+/* „Der Falsche“ mit 7 und 8 Leuten: Köpfe in einer Reihe, Strafen in zwei Spalten, damit die Knöpfe im Bild bleiben */
+.falsch-inhalt { width: min(100%, 86rem); margin-block: auto; }
+.falsch-reihe:has(.falsch-kopf:nth-child(7)) { flex-wrap: nowrap; gap: 1.1rem; }
+.falsch-reihe:has(.falsch-kopf:nth-child(7)) .head-foto { width: 6.2rem; height: 6.2rem; }
+.falsch-reihe:has(.falsch-kopf:nth-child(7)) .falsch-kopf { font-size: 1.15rem; }
+.falsch .strafen-liste:has(li:nth-child(5)) { grid-template-columns: 1fr 1fr; width: 100%; }
+.falsch .strafen-liste:has(li:nth-child(5)) li { font-size: 1.1rem; padding: 0.45rem 0.9rem; }
+.falsch:has(.strafen-liste li:nth-child(5)) .falsch-spruch { font-size: clamp(2.2rem, 4.6vw, 4.4rem); }
+.falsch .quiz-frage { text-wrap: balance; }
+/* Entweder-oder mit vielen Leuten auf einer Seite: Köpfe kleiner, damit die Knöpfe im Bild bleiben */
+.eo-namen:has(li:nth-child(4)) .head-foto { width: 4.6rem; height: 5.4rem; font-size: 2.3rem; }
+.eo-namen:has(li:nth-child(4)) li { font-size: 1.4rem; }
+.eo-namen:has(li:nth-child(4)) { gap: 0.6rem 1rem; }
+.quiz.ist-eo .eo-seite { padding: 1.2rem 1.6rem; }
+/* A oder B: Pink gegen Lila. Weiß auf Mintgrün war kaum lesbar (1,7:1), auf diesem Lila sind es über 6:1. Grün heißt nur noch „fertig“. */
+.eo-seite.a, .wahl-liste.zwei button:first-child { background: linear-gradient(160deg, #e0246a, #a81558); color: #fff; }
+.eo-seite.b, .wahl-liste.zwei button:last-child { background: linear-gradient(160deg, #6a35e0, #4317a6); color: #fff; }
+.eo-seite.b .eo-namen li { color: #fff; }
+.modus-karte[data-val="wer"] .modus-farbe { background: linear-gradient(135deg, #ff7fae, #7c4be8); }
+/* „So geht’s“ in drei Schritten, verbunden durch ein Lichtband */
+.regel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; width: min(100%, 74rem); position: relative; }
+.regel[hidden] { display: none; }
+.regel::before { content: ""; position: absolute; left: 16.6%; right: 16.6%; top: 1.6rem; height: 0.18rem; border-radius: 1rem; background: linear-gradient(90deg, #7c4be8, #ff2f74, #ff8fb3); box-shadow: 0 0 1.2rem rgba(255, 47, 116, 0.6); transform-origin: left; animation: regel-band 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.regel li { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.7rem; font-size: clamp(1.3rem, 2vw, 1.8rem); font-weight: 700; line-height: 1.2; text-wrap: balance; animation: regel-rein 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.12s + var(--i) * 0.22s); }
+.regel b { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: linear-gradient(160deg, #ff4f88, #a81558); color: #fff; font-size: 1.6rem; box-shadow: 0 0 1.6rem rgba(255, 47, 116, 0.55); }
+@keyframes regel-band { from { transform: scaleX(0); } }
+@keyframes regel-rein { from { opacity: 0; transform: translateY(0.8rem); filter: blur(6px); } }
+.falsch-inhalt.schritt-edition { gap: 2.4rem; }
+@media (prefers-reduced-motion: reduce) { .regel::before, .regel li { animation: none; } }
+.quiz .quiz-frage { text-wrap: balance; }
+#quiz-kind { text-wrap: balance; }
+.rache-wort { text-shadow: 0 0 0.35em rgba(255, 47, 116, 0.75), 0 0 0.9em rgba(124, 75, 232, 0.6); }
+/* Nur Handys: Hier wählt man das Spiel, also tritt der eigene Kopf zurück */
+#s-wait:has(#lobby-steuer:not([hidden])) .ich-kopf { width: 5.4rem; height: 6.4rem; }
+#s-wait:has(#lobby-steuer:not([hidden])) .ich-kopf .head-foto { font-size: 2.6rem; }
+
+/* ---------- Prüfung 22.12.2026: aus 3 m lesbar, überall gleich ---------- */
+.falsch-kopf { font-size: 1.7rem; }
+.falsch-kopf .head-foto, .falsch-enthuellung .head-foto { aspect-ratio: 100 / 118; height: auto; }
+.falsch-kopf .head-foto { width: 7rem; }
+.falsch-reihe:has(.falsch-kopf:nth-child(7)) .falsch-kopf { font-size: 1.6rem; }
+.falsch-reihe:has(.falsch-kopf:nth-child(7)) .head-foto { width: 6rem; height: auto; }
+/* Verdacht ist Lila: Pink heißt „ausgewählt“, und hier ist es noch niemand */
+@keyframes verdacht { 0%, 100% { box-shadow: 0 0 0 0.2rem #8f63ff, 0 0 0.6rem rgba(124, 75, 232, 0.25); } 50% { box-shadow: 0 0 0 0.2rem #b08cff, 0 0 2.4rem 0.4rem rgba(124, 75, 232, 0.75); } }
+.falsch:has(.aufgeloest) #falsch-titel { font-size: 2rem; opacity: 0.7; }
+.falsch-stimmen .stimmen-name { font-size: 1.8rem; }
+.falsch-stimmen .stimmen-von { font-size: 1.4rem; }
+
+.strafen-liste.nacheinander, .falsch .strafen-liste.nacheinander, .strafen.viele .strafen-liste.nacheinander {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; width: min(100%, 76rem); margin: 0 auto;
+}
+.strafen-liste.nacheinander li.strafe-gross {
+  flex: 1 0 100%; display: grid; gap: 0.4rem; align-content: center; min-height: 9.5rem; padding: 1.2rem 2rem; text-align: center; animation: none;
+}
+.strafen-liste.nacheinander li.strafe-gross b { font-size: 1.8rem; }
+.strafen-liste.nacheinander li.strafe-gross span { font-size: clamp(2rem, 2.6vw, 3rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.strafen-liste.nacheinander li.strafe-name { font-size: 1.5rem; padding: 0.3rem 1.1rem; animation: none; color: var(--leise); font-weight: 700; transition: background 0.35s, color 0.35s; }
+.strafen-liste.nacheinander li.strafe-name.dran { background: var(--pink); color: #fff; }
+.fx-weich { animation: strafe-weich 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes strafe-weich { from { opacity: 0; transform: translateY(1rem); } }
+.strafen-liste.nacheinander li.strafe-gross.fx-weich { animation: strafe-weich 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .strafen-liste.nacheinander li.strafe-gross.fx-weich { animation: none; } }
+
+.tabelle.ohne-sieger li:first-child { background: rgba(255, 246, 229, 0.07); color: var(--papier); box-shadow: none; }
+.tabelle.ohne-sieger li:first-child small { color: var(--leise); }
+
+/* Lobby: nur die gewählte Karte erklärt sich, dafür groß. Alle anderen zeigen nur den Namen. */
+.host .modus-karte b { font-size: 1.6rem; }
+.host .modus-karte span { display: none; }
+.host #options-hint { display: block; margin: 0.2rem 0 0; font-size: 1.6rem; line-height: 1.25; color: var(--papier); }
+
+/* Handy: Start klebt unten, Titel springen nicht mehr */
+#btn-ctl-start { position: sticky; bottom: 0.9rem; z-index: 3; }
+.rache-handy .screen-mitte { text-align: center; }
+#s-quiz .screen-mitte { align-content: start; padding-top: clamp(0.5rem, 5dvh, 3rem); }
+/* Kein Emoji als Schmuck, die Regel aus 3 m lesbar */
+.falsch-spruch::before { content: none; }
+.falsch .falsch-regel { font-size: 1.6rem; line-height: 1.3; max-width: 62rem; margin-inline: auto; text-wrap: balance; }
+body .btn:disabled, body .btn.pink:disabled, body.drama .btn.pink:disabled { background: #3a1530; color: #d9c8ee; opacity: 1; }
+.richter-icon { display: none; }
+body .btn.pink.wartet-diskussion { background: #3a1530; color: #d9c8ee; opacity: 1; box-shadow: none; }
+.strafe-koepfe .head-foto { aspect-ratio: 100 / 118; height: auto; }
+.strafen.viele .strafe-koepfe .head-foto { width: 6.2rem; height: auto; }
+.host .modus-karte { align-items: center; }
+.host .modus-karte .modus-farbe { grid-row: auto; width: 2.4rem; height: 2.4rem; border-radius: 0.7rem; }
+/* Nur Handys: Kopf neben dem Namen, damit die Spiele Platz haben; unter dem Start-Knopf scheint nichts durch */
+#s-wait:has(#lobby-steuer:not([hidden])) .screen-mitte { align-content: start; gap: 0.7rem; }
+#s-wait:has(#lobby-steuer:not([hidden])) .ich-kopf { width: 3.6rem; height: 4.3rem; }
+#s-wait:has(#lobby-steuer:not([hidden])) .ich-kopf .head-foto { font-size: 1.8rem; }
+#s-wait:has(#lobby-steuer:not([hidden])) #wait-title { font-size: 1.6rem; text-align: center; }
+#s-wait:has(#lobby-steuer:not([hidden])) #wait-text { display: none; }
+#s-wait #lobby-steuer #btn-ctl-start { box-shadow: 0 1.4rem 0 1rem #0d0720, 0 -0.6rem 1.4rem 0.6rem #0d0720; }
+
+/* ---------- Formatierung geprüft 22.12.2026: alle 6 Spiele, 5 Laptop- und 5 Handygrößen ---------- */
+.balken-reihe { grid-template-columns: 4.4rem 16rem 1fr 3.5rem; } /* lange Namen samt Krone ganz zeigen */
+.balken-von { white-space: normal; overflow: visible; line-height: 1.2; }
+.play h2, .play .leise { text-wrap: balance; } /* kein einzelnes Wort in der letzten Zeile */
+#s-vote .screen-fuss { display: grid; gap: 0.5rem; }
+#s-vote .screen-fuss .leise { margin: 0; text-align: center; }
+@media (max-height: 480px) and (orientation: landscape) { #s-vote .screen-fuss { position: static; } } /* quer: der Knopf klebte über den anderen */
+/* Kleine Handys: Clip kleiner, Reaktionen zweispaltig, damit der Regler ganz über dem Knopf steht */
+@media (max-height: 700px) and (orientation: portrait) {
+  #s-vote .kino-reihe:not(.ohne-kino) { grid-template-columns: 1fr auto auto; }
+  #s-vote .handy-kino { height: 8.6rem; width: auto; aspect-ratio: 9 / 16; }
+  #s-vote .kino-reihe:not(.ohne-kino) .reaktionen { grid-template-columns: auto auto; align-content: center; }
+  #vote-card { font-size: 0.92rem; }
+}

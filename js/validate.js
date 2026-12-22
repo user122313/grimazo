@@ -95,7 +95,35 @@ export function cleanPick(msg) {
   return null;
 }
 
+/** Angst-Wette: so viele Stimmen glaube ich zu bekommen (3 = drei oder mehr). Gibt { round, n, bet } oder null. */
+export function cleanBet(msg) {
+  if (!msg || typeof msg !== 'object') return null;
+  if (!Number.isInteger(msg.round) || msg.round < 0 || msg.round > 9999) return null;
+  if (!Number.isInteger(msg.n) || msg.n < 0 || msg.n > 99999) return null;
+  if (!Number.isInteger(msg.bet) || msg.bet < 0 || msg.bet > 3) return null;
+  return { round: msg.round, n: msg.n, bet: msg.bet };
+}
+
 /** Prüft die Rache-Wahl des Opfers. Gibt { round, name } oder null. */
+/** Der Falsche: {a:'edition'|'vote'|'guess', round, n, choice}. choice ist Text (Thema, Name) oder Index (Raten). */
+export function cleanFalsch(msg) {
+  if (!msg || typeof msg !== 'object') return null;
+  const { a, round, n, choice } = msg;
+  if (!['edition', 'gesehen', 'gesagt', 'bereit', 'vote', 'guess'].includes(a)) return null;
+  if (!Number.isInteger(round) || round < 0 || round > 9999 || !Number.isInteger(n) || n < 0 || n > 99999) return null;
+  if (a === 'guess') return Number.isInteger(choice) && choice >= 0 && choice < 20 ? { a, round, n, choice } : null;
+  return typeof choice === 'string' && choice.length > 0 && choice.length <= 40 ? { a, round, n, choice } : null;
+}
+
+/** Rückmeldung nach dem Spiel: {a: 0|1|2, mode, text}. Ohne Namen, der Text ist freiwillig. */
+export const URTEILE = ['Nochmal!', 'Geht so', 'Nicht meins'];
+export function cleanMeinung(msg) {
+  if (!msg || typeof msg !== 'object' || ![0, 1, 2].includes(msg.a)) return null;
+  if (typeof msg.mode !== 'string' || !/^[a-z]{2,10}$/.test(msg.mode)) return null;
+  const text = typeof msg.text === 'string' ? msg.text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  return { a: msg.a, mode: msg.mode, text };
+}
+
 export function cleanRevenge(msg) {
   if (!msg || typeof msg !== 'object') return null;
   if (!Number.isInteger(msg.round) || msg.round < 0 || msg.round > 9999) return null;

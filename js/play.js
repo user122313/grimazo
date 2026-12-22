@@ -1,12 +1,18 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
-import { PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds } from './game.js';
+import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js';
+import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
+import { VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js';
 import { PlayerNet } from './net.js';
 import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js';
-import { MAX_CLIP_CHARS, cleanClip, cleanReact } from './validate.js';
+import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js';
 import { makeThumb, fillHead } from './thumb.js';
-import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme } from './fx.js';
-import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
+import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, nebel } from './fx.js';
+import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
+import { sfx, unlockAudio, preloadSounds } from './sfx.js';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js';
+import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js';
 
 const STORE_KEY = 'grimazo.player.v1';
 const SELFIE_MAX_SIDE = 800;
@@ -14,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 
-const SCREENS = ['s-join', 's-consent', 's-selfie', 's-wait', 's-reveal', 's-mask', 's-sent', 's-vote', 's-final', 's-judge', 's-quiz', 's-rache'];
+const SCREENS = ['s-join', 's-consent', 's-selfie', 's-wait', 's-reveal', 's-mask', 's-sent', 's-vote', 's-final', 's-judge', 's-quiz', 's-rache', 's-falsch', 's-regeln', 's-rueck', 's-vorsatz'];
 const MIN_CLIP_SECONDS = 3; // vorher lässt sich die Aufnahme nicht beenden
 
 const state = {
@@ -68,8 +74,12 @@ function newToken() {
 function show(id) {
   if (state.screen === 's-mask' && id !== 's-mask') stopMask();
   if (state.screen === 's-selfie' && id !== 's-selfie') stopSelfieCam();
+  const alt = state.screen !== id && SCREENS.find((s) => s !== id && !$(s).hidden);
   state.screen = id;
+  bleibt($(id));
   for (const s of SCREENS) $(s).hidden = s !== id;
+  // Kamera-Bildschirme und die geheime Karte gehen sofort weg, alle anderen weich
+  if (alt) wechsel(['s-mask', 's-selfie', 's-reveal'].includes(alt) ? null : $(alt), SCREENS.indexOf(alt) > SCREENS.indexOf(id));
   window.scrollTo(0, 0);
 }
 
@@ -114,6 +124,10 @@ function route() {
   if (st && st.phase === 'premiere') return showVote();
   if (st && st.phase === 'final') return showFinal();
   if (st && st.phase === 'frage') return showQuiz();
+  if (st && st.phase === 'regeln') return showRegeln();
+  if (st && st.phase === 'falsch') return showFalsch();
+  if (st && st.phase === 'vorsatz') return showVorsatz();
+  if (st && st.phase === 'rueckblick') return showRueck();
   if (st && st.phase === 'rache') return showRache();
   if (st && st.phase === 'play' && st.judge) return showJudge();
   if (state.assign) {
@@ -165,11 +179,29 @@ function disconnect(message) {
   show('s-join');
 }
 
-function onStatus(status) {
+/** Was beim ersten Verbinden schiefgeht, und was man selbst tun kann. */
+const STUCK = {
+  slow: {
+    direkt: 'Das dauert länger als sonst. Geh ins gleiche WLAN wie der Gastgeber. Ich versuche es weiter …',
+    server: 'Ich komme gerade nicht ins Netz. Prüf dein Internet oder wechsle das WLAN. Ich versuche es weiter …',
+  },
+  gaveup: {
+    direkt: 'Eure Geräte finden sich nicht. Geht alle ins gleiche WLAN und tipp nochmal auf „Beitreten“.',
+    server: 'Keine Verbindung ins Netz. Prüf dein Internet oder wechsle das WLAN, dann tipp nochmal auf „Beitreten“.',
+  },
+};
+
+function onStatus(status, why) {
+  if (status === 'slow' || status === 'gaveup') {
+    const text = state.hosting ? 'Der Raum geht gerade nicht auf. Internet prüfen und neu laden.' : STUCK[status][why === 'server' ? 'server' : 'direkt'];
+    if (status === 'gaveup') return disconnect(text);
+    $('join-error').textContent = text;
+    return;
+  }
   state.status = status;
   setPills(status);
   watchHost(status);
-  if (status === 'online') { banner(''); return; }
+  if (status === 'online') { banner(''); if (!state.joined) $('join-error').textContent = ''; return; }
   if (status === 'unsupported') return disconnect('Dieser Browser kann das leider nicht. Nimm Chrome oder Safari.');
   if (status === 'notfound' && !state.joined) return disconnect(state.hosting ? 'Der Raum geht gerade nicht auf. Internet prüfen und neu laden.' : 'Raum nicht gefunden. Stimmt der Code? Ist der Raum noch offen?');
   if (state.joined) banner(status === 'notfound' ? 'Der Raum ist gerade nicht erreichbar. Ich versuche es weiter …' : 'Verbindung weg. Ich verbinde neu …');
@@ -217,6 +249,8 @@ function onMessage(msg) {
       useTheme();
       renderLeitung();
       if (state.screen === 's-wait') renderWait();
+      if (state.lobby && state.lobby.phase === 'lobby' && state.stage && !['regeln', 'play'].includes(state.stage.phase)) frageMeinung(state.lobby.mode);
+      renderMeinung();
       if (state.lobby && state.lobby.phase === 'lobby' && (state.assign || state.stage)) {
         // Runde vorbei: fremdes Gesicht, eigenen Clip und die Clips der anderen wegwerfen
         dropShows(); clearConfetti(); state.finalSig = ''; clearTimeout(finalTimer);
@@ -552,13 +586,13 @@ function renderWait() {
     : tv() ? 'Schau auf den großen Bildschirm. Gleich geht es los.' : 'Alle drin und mit Selfie? Dann tippt einer auf Start.';
   $('btn-redo').hidden = !!playing;
   renderLobbyTools();
-  const list = $('wait-names');
-  list.textContent = '';
-  if (!lobby || !Array.isArray(lobby.players)) return;
-  for (const p of lobby.players.slice(0, 12)) {
-    const li = document.createElement('li');
+  if (!state.stage) lichterStimmen(lobby && Array.isArray(lobby.players) ? lobby.players.length : 0, true); // jeder Spieler ist ein Licht
+  liste($('wait-names'), lobby && Array.isArray(lobby.players) ? lobby.players.slice(0, 12) : [], (p) => cleanName(p.name), (li, p) => {
     const name = cleanName(p.name);
-    li.textContent = name + (p.ready ? ' ✓' : ' …');
+    li.textContent = '';
+    const k = document.createElement('i'), t = document.createElement('span'); t.textContent = name; k.setAttribute('aria-hidden', 'true');
+    if (name === state.name && state.myThumb) { k.className = 'head-foto'; fillHead(k, state.myThumb, name); } else k.textContent = (name[0] || '?').toUpperCase();
+    li.append(k, t); li.setAttribute('aria-label', name + (p.ready ? ', bereit' : ', Selfie fehlt noch'));
     li.classList.toggle('bereit', !!p.ready);
     li.classList.toggle('offline', !p.online);
     li.classList.toggle('ich', name === state.name);
@@ -569,8 +603,7 @@ function renderWait() {
       x.addEventListener('click', () => { if (confirm(`${name} ist nicht verbunden. Entfernen? Das Foto wird gelöscht.`)) sendCtl('kick', name); });
       li.appendChild(x);
     }
-    list.appendChild(li);
-  }
+  });
 }
 
 $('btn-redo').addEventListener('click', () => { selfieReset(''); show(state.consent ? 's-selfie' : 's-consent'); });
@@ -732,6 +765,8 @@ function recIdle() {
   $('rec-hint').textContent = state.maskReady ? `${CLIP_SECONDS} Sekunden. Der Clip läuft bei der Premiere auf den Handys im Raum.` : '';
 }
 
+/** „Brutal 💀“ -> „Brutal“: In der kleinen Kopfzeile bricht das Emoji sonst allein um. */
+const ohneBild = (s) => (s || '').replace(/ \S+$/, '');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function recordButton() {
@@ -892,19 +927,14 @@ function renderSent() {
       : 'Warte, bis alle gedreht haben. Dann startet die Premiere.';
   $('btn-resend').hidden = !error || !c || !c.blob;
   $('btn-again').disabled = sending;
-  const list = $('sent-names');
-  list.textContent = '';
   const lobby = state.lobby;
-  if (!lobby || !Array.isArray(lobby.players)) return;
-  for (const p of lobby.players.slice(0, 12)) {
-    const li = document.createElement('li');
+  liste($('sent-names'), lobby && Array.isArray(lobby.players) ? lobby.players.slice(0, 12) : [], (p) => cleanName(p.name), (li, p) => {
     const name = cleanName(p.name);
     li.textContent = name + (p.clip ? ' ✓' : ' dreht …');
     li.classList.toggle('bereit', !!p.clip);
     li.classList.toggle('offline', !p.online);
     li.classList.toggle('ich', name === state.name);
-    list.appendChild(li);
-  }
+  });
 }
 
 $('btn-resend').addEventListener('click', sendClip);
@@ -924,25 +954,81 @@ function cleanStage(st) {
   if (!st || typeof st !== 'object') return null;
   const round = int(st.round, 0, 9999);
   if (st.phase === 'play') return { phase: 'play', round, haveClip: st.haveClip === true, canSwap: st.canSwap === true, judge: st.judge === true, victim: cleanName(text(st.victim)) };
+  if (st.phase === 'regeln') return { phase: 'regeln', round, mode: REGELN[st.mode] ? st.mode : 'wer', mine: st.mine === true, got: int(st.got, 0, 99), expected: int(st.expected, 0, 99), missing: Array.isArray(st.missing) ? st.missing.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : [] };
+  if (st.phase === 'vorsatz') {
+    if (!['schreiben', 'raten', 'zeigen', 'ende'].includes(st.step)) return null;
+    const names = (list) => (Array.isArray(list) ? list.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : []), r = st.result && typeof st.result === 'object' ? st.result : {};
+    return { phase: 'vorsatz', round, step: st.step, n: int(st.n, 0, 99), total: int(st.total, 0, 99), zahl: int(st.zahl, 1, 2), got: int(st.got, 0, 99), expected: int(st.expected, 0, 99), missing: names(st.missing), left: int(st.left, 0, 60000), fertig: st.fertig === true, strafe: text(st.strafe, 160),
+      text: text(st.text, VORSATZ_MAX), meiner: st.meiner === true, options: names(st.options), mine: typeof st.mine === 'string' ? cleanName(text(st.mine)) : null,
+      result: { autor: cleanName(text(r.autor)), richtig: names(r.richtig), falsch: Array.isArray(r.falsch) ? r.falsch.slice(0, 8).map((x) => ({ name: cleanName(text(x && x.name)), tipp: cleanName(text(x && x.tipp)) })) : [], sieger: names(r.sieger), letzte: names(r.letzte), strafe: text(r.strafe, 160),
+        table: Array.isArray(r.table) ? r.table.slice(0, 8).map((x) => ({ name: cleanName(text(x && x.name)), points: int(x && x.points, 0, 999) })) : [] } };
+  }
+  if (st.phase === 'falsch') {
+    const names = (list) => (Array.isArray(list) ? list.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : []);
+    const steps = ['edition', 'wort', 'reden', 'streit', 'vote', 'reveal', 'raten', 'ende'];
+    if (!steps.includes(st.step)) return null;
+    const out = {
+      phase: 'falsch', round, n: int(st.n, 0, 99999), total: int(st.total, 1, 99), step: st.step,
+      edition: EDITIONS.includes(st.edition) ? st.edition : null, got: int(st.got, 0, 99), expected: int(st.expected, 0, 99),
+      left: int(st.left, 0, 200000), dran: int(st.dran, 0, 99), runden: int(st.runden, 1, 9), fertig: st.fertig === true, mine: st.step === 'edition' ? (EDITIONS.includes(st.mine) ? st.mine : null) : (typeof st.mine === 'string' ? cleanName(text(st.mine)) : null),
+      imposter: st.imposter === true, word: typeof st.word === 'string' ? text(st.word, 60) : null, order: names(st.order),
+      options: st.step === 'edition' ? EDITIONS.slice() : names(st.options),
+      guessOptions: Array.isArray(st.guessOptions) ? st.guessOptions.slice(0, 8).map((w) => text(w, 60)) : [],
+      guess: Number.isInteger(st.guess) ? st.guess : null, result: null,
+    };
+    const r = st.result;
+    if (r && typeof r === 'object') {
+      const WHYS = ['erwischt', 'reingelegt', 'feigling'];
+      out.result = {
+        counts: Array.isArray(r.counts) ? r.counts.slice(0, 8).map((c) => ({ name: cleanName(text(c && c.name)), count: int(c && c.count, 0, 99), by: names(c && c.by) })) : [],
+        accused: typeof r.accused === 'string' ? cleanName(text(r.accused)) : null, caught: r.caught === true,
+        imposter: cleanName(text(r.imposter)), cowards: names(r.cowards),
+        word: typeof r.word === 'string' ? text(r.word, 60) : null, guessed: r.guessed === true, guessWord: typeof r.guessWord === 'string' ? text(r.guessWord, 60) : null,
+        winner: r.winner === 'crew' ? 'crew' : 'falsch', last: r.last === true,
+        punished: Array.isArray(r.punished) ? r.punished.slice(0, 8).map((x) => ({ name: cleanName(text(x && x.name)), why: Array.isArray(x && x.why) ? x.why.filter((w) => WHYS.includes(w)) : [], strafe: text(x && x.strafe, 160) })).filter((x) => x.name) : [],
+        table: Array.isArray(r.table) ? r.table.slice(0, 8).map((x) => ({ name: cleanName(text(x && x.name)), points: int(x && x.points, 0, 999) })) : [],
+      };
+    }
+    return out;
+  }
   if (st.phase === 'frage') {
     const kind = st.kind === 'eo' || st.kind === 'paket' ? st.kind : 'wer';
     const q = kind === 'paket' ? 'Welche Fragen wollt ihr?' : kind === 'eo' ? (Array.isArray(st.q) ? [text(st.q[0], 120), text(st.q[1], 120)] : ['', '']) : text(st.q, 200);
     const names = (list, max = 8) => (Array.isArray(list) ? list.slice(0, max).map((n) => cleanName(text(n))).filter(Boolean) : []);
     const out = {
-      phase: 'frage', round, kind, n: int(st.n, 0, 99999), q, step: st.step === 'reveal' ? 'reveal' : 'vote',
+      phase: 'frage', round, kind, n: int(st.n, 0, 99999), q, step: ['reveal', 'strafe'].includes(st.step) ? st.step : 'vote',
       mine: kind === 'eo' ? (st.mine === 0 || st.mine === 1 ? st.mine : null) : kind === 'paket' ? (PACKS.includes(st.mine) ? st.mine : null) : (typeof st.mine === 'string' ? cleanName(text(st.mine)) : null),
-      mode: st.mode === 'eo' ? 'eo' : 'wer', pack: PACKS.includes(st.pack) ? st.pack : null,
+      mode: ['eo', 'jahr'].includes(st.mode) ? st.mode : 'wer', pack: ALLE_PACKS.includes(st.pack) ? st.pack : null,
       options: kind === 'paket' ? PACKS.slice() : names(st.options), got: int(st.got, 0, 99), expected: int(st.expected, 0, 99), result: null,
+      discussLeft: int(st.discussLeft, 0, 60000), last: st.last === true, rueck: st.rueck === true,
+      victims: st.victims && typeof st.victims === 'object' ? { names: names(st.victims.names), count: int(st.victims.count, 0, 99) } : null,
+      bet: Number.isInteger(st.bet) && st.bet >= 0 && st.bet <= 3 ? st.bet : null, joker: st.joker === true, jokerLeft: st.jokerLeft === true,
+      voteLeft: int(st.voteLeft, 0, 60000), strafe: typeof st.strafe === 'string' ? text(st.strafe, 160) : '', strafe2: typeof st.strafe2 === 'string' ? text(st.strafe2, 160) : '', punished: [],
     };
+    const WHYS = ['gewaehlt', 'wette', 'feigling'];
+    if (Array.isArray(st.punished)) out.punished = st.punished.slice(0, 8).map((x) => ({ name: cleanName(text(x && x.name)), why: Array.isArray(x && x.why) ? x.why.filter((w) => WHYS.includes(w)) : [], strafe: text(x && x.strafe, 160), strafe2: x && typeof x.strafe2 === 'string' ? text(x.strafe2, 160) : '' })).filter((x) => x.name);
     const r = st.result && typeof st.result === 'object' ? st.result : null;
-    if (r && kind === 'wer' && Array.isArray(r.counts)) out.result = { counts: r.counts.slice(0, 8).map((c) => ({ name: cleanName(text(c && c.name)), count: int(c && c.count, 0, 99) })), top: names(r.top) };
+    if (r && kind === 'wer' && Array.isArray(r.counts)) {
+      out.result = {
+        counts: r.counts.slice(0, 8).map((c) => ({ name: cleanName(text(c && c.name)), count: int(c && c.count, 0, 99), by: names(c && c.by) })), top: names(r.top),
+        accused: names(r.accused), safe: names(r.safe), cowards: names(r.cowards),
+        bets: Array.isArray(r.bets) ? r.bets.slice(0, 8).map((b) => ({ name: cleanName(text(b && b.name)), bet: int(b && b.bet, 0, 3), actual: int(b && b.actual, 0, 99), ok: !!(b && b.ok) })) : [],
+      };
+    }
     if (r && kind === 'paket' && Array.isArray(r.counts)) {
       const counts = r.counts.filter((c) => c && PACKS.includes(c.name)).map((c) => ({ name: c.name, count: int(c.count, 0, 99) }));
       const top = Array.isArray(r.top) ? r.top.filter((x) => PACKS.includes(x)).slice(0, 1) : [];
       out.result = { counts, top, tie: !!r.tie };
     }
     if (r && kind === 'eo' && Array.isArray(r.sides)) out.result = { sides: [names(r.sides[0]), names(r.sides[1])], explain: names(r.explain) };
+    if (r && out.result && ['eine', 'gleich'].includes(r.knapp)) out.result.knapp = r.knapp;
     return out;
+  }
+  if (st.phase === 'rueckblick') {
+    const ARTEN = ['knapp', 'strafe', 'doppelt', 'luegner', 'detektiv', 'dran', 'allein'];
+    const karten = (Array.isArray(st.karten) ? st.karten.slice(0, 7) : []).filter((k) => k && ARTEN.includes(k.art))
+      .map((k) => ({ art: k.art, titel: text(k.titel, 80), gross: text(k.gross, 120), text: text(k.text, 420), namen: (Array.isArray(k.namen) ? k.namen.slice(0, 8) : []).map((n) => cleanName(text(n))).filter(Boolean) }));
+    return karten.length ? { phase: 'rueckblick', round, mode: ['eo', 'falsch', 'jahr'].includes(st.mode) ? st.mode : 'wer', i: int(st.i, 0, karten.length), karten } : null;
   }
   if (st.phase === 'rache') {
     const opts = Array.isArray(st.options) ? st.options.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : null;
@@ -971,7 +1057,20 @@ function onStage(raw) {
   const st = cleanStage(raw);
   const before = state.stage;
   state.stage = st;
+  // Dunkler Look nur bei Strafen, Aufdecken und Rache (Samet, 21.12.2026)
+  const drama = !!st && (st.phase === 'rache'
+    || (st.phase === 'frage' && st.step === 'strafe')
+    || (st.phase === 'falsch' && ['reveal', 'raten', 'ende'].includes(st.step)));
+  document.body.classList.toggle('drama', drama);
+  // Jede abgegebene Stimme ist ein Licht. Sonst sind keine Lichter da.
+  const doppeltLaeuft = !!st && st.phase === 'frage' && st.step === 'vote' && !!st.strafe2 && Date.now() < (state.doppeltBis || 0);
+  if (!doppeltLaeuft && (!st || st.phase !== 'frage' || st.step !== 'reveal') && !(st && st.phase === 'vorsatz' && st.step === 'zeigen')) lichterWeg();
+  if (!st) lichterStimmen(state.screen === 's-wait' && state.lobby && Array.isArray(state.lobby.players) ? state.lobby.players.length : 0, true);
+  else lichterStimmen(st.phase === 'frage' && st.step === 'vote' ? st.got : 0);
+  if (!st || !(st.phase === 'falsch' && (st.step === 'raten' || (st.step === 'streit' && st.left <= 15000)))) sfx.heart(false);
   if (!st) return;
+  if (st.phase === 'frage') { startDiscussTick(st.discussLeft); startVoteTick(st); }
+  startFalschTick(st);
   if (st.phase !== 'premiere') state.votedKey = '';
   if (st.phase === 'play' && state.assign && state.assign.round !== st.round) {
     // Neue Runde, die neue Zuteilung ist noch unterwegs: den alten Stand nicht mehr zeigen
@@ -998,11 +1097,11 @@ function onStage(raw) {
   }
   // Fragen-Runde, Rache, Premiere oder Finale: Maske und Aufnahme sind vorbei
   state.redo = false;
-  if (st.phase === 'frage' || st.phase === 'rache') {
+  if (['frage', 'rache', 'falsch', 'vorsatz'].includes(st.phase)) {
     if (state.shows.size) dropShows();
     if (state.assign) { state.assign = null; state.clip = null; dropTargetFace(); }
   }
-  const sceneText = { final: 'Finale!', premiere: 'Premiere!', frage: st.kind === 'eo' ? 'A oder B?' : 'Wer von uns?', rache: 'RACHE' }[st.phase];
+  const sceneText = { final: 'Finale!', premiere: 'Premiere!', frage: MODE_LABELS[st.mode], vorsatz: 'Vorsätze-Raten', rache: 'RACHE', falsch: 'Der Falsche', rueckblick: 'Rückblick' }[st.phase];
   if (st.phase === 'rache' && newPhase) buzz([200, 80, 400]);
   if (newPhase && calm() && st.phase !== 'rache') sceneChange(sceneText);
   route();
@@ -1190,8 +1289,8 @@ function showVote() {
     msg = count || 'Gleich kommt das Ergebnis.';
   } else {
     title = st.judge ? 'Wie sehr bist das DU?' : `Wie sehr ist das ${st.target}?`;
-    msg = st.judge ? 'Du bist Richter: Deine Stimme zählt doppelt. ' : '';
-    msg += withClip ? 'Schau den Clip, dann stimm ab.' : tv() ? 'Schau erst den Clip am großen Bildschirm, dann stimm ab.' : 'Der Clip lädt noch …';
+    msg = st.judge ? 'Du zählst doppelt. ' : '';
+    msg += withClip ? 'Schau, dann stimm ab.' : tv() ? 'Schau erst den Clip am großen Bildschirm, dann stimm ab.' : 'Der Clip lädt noch …';
     box = true;
   }
   const result = st.step === 'result' && !!st.result;
@@ -1244,10 +1343,45 @@ function showQuiz() {
   const key = qid + ':' + st.step;
   const eo = st.kind === 'eo';
   const paket = st.kind === 'paket';
-  const modeName = st.mode === 'eo' ? 'Entweder-oder' : 'Wer von uns?';
-  $('quiz-kind').textContent = paket ? `${modeName} · Abstimmung` : `${modeName} · ${PACK_NAMES[st.pack] || ''} · Frage ${st.n}`;
+  const modeName = MODE_LABELS[st.mode];
+  $('quiz-kind').textContent = paket ? `${modeName} · Abstimmung` : `${modeName}${st.mode === 'jahr' ? '' : ' · ' + ohneBild(PACK_NAMES[st.pack])} · Frage ${st.n} von ${QUIZ_QUESTIONS}`;
   $('quiz-q').textContent = paket ? 'Welche Fragen wollt ihr?' : eo ? 'Was nimmst du?' : st.q;
+  $('quiz-kurz').textContent = st.mode === 'eo' ? 'Geheim wählen, dann wird alles aufgedeckt. Wer in der Minderheit ist, erklärt sich.' : 'Geheim wählen, dann wird alles aufgedeckt. Wer die meisten Stimmen hat, bekommt die Strafe.';
+  const wer = st.kind === 'wer';
+  const voting = st.step === 'vote';
+  // Immer nur eine Sache: erst den Namen wählen, dann kommen Angst-Wette und Joker dazu
+  const gewaehlt = state.quizPick && state.quizPick.key === qid ? true : st.mine !== null;
+  $('s-quiz').classList.toggle('gewaehlt', wer && voting && gewaehlt);
+  $('s-quiz').classList.toggle('strafzeit', st.step === 'strafe');
+  $('quiz-wette').hidden = !(wer && voting && gewaehlt);
+  $('btn-joker').hidden = !(wer && voting && gewaehlt);
+  $('quiz-zeit').hidden = !(wer && voting && state.voteEnd > Date.now());
+  $('quiz-droht').hidden = !(wer && voting && st.strafe);
+  strafeAngesagt($, st);
+  $('s-quiz').classList.toggle('doppelt', !!(voting && st.strafe2));
+  if (voting && st.strafe2 && state.doppeltDa !== qid) { // Lichtmoment auch am Handy: Meistens gibt es keinen großen Bildschirm
+    state.doppeltDa = qid;
+    buzz([120, 80, 120]);
+    if (fxOn() && st.voteLeft > VOTE_MS) {
+      state.doppeltBis = Date.now() + 3200;
+      if (!tv()) sfx.schreiben(schreibDauer(6));
+      lichterSchreiben(DOPPELT_LICHT, 6).then((da) => { if (da && !tv()) sfx.reveal(2); });
+    }
+  }
+  if (!(st.step === 'reveal' && st.result)) $('quiz-knapp').hidden = true;
+  $('quiz-strafe').hidden = st.step !== 'strafe';
+  if (st.step !== 'strafe') $('btn-bild').hidden = true;
+  if (wer && voting) renderWette(st, qid);
+  if (st.step === 'strafe') {
+    $('quiz-choices').hidden = true; $('quiz-held').hidden = true; $('s-quiz').classList.remove('ich-dran', 'mit-held');
+    renderStrafeHandy(st, key);
+    if (state.screen !== 's-quiz') show('s-quiz');
+    keepAwake();
+    return;
+  }
   const reveal = st.step === 'reveal' && st.result;
+  $('s-quiz').classList.toggle('zeigt', !!reveal); $('s-quiz').classList.toggle('mit-held', !!reveal && (wer || paket));
+  if (!reveal) { $('quiz-held').hidden = true; $('s-quiz').classList.remove('ich-dran'); } else if (!wer && !paket) $('quiz-held').hidden = true;
   const box = $('quiz-choices');
   box.hidden = !!reveal;
   box.classList.toggle('zwei', eo);
@@ -1265,7 +1399,8 @@ function showQuiz() {
           const h = document.createElement('small'); h.textContent = PACK_HINTS[choice];
           b.append(t, h);
           b.classList.add('paket-knopf');
-        } else b.textContent = eo ? st.q[choice] : choice;
+        } else if (eo) b.textContent = st.q[choice];
+        else namenKnopf(b, choice);
         b.dataset.choice = String(choice);
         b.addEventListener('click', () => sendPick(choice));
         box.appendChild(b);
@@ -1292,38 +1427,573 @@ function showQuiz() {
         list.appendChild(li);
       }
       const win = st.result.top[0];
-      $('quiz-msg').textContent = win ? `${st.result.tie ? 'Gleichstand, der Zufall sagt: ' : 'Gewonnen hat: '}${PACK_NAMES[win]}` : '';
-      buzz(win === 'gemein' ? [80, 50, 80, 50, 200] : 80);
+      const held = $('quiz-held'), n = document.createElement('b'), z = document.createElement('p');
+      n.textContent = win ? PACK_NAMES[win].toUpperCase() : ''; z.textContent = win ? PACK_HINTS[win] : '';
+      held.replaceChildren(n, z); held.hidden = !win; list.hidden = !!win; replay(held, 'zaehlt');
+      $('quiz-msg').textContent = win && st.result.tie ? 'Gleichstand. Der Zufall hat entschieden.' : '';
+      buzz(win === 'gemein' || win === 'brutal' ? [80, 50, 80, 50, 200] : 80);
+      if (!tv()) sfx.reveal(win === 'gemein' || win === 'brutal' ? 2 : 1);
     } else if (eo) {
       st.result.sides.forEach((names, i) => {
         const li = document.createElement('li');
         const a = document.createElement('span'); a.textContent = st.q[i];
+        const alleN = st.result.sides.flat().length, z = document.createElement('strong'); z.textContent = (alleN ? Math.round(100 * names.length / alleN) : 0) + ' %';
         const b = document.createElement('b'); b.textContent = names.join(', ') || 'keiner';
-        li.append(a, b);
+        li.append(z, a, b); li.classList.add('eo-block'); li.classList.toggle('erklaert', !!names.length && names.every((n) => st.result.explain.includes(n)));
         li.classList.toggle('ich', names.includes(state.name));
         list.appendChild(li);
       });
       const ex = st.result.explain;
-      $('quiz-msg').textContent = ex.includes(state.name) ? 'Du bist in der Minderheit. Erklär dich!' : ex.length ? `${ex.join(' & ')} muss sich erklären!` : 'Schau auf den großen Bildschirm.';
-      if (ex.includes(state.name)) buzz([100, 60, 100]);
+      // Erst die Spannung am großen Bildschirm (1,4 s), dann das Ergebnis am Handy: Alle sehen es im selben Moment.
+      const zeigen = () => {
+        if (state.quizShown !== key || !state.stage || state.stage.step !== 'reveal') return;
+        $('s-quiz').classList.remove('spannt');
+        list.hidden = false; replay(list, 'fx-rein');
+        $('quiz-msg').textContent = ex.includes(state.name) ? 'Du bist in der Minderheit. Erklär dich!' : ex.length ? `${ex.join(' & ')} muss sich erklären!` : 'Schau auf den großen Bildschirm.';
+        if (ex.includes(state.name)) buzz([100, 60, 100]);
+        if (!tv()) sfx.reveal(ex.length ? 2 : 1);
+        if (st.result.knapp === 'eine') knappZeigen('eine', key);
+      };
+      if (fxOn()) { list.hidden = true; $('s-quiz').classList.add('spannt'); $('quiz-msg').textContent = tv() ? 'Schau hoch …' : 'Und die Mehrheit sagt …'; setTimeout(zeigen, 1400); } else zeigen();
     } else {
       for (const c of st.result.counts) {
         const li = document.createElement('li');
-        const a = document.createElement('span'); a.textContent = c.name + (st.result.top.includes(c.name) ? ' 👑' : '');
+        const a = document.createElement('span'); a.textContent = c.name;
         const b = document.createElement('b'); b.textContent = String(c.count);
         li.append(a, b);
+        if (c.by.length) { const v = document.createElement('small'); v.className = 'gewaehlt-von'; v.textContent = 'von ' + c.by.join(', '); li.appendChild(v); }
         li.classList.toggle('oben', st.result.top.includes(c.name));
         li.classList.toggle('ich', c.name === state.name);
         list.appendChild(li);
       }
       const me = st.result.top.includes(state.name);
-      $('quiz-msg').textContent = me ? 'Die meisten haben dich gewählt. Verteidige dich!' : 'Wer wen gewählt hat, bleibt geheim.';
-      if (me) { buzz([80, 60, 80, 60, 200]); confetti({ count: 60 }); }
+      const held = $('quiz-held'), oben = st.result.counts.filter((c) => st.result.top.includes(c.name));
+      held.textContent = ''; held.hidden = !oben.length;
+      if (oben.length) {
+        const n = document.createElement('b'), z = document.createElement('p'), v = document.createElement('ul');
+        n.textContent = oben.map((c) => c.name).join(' & ').toUpperCase(); n.style.fontSize = Math.min(27, Math.max(11, 128 / Math.max(...n.textContent.split(' ').map((x) => x.length)))) + 'vw'; z.textContent = `${oben[0].count} von ${st.got} Stimmen${oben.length > 1 ? ', Gleichstand' : ''}. Gewählt von:`;
+        oben.flatMap((c) => c.by).forEach((name, i) => { const x = document.createElement('li'); x.textContent = name === state.name ? 'dir' : name; x.style.setProperty('--d', fxOn() ? (0.7 + i * 0.55).toFixed(2) + 's' : '0s'); v.appendChild(x); });
+        held.append(n, z, v);
+      }
+      for (const li of [...list.children]) if (li.classList.contains('oben') || li.querySelector('b').textContent === '0') li.remove(); // steht schon groß oben, Nullen sagen nichts
+      list.hidden = !list.children.length;
+      const byMe = st.result.counts.find((c) => c.by.includes(state.name));
+      const safe = st.result.safe.includes(state.name);
+      const myBet = st.result.bets.find((b) => b.name === state.name);
+      const coward = st.result.cowards.includes(state.name);
+      $('quiz-msg').textContent = (safe ? 'Dein Joker rettet dich! ' : me ? (st.mode === 'jahr' ? 'Stimmt das? Gleich erzählst du. ' : 'Verteidige dich! Danach kommt die Strafe. ')
+        : byMe ? `Du hast ${byMe.name} gewählt. Sag laut, warum! ` : 'Jetzt wird diskutiert! ')
+        + (myBet ? (myBet.ok ? `Angst-Wette gewonnen (${myBet.actual}).` : `Angst-Wette verloren: ${myBet.bet === 3 ? '3+' : myBet.bet} getippt, ${myBet.actual} bekommen. Strafe kommt!`) : '')
+        + (coward ? ' Zu spät gewählt: Feigling! Strafe kommt.' : '');
+      if (st.last) $('quiz-msg').textContent += ' Das war die letzte Frage!';
+      // Die Lichter schreiben den Namen, erst dann kommen Ton, Vibration und Konfetti
+      if (!tv() && fxOn() && st.result.top.length) sfx.schreiben(schreibDauer(Math.max(3, Math.min(6, st.got))));
+      lichterSchreiben(st.result.top.join(' & '), st.got).then(() => {
+        if (state.quizShown !== key || !state.stage || state.stage.step !== 'reveal') return;
+        $('s-quiz').classList.toggle('ich-dran', me);
+        if (me) { buzz([80, 60, 80, 60, 200]); confetti({ count: 60 }); }
+        replay(held, 'zaehlt');
+        if (!tv()) { sfx.reveal(st.result.top.length ? 2 : 1); nebel(1); if (fxOn()) held.querySelectorAll('li').forEach((_, i) => setTimeout(() => { if (state.quizShown === key && state.stage && state.stage.step === 'reveal') { sfx.tick(60); buzz(20); } }, 700 + i * 550)); }
+        knappZeigen(st.result.knapp, key);
+      });
     }
     replay(list, 'fx-rein');
   }
   if (state.screen !== 's-quiz') show('s-quiz');
   keepAwake();
+}
+
+/** „Nur eine Stimme Unterschied!“: erst nach dem Namen, überall im selben Moment. */
+function knappZeigen(knapp, key) {
+  if (!knapp) return;
+  const el = $('quiz-knapp');
+  el.textContent = KNAPP_TEXT[knapp]; el.hidden = false; el.classList.add('spaeter');
+  setTimeout(() => {
+    if (state.quizShown !== key || !state.stage || state.stage.step !== 'reveal') return;
+    el.classList.remove('spaeter'); replay(el, 'fx-weich');
+    if (!tv()) sfx.count(2);
+  }, fxOn() ? 1900 : 0);
+}
+
+/** Rückblick: überall dieselbe Karte im selben Moment. Am Ende alle auf einmal, dann kann man das Bild teilen. */
+function showRueck() {
+  const st = state.stage;
+  if (!st || st.phase !== 'rueckblick') return;
+  const fertig = st.i >= st.karten.length || !fxOn(); // ohne Bewegung steht gleich alles da
+  const key = 'rueck:' + st.round + ':' + (fertig ? 'alle' : st.i);
+  if (state.quizShown !== key) {
+    state.quizShown = key;
+    $('s-rueck').classList.toggle('alle', fertig);
+    $('rueck-kind').textContent = fertig ? 'Das war heute los' : 'Rückblick';
+    $('rueck-karten').replaceChildren(...(fertig ? st.karten.slice().reverse() : [st.karten[st.i]]).map((k, i) => rueckKarte(k, i)));
+    $('rueck-msg').textContent = fertig ? (tv() ? 'Noch eine Runde? Drückt „Nochmal!“ am großen Bildschirm.' : 'Noch eine Runde?') : '';
+    if (!fertig && st.karten[st.i].namen.includes(state.name)) buzz([80, 60, 160]);
+    if (!tv()) { if (fertig) sfx.win(); else sfx.reveal(st.i === st.karten.length - 1 ? 2 : 1); }
+    if (fertig && fxOn()) { confetti({ count: 30, x: 0.05, y: 0.55, power: 0.7 }); confetti({ count: 30, x: 0.95, y: 0.55, power: 0.7 }); }
+    const bild = fertig ? st.karten.slice().reverse().find((k) => ['dran', 'allein', 'luegner', 'detektiv'].includes(k.art) && k.namen.length < 4) : null;
+    $('btn-rueck-bild').hidden = !bild;
+    bildFertig(null);
+    if (bild) lichterBild({ name: bild.gross, frage: bild.titel, zeile: bild.text }).then((blob) => {
+      if (state.quizShown === key && blob) bildFertig(blob);
+    });
+  }
+  if (state.screen !== 's-rueck') show('s-rueck');
+  keepAwake();
+}
+
+/** Angst-Wette und Joker beim Wählen. */
+function renderWette(st, qid) {
+  const box = $('quiz-wette-knoepfe');
+  const mine = state.quizBet && state.quizBet.key === qid ? state.quizBet.bet : st.bet;
+  if (box.dataset.key !== qid) {
+    box.dataset.key = qid;
+    box.textContent = '';
+    for (const bet of [0, 1, 2, 3]) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = bet === 3 ? '3+' : String(bet); b.dataset.bet = String(bet);
+      b.addEventListener('click', () => sendBet(bet));
+      box.appendChild(b);
+    }
+  }
+  for (const b of box.children) b.setAttribute('aria-pressed', String(mine !== null && mine !== undefined && String(mine) === b.dataset.bet));
+  const jk = $('btn-joker');
+  const used = st.joker || (state.quizJoker === qid);
+  jk.setAttribute('aria-pressed', String(used));
+  jk.disabled = used || !st.jokerLeft;
+  jk.textContent = used ? 'Joker gesetzt: Du bist sicher' : st.jokerLeft ? 'Joker setzen (1× pro Runde)' : 'Joker schon verbraucht';
+}
+
+function sendBet(bet) {
+  const st = state.stage;
+  if (!st || st.phase !== 'frage' || st.step !== 'vote') return;
+  if (!state.net || !state.net.send({ t: 'bet', round: st.round, n: st.n, bet })) { $('quiz-msg').textContent = 'Gerade keine Verbindung. Gleich nochmal tippen.'; return; }
+  state.quizBet = { key: st.round + ':' + st.n, bet };
+  buzz(25);
+  showQuiz();
+}
+
+$('btn-joker').addEventListener('click', () => {
+  const st = state.stage;
+  if (!st || st.phase !== 'frage' || st.step !== 'vote' || !st.jokerLeft || st.joker) return;
+  if (!confirm('Joker setzen? Wenn du die meisten Stimmen bekommst, bekommst du keine Strafe. Geht nur 1× pro Runde.')) return;
+  if (!state.net || !state.net.send({ t: 'joker', round: st.round, n: st.n })) return;
+  state.quizJoker = st.round + ':' + st.n;
+  buzz([30, 30, 30]);
+  showQuiz();
+});
+
+/** Strafe am Handy: Wer dran ist, sieht seine Aufgabe groß. Alle anderen sehen, wer jetzt was macht. */
+function renderStrafeHandy(st, key) {
+  $('quiz-result').hidden = true;
+  if (state.quizShown === key) return;
+  state.quizShown = key;
+  const mine = st.punished.find((x) => x.name === state.name);
+  const other = st.punished.find((x) => x.name !== state.name);
+  const show = mine || other;
+  const card = $('quiz-strafe');
+  card.textContent = '';
+  const h = document.createElement('h3');
+  h.textContent = mine ? (mine.why.includes('gewaehlt') ? 'Du bist dran!' : mine.why.includes('wette') ? 'Wette verloren!' : 'Nicht gewählt!') : `${other ? other.name : ''} ist dran!`;
+  const p = document.createElement('p');
+  if (show && !mine && !show.strafe2) p.textContent = `„${show.strafe}“`; else strafText(p, show);
+  card.classList.toggle('sicher', !mine);
+  card.append(h, p);
+  replay(card, 'fx-knall');
+  const others = st.punished.filter((x) => x !== show && x.name !== state.name).map((x) => x.name);
+  $('quiz-msg').textContent = (mine ? 'Los, alle schauen zu. ' : 'Du kommst davon. Schau zu und lach. ') + (others.length ? `Auch dran: ${others.join(', ')}.` : '');
+  if (mine) buzz([300, 100, 300, 100, 500]); else buzz(60);
+  if (!tv()) sfx.bass();
+  // Bild zum Teilen gleich vorbereiten: Am iPhone muss das Teilen direkt auf den Tipp folgen
+  const dran = st.punished.find((x) => x.why.includes('gewaehlt'));
+  const zahl = dran && st.result ? st.result.counts.find((c) => c.name === dran.name) : null;
+  $('btn-bild').hidden = !zahl;
+  bildFertig(null);
+  if (zahl) lichterBild({ name: dran.name, stimmen: zahl.count, gesamt: st.result.counts.reduce((s, c) => s + c.count, 0), frage: st.q }).then((blob) => {
+    if (state.quizShown === key && blob) bildFertig(blob);
+  });
+}
+let teilBild = null;
+/** „Bild teilen“ ist erst tippbar, wenn das Bild wirklich da ist. Vorher würde ein Tipp ins Leere gehen. */
+function bildFertig(blob) {
+  teilBild = blob ? new File([blob], 'grimazo.png', { type: 'image/png' }) : null;
+  for (const id of ['btn-bild', 'btn-rueck-bild']) $(id).disabled = !teilBild;
+}
+async function bildTeilen() {
+  if (!teilBild) return;
+  if (navigator.canShare && navigator.canShare({ files: [teilBild] })) {
+    try { await navigator.share({ files: [teilBild] }); } catch {} // abgebrochen: nichts tun
+    return;
+  }
+  const a = document.createElement('a'); // Teilen geht hier nicht: Bild speichern
+  a.href = URL.createObjectURL(teilBild); a.download = 'grimazo.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('btn-bild').addEventListener('click', bildTeilen);
+$('btn-rueck-bild').addEventListener('click', bildTeilen);
+
+/** Countdown beim Wählen (die Zeit kommt vom Host als Rest in ms). */
+let voteTick = 0;
+function startVoteTick(st) {
+  if (voteTick) { clearInterval(voteTick); voteTick = 0; }
+  const on = st.kind === 'wer' && st.step === 'vote' && st.voteLeft > 0;
+  state.voteEnd = on ? Date.now() + st.voteLeft : 0;
+  const el = $('quiz-zeit');
+  el.hidden = !on;
+  if (!on) return;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((state.voteEnd - Date.now()) / 1000));
+    el.textContent = String(left);
+    el.classList.toggle('knapp', left <= 5);
+    if (left <= 5 && left > 0 && el.dataset.last !== String(left)) { buzz(20); if (!tv()) sfx.tick(80); }
+    el.dataset.last = String(left);
+    if (left <= 0) { clearInterval(voteTick); voteTick = 0; }
+  };
+  tick();
+  voteTick = setInterval(tick, 250);
+}
+
+// ---------- Der Falsche am Handy ----------
+
+/** Countdown beim Abstimmen und Raten (Rest kommt vom Host). */
+let falschTick = 0;
+function startFalschTick(st) {
+  if (falschTick) { clearInterval(falschTick); falschTick = 0; }
+  const on = !!st && st.phase === 'falsch' && ['streit', 'vote', 'raten'].includes(st.step) && st.left > 0;
+  state.falschEnd = on ? Date.now() + st.left : 0;
+  const el = $('falsch-zeit');
+  el.hidden = !on;
+  if (!on) return;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((state.falschEnd - Date.now()) / 1000));
+    el.textContent = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left);
+    if (st.step === 'streit') { streitTipp(left); if (left === 15 && el.dataset.last !== '15' && !tv()) sfx.heart(true); }
+    el.classList.toggle('knapp', left <= 5);
+    if (left <= 5 && left > 0 && el.dataset.last !== String(left)) { buzz(20); if (!tv()) sfx.tick(80); }
+    el.dataset.last = String(left);
+    if (left <= 0) { clearInterval(falschTick); falschTick = 0; }
+  };
+  tick();
+  falschTick = setInterval(tick, 250);
+}
+
+function sendFalsch(a, choice) {
+  const st = state.stage;
+  if (!st || st.phase !== 'falsch') return;
+  if (!state.net || !state.net.send({ t: 'falsch', a, round: st.round, n: st.n, choice })) { $('falsch-msg').textContent = 'Gerade keine Verbindung. Gleich nochmal tippen.'; return; }
+  state.falschPick = { key: st.round + ':' + st.n + ':' + st.step + (st.step === 'reden' ? ':' + st.dran : ''), choice };
+  buzz(25);
+  showFalsch();
+}
+
+// Geheimes Wort nur zeigen, solange der Finger drauf ist.
+{
+  const card = $('falsch-karte');
+  const open = (e) => { e.preventDefault(); card.classList.add('offen'); buzz(15); };
+  const close = () => {
+    const war = card.classList.contains('offen'); card.classList.remove('offen');
+    const st = state.stage;
+    if (war && st && st.phase === 'falsch' && st.step === 'wort' && !st.fertig) sendFalsch('gesehen', 'ja'); // alle haben geschaut: es geht von selbst weiter
+  };
+  card.addEventListener('pointerdown', open);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) card.addEventListener(ev, close);
+  card.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+/** Name mit rundem Buchstaben. Kein Foto: Die Selfies gehen laut Einwilligung nur an den Laptop und an den einen Mitspieler. */
+function namenKnopf(b, name) {
+  const k = document.createElement('i'), n = document.createElement('span');
+  k.textContent = (name[0] || '?').toUpperCase(); k.setAttribute('aria-hidden', 'true'); n.textContent = name;
+  b.classList.add('mit-kopf'); b.append(k, n);
+}
+
+// ---------- Vorsätze-Raten am Handy ----------
+
+let vorsatzTick = 0, ideeNr = Math.floor(Math.random() * IDEEN.length);
+function sendVorsatz(m) {
+  const st = state.stage;
+  if (st && state.net && state.net.send({ t: 'vorsatz', round: st.round, n: st.n, ...m })) return true;
+  $('vorsatz-msg').textContent = 'Gerade keine Verbindung. Gleich nochmal tippen.'; return false;
+}
+function showVorsatz() {
+  const st = state.stage;
+  if (!st || st.phase !== 'vorsatz') return;
+  const key = st.round + ':' + st.step + ':' + st.n, neu = state.vorsatzShown !== key, r = st.result, wartet = st.missing.filter((n) => n !== state.name), knoepfe = st.options.join('|');
+  if (neu) { state.vorsatzShown = key; state.zettel = []; state.vorsatzTipp = null; $('vorsatz-feld').value = ''; $('vorsatz-choices').replaceChildren(); $('vorsatz-ende').replaceChildren(); clearInterval(vorsatzTick); }
+  const fertig = st.fertig || state.zettel.length >= st.zahl, schreibt = st.step === 'schreiben' && !fertig;
+  $('vorsatz-kind').textContent = 'Vorsätze-Raten' + (['raten', 'zeigen'].includes(st.step) ? ` · Zettel ${st.n} von ${st.total}` : '');
+  $('vorsatz-form').hidden = !schreibt; $('vorsatz-zeit').hidden = st.step !== 'raten';
+  $('vorsatz-choices').hidden = st.step !== 'raten'; $('vorsatz-ende').hidden = st.step !== 'ende'; $('vorsatz-name').hidden = st.step !== 'zeigen';
+  $('s-vorsatz').classList.toggle('zettel', ['raten', 'zeigen'].includes(st.step));
+  const titel = $('vorsatz-titel'), msg = $('vorsatz-msg');
+  if (st.step === 'schreiben') {
+    titel.textContent = fertig ? 'Dein Zettel ist im Topf.' : state.zettel.length ? 'Und noch einer?' : 'Was willst du 2027 besser machen?';
+    msg.textContent = fertig ? (wartet.length ? `Wir warten auf ${wartet.join(' & ')}.` : 'Gleich geht’s los.') : `Schreib so, dass sie dich nicht gleich erkennen. Der Letzte bekommt: ${r.strafe || st.strafe}`;
+    $('btn-vorsatz-ok').textContent = st.zahl > 1 && !state.zettel.length ? 'Weiter' : 'In den Topf';
+  } else if (st.step === 'raten') {
+    const mine = state.vorsatzTipp || st.mine;
+    titel.textContent = `„${st.text}“`;
+    if (neu || state.vorsatzNamen !== knoepfe) {
+      state.vorsatzNamen = knoepfe; $('vorsatz-choices').replaceChildren(); if (!st.options.includes(state.vorsatzTipp)) state.vorsatzTipp = null; clearInterval(vorsatzTick);
+      for (const name of st.options) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wahl-knopf'; b.dataset.name = name; namenKnopf(b, name); b.addEventListener('click', () => { if (sendVorsatz({ a: 'tipp', name })) { state.vorsatzTipp = name; buzz(25); showVorsatz(); } }); $('vorsatz-choices').appendChild(b); }
+      const bis = Date.now() + st.left, el = $('vorsatz-zeit'), tick = () => { el.textContent = String(Math.max(0, Math.ceil((bis - Date.now()) / 1000))); if (bis <= Date.now()) clearInterval(vorsatzTick); };
+      tick(); vorsatzTick = setInterval(tick, 250); buzz(60); if (!tv()) sfx.whoosh(); replay(titel, 'fx-rein');
+    }
+    for (const b of $('vorsatz-choices').children) b.setAttribute('aria-pressed', String(b.dataset.name === mine));
+    // Auf jedem Handy steht genau dasselbe, sonst verrät ein Blick zur Seite den Schreiber.
+    msg.textContent = mine ? `Getippt. ${st.got} von ${st.expected} sind fertig.` : 'Von wem ist das? Ist es deiner, bleib ernst und tipp irgendwen.';
+  } else if (st.step === 'zeigen') {
+    titel.textContent = `„${st.text}“`;
+    if (neu) {
+      const held = $('vorsatz-name'), fertigText = () => {
+        if (state.vorsatzShown !== key) return;
+        held.textContent = r.autor.toUpperCase(); held.classList.remove('spaeter');
+        const ok = r.richtig.includes(state.name), getippt = r.falsch.some((x) => x.name === state.name);
+        msg.textContent = st.meiner ? (r.falsch.length ? `${r.falsch.length} hast du getäuscht. Und, schaffst du das wirklich?` : 'Alle haben dich erkannt. Schaffst du das wirklich?') : ok ? 'Richtig! Ein Punkt für dich.' : getippt ? 'Daneben. Glaubt ihr, das klappt?' : 'Glaubt ihr, das klappt?';
+        replay(held, 'fx-knall'); buzz(st.meiner ? [80, 60, 200] : ok ? [40, 40, 40] : 60); if (!tv()) { sfx.reveal(2); nebel(1); } if (ok && fxOn()) confetti({ count: 40 });
+      };
+      held.textContent = r.autor.toUpperCase(); held.style.fontSize = Math.min(24, Math.max(11, 120 / Math.max(3, r.autor.length))) + 'vw'; held.classList.add('spaeter'); msg.textContent = 'Das ist von …';
+      if (fxOn()) { if (!tv()) sfx.schreiben(schreibDauer(4)); lichterSchreiben(r.autor, 4).then(fertigText); } else fertigText();
+    }
+  } else {
+    titel.textContent = r.sieger.length ? (r.sieger.length > 1 ? (r.sieger.length > 2 ? `${r.sieger.length} von euch gewinnen!` : `${r.sieger.join(' & ')} gewinnen!`) : r.sieger[0] === state.name ? 'Du gewinnst!' : `${r.sieger[0]} gewinnt!`) : 'Alle gleich gut!';
+    msg.textContent = r.letzte.length ? (r.letzte.length === 1 && r.letzte[0] === state.name ? 'Deine Strafe: ' : `Strafe für ${r.letzte.map((n) => (n === state.name ? 'dich' : n)).join(' & ')}: `) + r.strafe : 'Keiner bekommt eine Strafe.';
+    if (neu) {
+      for (const x of r.table) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = x.name; b.textContent = String(x.points); li.append(a, b); li.classList.toggle('ich', x.name === state.name); $('vorsatz-ende').appendChild(li); }
+      if (!tv()) sfx.win(); if (fxOn()) confetti({ count: 60 });
+    }
+  }
+  if (state.screen !== 's-vorsatz') show('s-vorsatz');
+  keepAwake();
+}
+$('btn-vorsatz-idee').addEventListener('click', () => { ideeNr = (ideeNr + 1) % IDEEN.length; $('vorsatz-feld').value = IDEEN[ideeNr]; buzz(15); });
+$('vorsatz-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const st = state.stage, t = putzen($('vorsatz-feld').value);
+  if (!st || st.step !== 'schreiben') return;
+  if (t.length < 3) { $('vorsatz-msg').textContent = 'Schreib ein paar Wörter, oder tipp auf „Idee“.'; $('vorsatz-feld').focus(); return; }
+  const alle = [...state.zettel, t];
+  if (alle.length >= st.zahl && !sendVorsatz({ a: 'text', texte: alle })) return;
+  state.zettel = alle; $('vorsatz-feld').value = ''; buzz(30); if (alle.length >= st.zahl) $('vorsatz-feld').blur(); showVorsatz();
+});
+
+// ---------- Wie war's? Kommt in der Lobby nach einem Spiel, ein Tipp genügt ----------
+
+const gefragt = new Set(); // jedes Spiel nur einmal, sonst nervt es
+function frageMeinung(mode) { if (gefragt.has(mode) || !MODE_LABELS[mode]) return; gefragt.add(mode); state.meinungFuer = mode; state.meinungWahl = null; renderMeinung(); }
+function renderMeinung() {
+  const an = !!(state.meinungFuer && state.joined && state.lobby && state.lobby.phase === 'lobby');
+  $('meinung').hidden = !an;
+  if (!an) return;
+  $('meinung-titel').textContent = state.meinungWahl === null ? `Wie war „${MODE_LABELS[state.meinungFuer]}“?` : 'Was war gut, was nicht?';
+  $('meinung-wahl').hidden = state.meinungWahl !== null; $('meinung-form').hidden = state.meinungWahl === null;
+}
+URTEILE.forEach((u, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'wahl-knopf'; b.textContent = u; b.addEventListener('click', () => { state.meinungWahl = i; buzz(20); renderMeinung(); }); $('meinung-wahl').appendChild(b); });
+$('meinung-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!state.net || !state.net.send({ t: 'meinung', a: state.meinungWahl, mode: state.meinungFuer, text: $('meinung-text').value })) { banner('Gerade keine Verbindung. Gleich nochmal tippen.'); return; }
+  $('meinung-text').value = ''; state.meinungFuer = null; renderMeinung(); banner('Danke!');
+});
+$('btn-meinung-weg').addEventListener('click', () => { state.meinungFuer = null; renderMeinung(); });
+$('btn-meinungen').addEventListener('click', async () => {
+  const l = state.meinungen || [], z = state.gespraeche || [], name = (m) => MODE_LABELS[m] || m;
+  // Dieses Format liest rueckmeldungen_auswerten.py: Bei Änderungen dort mitziehen.
+  const t = ['GRIMAZO, Rückmeldungen', ...l.map((m) => `${name(m.mode)}: ${URTEILE[m.a]}${m.text ? ' – ' + m.text : ''}`), ...(z.length ? ['', 'So lange habt ihr geredet:', ...z.map((x) => `${x.s} s | ${name(x.mode)} | ${x.q}`)] : [])].join('\n');
+  try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); banner('Kopiert.'); } } catch { /* abgebrochen */ }
+});
+
+function falschChoices(list, label, mine, onPick, disabled = false, mitKopf = false) {
+  const box = $('falsch-choices');
+  box.hidden = false;
+  box.textContent = '';
+  list.forEach((choice, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wahl-knopf';
+    const t = label(choice, i);
+    if (Array.isArray(t)) { const x = document.createElement('b'); x.textContent = t[0]; const h = document.createElement('small'); h.textContent = t[1]; b.append(x, h); b.classList.add('paket-knopf'); }
+    else if (mitKopf) namenKnopf(b, t);
+    else b.textContent = t;
+    b.setAttribute('aria-pressed', String(mine === choice || mine === i));
+    b.disabled = disabled;
+    b.addEventListener('click', () => onPick(choice, i));
+    box.appendChild(b);
+  });
+}
+
+function showFalsch() {
+  const st = state.stage;
+  if (!st || st.phase !== 'falsch') return;
+  const key = st.round + ':' + st.n + ':' + st.step + (st.step === 'reden' ? ':' + st.dran : '');
+  const fresh = state.falschShown !== key;
+  state.falschShown = key;
+  const pick = state.falschPick && state.falschPick.key === key ? state.falschPick.choice : null;
+  const r = st.result;
+  $('s-falsch').classList.toggle('zeigt', !['edition', 'wort', 'reden', 'streit', 'vote'].includes(st.step));
+  $('falsch-kind').textContent = st.step === 'edition' ? 'Der Falsche · Thema wählen' : `Der Falsche · ${ohneBild(EDITION_NAMES[st.edition])} · Runde ${st.n} von ${st.total}`;
+  const card = $('falsch-karte');
+  card.hidden = !['wort', 'reden', 'streit', 'vote'].includes(st.step);
+  card.classList.toggle('klein', st.step !== 'wort');
+  $('falsch-reihum').hidden = $('btn-falsch-ok').hidden = !['reden', 'streit'].includes(st.step); // nach der Auflösung braucht keiner mehr sein Wort
+  card.classList.toggle('falsch-ich', st.imposter);
+  $('falsch-wort').textContent = st.imposter ? `DU BIST DER FALSCHE\nThema: ${EDITION_NAMES[st.edition] || ''}\nTu so, als ob du es weißt!` : st.word || '';
+  $('falsch-choices').hidden = true;
+  $('falsch-ende').hidden = st.step !== 'ende';
+  if (st.step !== 'reveal') { $('falsch-pruefung').hidden = true; document.body.classList.remove('spannung'); }
+  const msg = $('falsch-msg');
+  if (st.step === 'edition') {
+    $('falsch-titel').textContent = 'Welches Thema wollt ihr?';
+    const mine = pick !== null ? pick : st.mine;
+    falschChoices(st.options, (e) => [EDITION_NAMES[e], EDITION_HINTS[e]], mine, (e) => sendFalsch('edition', e));
+    msg.textContent = `${st.got} von ${st.expected} haben gewählt.`;
+  } else if (st.step === 'wort') {
+    const me = st.order.indexOf(state.name), da = pick !== null || st.fertig;
+    $('falsch-titel').textContent = da ? 'Gemerkt?' : 'Schau geheim dein Wort an.';
+    msg.textContent = da ? `Gleich geht’s los, ${me === 0 ? 'du fängst' : (st.order[0] || 'einer') + ' fängt'} an. ${st.got} von ${st.expected} sind bereit.` : 'Danach sagt reihum jeder laut ein Wort, das dazu passt.';
+    if (fresh) buzz(60); // für alle gleich: Das Vibrieren hört man
+  } else if (st.step === 'reden') {
+    const n = st.order.length || 1, name = st.order[st.dran % n], ich = name === state.name, runde = Math.floor(st.dran / n) + 1;
+    $('falsch-titel').textContent = ich ? 'Du bist dran!' : `${name} ist dran.`;
+    msg.textContent = ich ? (runde > 1 ? 'Sag ein neues Wort. Keins doppelt!' : 'Sag laut ein Wort, das dazu passt.') : 'Hör genau hin: Passt das Wort wirklich?';
+    reihum(st.order, name, st.dran % n, `Wort ${runde} von ${st.runden}`);
+    okKnopf('Gesagt', ich && pick === null, () => sendFalsch('gesagt', String(st.dran)));
+    if (fresh && ich) { buzz([120, 60, 120]); replay($('falsch-titel'), 'fx-knall'); }
+  } else if (st.step === 'streit') {
+    const da = pick !== null || st.fertig;
+    $('falsch-titel').textContent = 'Streitet! Wer blufft?';
+    reihum([], '', 0, '');
+    okKnopf(da ? 'Bereit' : 'Ich weiß, wer es ist', true, () => { if (!da) sendFalsch('bereit', 'ja'); }, da);
+    msg.textContent = `${st.got} von ${st.expected} wollen abstimmen.`;
+    if (fresh) { buzz([200, 80, 200]); replay($('falsch-titel'), 'fx-knall'); if (!tv()) sfx.whoosh(); streitTipp(Math.ceil(st.left / 1000)); }
+  } else if (st.step === 'vote') {
+    $('falsch-titel').textContent = 'Wer ist der Falsche?';
+    const mine = pick !== null ? pick : st.mine;
+    falschChoices(st.options, (n) => n, mine, (n) => sendFalsch('vote', n), false, true);
+    msg.textContent = `${st.got} von ${st.expected} haben abgestimmt.`;
+  } else if (st.step === 'reveal' && r) {
+    $('falsch-titel').textContent = 'Wer war es?';
+    msg.textContent = tv() ? 'Schaut auf den großen Bildschirm!' : '';
+    if (fresh) {
+      const da = () => state.falschShown === key;
+      const aufloesen = () => {
+        if (!da()) return;
+        document.body.classList.remove('spannung');
+        const ich = r.imposter === state.name, reingelegt = !r.caught && r.accused === state.name;
+        $('falsch-titel').textContent = `${r.imposter} war der Falsche!`;
+        replay($('falsch-titel'), 'fx-knall');
+        const reihe = $('falsch-pruefung');
+        for (const li of reihe.children) li.classList.toggle('war-es', li.dataset.name === r.imposter);
+        buzz(ich || reingelegt ? [80, 60, 80, 60, 300] : r.caught ? [400] : [200, 80, 200]);
+        if (!tv()) { sfx.reveal(2); nebel(1); }
+        const von = ((r.counts || []).find((c) => c.name === r.imposter) || { by: [] }).by;
+        msg.textContent = ich ? (r.caught ? 'Sie haben dich.' : 'Du kommst davon. Keiner war sich sicher.')
+          : reingelegt ? 'Und alle dachten, du bist es.' : r.caught ? 'Erwischt! Jetzt hat er noch eine Chance.' : von.length ? `Nur ${von.join(' & ')} ${von.length > 1 ? 'hatten' : 'hatte'} recht.` : 'Und keiner hat’s gemerkt.';
+      };
+      buzz([100, 100, 100, 100, 100]);
+      if (!fxOn()) setTimeout(aufloesen, 50);
+      else if (tv()) setTimeout(aufloesen, pruefDauer(r.counts.length) + schreibDauer(4));
+      else pruefenAmHandy(st, r, da, aufloesen);
+    }
+  } else if (st.step === 'raten' && r) {
+    if (st.imposter) {
+      $('falsch-titel').textContent = 'Erwischt! Letzte Chance: Welches Wort war es?';
+      const mine = pick !== null ? pick : st.guess;
+      falschChoices(st.guessOptions, (w) => w, mine, (w, i) => { if (st.guess === null && !(state.falschPick && state.falschPick.key === key)) sendFalsch('guess', i); }, st.guess !== null || pick !== null);
+      msg.textContent = 'Richtig geraten: Du rettest dich. Falsch: Strafe!';
+    } else {
+      $('falsch-titel').textContent = `${r.imposter} rät jetzt das Wort …`;
+      msg.textContent = 'Daumen drücken, dass er es nicht weiß!';
+    }
+    if (fresh && !tv()) sfx.heart(true);
+  } else if (st.step === 'ende' && r) {
+    if (!tv()) sfx.heart(false);
+    $('falsch-titel').textContent = `Das Wort war: ${r.word || ''}`;
+    if (fresh) {
+      const box = $('falsch-ende');
+      box.textContent = '';
+      const mine = r.punished.find((x) => x.name === state.name);
+      const h = document.createElement('h3');
+      h.textContent = r.winner === 'crew' ? 'ERWISCHT!' : r.caught ? 'GERETTET!' : 'DER FALSCHE GEWINNT!';
+      const p = document.createElement('p');
+      p.textContent = mine ? `Deine Strafe: ${mine.strafe}` : 'Du kommst davon.';
+      box.classList.toggle('sicher', !mine);
+      box.append(h, p);
+      replay(box, 'fx-knall');
+      buzz(mine ? [300, 100, 300, 100, 500] : 60);
+      if (!tv()) { sfx.hammer(); if (mine) setTimeout(() => sfx.bass(), 300); }
+    }
+    const others = r.punished.filter((x) => x.name !== state.name).map((x) => x.name);
+    msg.textContent = `${r.imposter} war der Falsche.` + (others.length ? ` Auch dran: ${others.join(', ')}.` : '')
+      + (r.last && r.table.length ? ` Endstand: ${r.table.map((x) => `${x.name} ${x.points}`).join(', ')}.` : '');
+  }
+  if (state.screen !== 's-falsch') show('s-falsch');
+  keepAwake();
+}
+
+/** Wer ist dran, wer war schon: die Reihe unter dem Titel. */
+function reihum(order, dran, stelle, text) {
+  const ol = $('falsch-reihum');
+  if (!order.length) { ol.dataset.art = 'tipp'; return; }
+  ol.dataset.art = 'reihe'; ol.setAttribute('aria-label', text);
+  ol.replaceChildren(...order.map((name, i) => {
+    const li = document.createElement('li'); namenKnopf(li, name);
+    li.classList.toggle('dran', name === dran); li.classList.toggle('war', i < stelle);
+    return li;
+  }));
+}
+function okKnopf(label, zeigen, tun, ruhig = false) {
+  const b = $('btn-falsch-ok');
+  b.textContent = label; b.onclick = tun; b.style.visibility = zeigen ? '' : 'hidden'; b.classList.toggle('ruhig', ruhig); // Platz bleibt, nichts springt
+}
+/** Stoff zum Streiten: alle 20 Sekunden ein neuer Anstoß. */
+const TIPPS = ['„Warum genau dieses Wort?“', 'Wer hat zu lange überlegt?', 'Wessen Wort passt zu allem?', '„Schwör, dass du es kennst!“', 'Wer ist auf einmal so still?', 'Wer hat nur nachgeredet?'];
+let tippNr = -1;
+function streitTipp(left) {
+  const ol = $('falsch-reihum'), i = Math.floor(left / 20) % TIPPS.length;
+  if (ol.dataset.art === 'tipp' && tippNr === i && ol.firstChild) return;
+  tippNr = i; ol.dataset.art = 'tipp';
+  const li = document.createElement('li'); li.textContent = TIPPS[i]; ol.replaceChildren(li);
+}
+
+/** So geht’s: kommt nur, wenn jemand in der Gruppe dieses Spiel noch nie erklärt bekommen hat. */
+function showRegeln() {
+  const st = state.stage;
+  if (!st || st.phase !== 'regeln') return;
+  const key = st.round + ':' + st.mode, neu = state.regelnShown !== key, da = st.mine || state.regelnOk === key;
+  if (neu) {
+    state.regelnShown = key;
+    $('regeln-bild').src = `bilder/${st.mode}.png`;
+    $('regeln-titel').textContent = MODE_LABELS[st.mode];
+    $('regeln-liste').replaceChildren(...REGELN[st.mode].map((t, i) => {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = String(i + 1); s.textContent = t; li.style.setProperty('--i', String(i)); li.append(b, s); return li;
+    }));
+    if (!da && !tv()) sfx.whoosh();
+  }
+  const b = $('btn-gelesen');
+  b.textContent = da ? 'Alles klar' : 'Verstanden'; b.disabled = da;
+  $('regeln-msg').textContent = !da ? '' : !st.missing.filter((n) => n !== state.name).length ? 'Gleich geht’s los.' : `Wir warten auf ${st.missing.filter((n) => n !== state.name).join(' & ')}.`;
+  if (state.screen !== 's-regeln') show('s-regeln');
+  keepAwake();
+}
+$('btn-gelesen').addEventListener('click', () => {
+  const st = state.stage;
+  if (!st || st.phase !== 'regeln' || !state.net || !state.net.send({ t: 'gelesen' })) return;
+  state.regelnOk = st.round + ':' + st.mode; buzz(25); showRegeln();
+});
+
+/** Ohne großen Bildschirm: Einer nach dem anderen wird freigesprochen, dann schreiben die Lichter den Namen. */
+function pruefenAmHandy(st, r, da, fertig) {
+  const alle = r.counts.map((c) => c.name); if (!alle.includes(r.imposter)) alle.push(r.imposter);
+  const reihe = $('falsch-pruefung'), li = new Map(), n = alle.length, takt = pruefTakt(n);
+  reihe.textContent = ''; reihe.hidden = false; document.body.classList.add('spannung');
+  for (const name of alle) { const x = document.createElement('li'); x.dataset.name = name; namenKnopf(x, name); li.set(name, x); reihe.appendChild(x); }
+  const rest = alle.filter((x) => x !== r.imposter).sort((x, y) => (x === r.accused) - (y === r.accused)); // der Beschuldigte so spät wie möglich
+  sfx.spannung(pruefDauer(n));
+  rest.forEach((name, i) => {
+    setTimeout(() => { if (da()) { li.get(name).classList.add('prueft'); sfx.tick(60); $('falsch-titel').textContent = name === state.name ? 'Du?' : `${name}?`; } }, 700 + i * takt);
+    setTimeout(() => { if (da()) { li.get(name).classList.replace('prueft', 'frei'); buzz(30); $('falsch-titel').textContent = 'War es nicht.'; } }, 700 + i * takt + takt * 0.62);
+  });
+  setTimeout(() => { if (!da()) return; $('falsch-titel').textContent = ''; sfx.schreiben(schreibDauer(4)); lichterSchreiben(r.imposter, 4).then(fertig); }, pruefDauer(n));
 }
 
 function sendPick(choice) {
@@ -1335,6 +2005,7 @@ function sendPick(choice) {
   }
   state.quizPick = { key: st.round + ':' + st.n, choice };
   buzz(30);
+  lichtFlug(letzterTipp(), [window.innerWidth / 2, -80]); // deine Stimme fliegt als Licht los
   showQuiz();
 }
 
@@ -1362,9 +2033,11 @@ function showRache() {
         box.appendChild(b);
       }
     }
+    if (st.step === 'choose' && !tv()) sfx.bass();
     if (st.step === 'countdown' && !tv() && calm()) phoneCountdown();
     if (st.step === 'reveal') {
       const me = st.pick === state.name;
+      if (!tv()) sfx.boom();
       buzz(me ? [300, 100, 300] : 120);
       if (!me && st.me) confetti({ count: 70 });
     }
@@ -1434,6 +2107,7 @@ function revealFinal(sig) {
   $('final-title').textContent = won ? 'Du hast gewonnen!' : st.place === 1 ? 'Kein Sieger' : st.place ? `Platz ${st.place}` : 'Runde vorbei';
   $('final-points').textContent = st.place ? `${st.points} Punkte` : '';
   const list = $('final-table');
+  list.classList.toggle('ohne-sieger', !st.table.some((x) => x.points > 0));
   list.textContent = '';
   for (const [i, row] of st.table.entries()) {
     const li = document.createElement('li');
@@ -1494,6 +2168,7 @@ window.addEventListener('message', (e) => {
   if (!hostFrame || e.source !== hostFrame.contentWindow || e.origin !== location.origin) return;
   const d = e.data;
   if (!d || d.grimazo !== 'host') return;
+  if (d.type === 'meinungen' && Array.isArray(d.liste)) { state.meinungen = d.liste.filter((m) => m && URTEILE[m.a]).slice(-80).map((m) => ({ a: m.a, mode: text(m.mode, 10), text: text(m.text, 200) })); state.gespraeche = (Array.isArray(d.gespraeche) ? d.gespraeche : []).slice(-120).map((x) => ({ s: int(x && x.s, 0, 600), mode: text(x && x.mode, 10), q: text(x && x.q, 200) })); $('btn-meinungen').hidden = !state.meinungen.length && !state.gespraeche.length; $('btn-meinungen').textContent = 'Rückmeldungen teilen' + (state.meinungen.length ? ` (${state.meinungen.length})` : ''); return; }
   if (d.type === 'room' && typeof d.code === 'string') {
     const code = normalizeCode(d.code);
     if (!code) return;
@@ -1570,7 +2245,8 @@ function hostJoinForm() {
   $('btn-join').textContent = hosting ? 'Raum öffnen' : 'Beitreten';
 }
 
-const MODE_LABELS = { karte: 'Mit Aufgabe', frei: 'Nur nachmachen', alle: 'Alle gegen einen', wer: 'Wer von uns?', eo: 'Entweder-oder' };
+const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026' };
+const MODE_ORDER = [['Fragen und Verdacht', 'ohne Kamera'], ...['wer', 'falsch', 'vorsatz', 'jahr', 'eo'].map((m) => [m, MODE_LABELS[m]]), ['Gesichtertausch', 'Du bekommst das Gesicht von einem Freund und machst ihn nach'], ...['karte', 'frei', 'alle'].map((m) => [m, MODE_LABELS[m]])];
 
 function joinLink() {
   if (state.joinUrl) return state.joinUrl;
@@ -1603,32 +2279,76 @@ function startWhy(lobby) {
   return '';
 }
 
-/** Lobby ohne großen Bildschirm: Code, QR, Spiel-Art und Start auf jedem Handy. */
+/** Was man auf der Karte liest: ein Satz, der das ganze Spiel erklärt. */
+const MODE_SATZ = {
+  wer: 'Eine Frage. Jeder wählt geheim einen von euch. Wer die meisten Stimmen hat, kriegt die Strafe.',
+  falsch: 'Alle sehen dasselbe Wort, nur einer sieht keins. Er blufft. Findet ihn!',
+  vorsatz: 'Jeder schreibt geheim, was er 2027 besser machen will. Von wem ist welcher Zettel?',
+  jahr: 'Wer hatte 2026 den peinlichsten Moment? Wer die meisten Stimmen hat, muss erzählen.',
+  eo: 'Zwei Seiten, du musst dich entscheiden. Wer in der Minderheit ist, muss sich erklären.',
+  karte: 'Du bekommst das Gesicht von einem Freund und einen Auftrag. Spiel ihn nach!',
+  frei: 'Du bekommst das Gesicht von einem Freund und machst ihn nach. Wer kann es am besten?',
+  alle: 'Alle spielen dieselbe Person. Danach kommt ihre Rache.',
+};
+
+/** Lobby ohne großen Bildschirm, zwei Schritte: erst Freunde reinholen, dann das Spiel aussuchen. */
 function renderLobbyTools() {
   const lobby = state.lobby;
   const on = !!(state.joined && lobby && lobby.tv === false && lobby.phase === 'lobby');
-  $('raum-code').hidden = !on;
-  $('gast-box').hidden = !on;
-  $('lobby-steuer').hidden = !on || !state.hasFace;
+  if (on && state.lobbySchritt === undefined) state.lobbySchritt = state.hosting ? 'holen' : 'wahl'; // wer beitritt, muss keinen einladen
+  const holen = on && state.lobbySchritt === 'holen';
+  $('s-wait').classList.toggle('nur-handys', on);
+  $('raum-code').hidden = $('gast-box').hidden = !holen;
+  $('lobby-steuer').hidden = !on || holen || !state.hasFace;
   if (!on) return;
-  $('raum-code').textContent = 'Raumcode: ' + state.code;
-  drawPhoneQr(joinLink());
+  const n = Array.isArray(lobby.players) ? lobby.players.length : 0, min = Number.isInteger(lobby.min) ? lobby.min : 3;
+  $('wait-title').textContent = holen ? (n < 2 ? 'Hol deine Freunde rein' : n < min ? `Noch ${min - n === 1 ? 'einer fehlt' : (min - n) + ' fehlen'}` : n < 8 ? "Kommt noch wer?" : "Alle drin!") : 'Was spielen wir?';
+  $('raum-code').textContent = state.code;
+  $('raum-code').setAttribute('aria-label', 'Raumcode ' + state.code.split('').join(' '));
+  if (holen) drawPhoneQr(joinLink());
   $('btn-share').hidden = !navigator.share;
-  const chips = $('mode-chips');
-  if (!chips.children.length) {
-    for (const [val, label] of Object.entries(MODE_LABELS)) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.textContent = label; b.dataset.choice = val;
-      b.addEventListener('click', () => { sendCtl('mode', val); buzz(15); });
-      chips.appendChild(b);
-    }
-  }
-  for (const b of chips.children) b.setAttribute('aria-pressed', String(b.dataset.choice === lobby.mode));
+  const box = $('mode-chips');
+  if (!box.children.length) baueKarten(box);
+  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.choice === lobby.mode));
+  [...$('mode-punkte').children].forEach((p, i) => p.classList.toggle('an', box.children[i].dataset.choice === lobby.mode));
+  if (!$('lobby-steuer').hidden && box.dataset.zeigt !== lobby.mode && !kartenFinger) zeigeKarte(lobby.mode, box.dataset.zeigt ? 'smooth' : 'instant');
   const why = startWhy(lobby);
   $('start-why').textContent = why;
   $('btn-ctl-start').disabled = !!why;
-  $('btn-ctl-start').textContent = lobby.mode === 'wer' || lobby.mode === 'eo' ? 'Erste Frage' : 'Start';
+  $('btn-ctl-start').textContent = 'Los geht’s';
 }
+
+let kartenFinger = false, kartenTimer = 0;
+function zeigeKarte(mode, behavior) {
+  const box = $('mode-chips'), b = [...box.children].find((x) => x.dataset.choice === mode);
+  if (!b || !box.clientWidth) return;
+  box.dataset.zeigt = mode;
+  box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: fxOn() ? behavior : 'instant' });
+}
+function baueKarten(box) {
+  for (const [val, label] of MODE_ORDER) {
+    if (!MODE_LABELS[val]) continue;
+    const b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('b'), h = document.createElement('span');
+    b.type = 'button'; b.dataset.choice = val; b.className = 'spiel-karte';
+    im.src = `bilder/${val}.png`; im.alt = ''; t.textContent = label; h.textContent = MODE_SATZ[val];
+    b.append(im, t, h);
+    b.addEventListener('click', () => { kartenFinger = false; zeigeKarte(val, 'smooth'); if (state.lobby.mode !== val) { sendCtl('mode', val); buzz(15); } });
+    box.appendChild(b); $('mode-punkte').appendChild(document.createElement('i'));
+  }
+  // Wischen wählt aus: Die Karte, die in der Mitte liegen bleibt, ist das Spiel (auf allen Handys)
+  const finger = () => { kartenFinger = true; };
+  box.addEventListener('touchstart', finger, { passive: true }); box.addEventListener('wheel', finger, { passive: true });
+  const ruht = () => {
+    if (!kartenFinger) return;
+    const m = box.scrollLeft + box.clientWidth / 2;
+    const b = [...box.children].reduce((x, y) => (Math.abs(y.offsetLeft + y.offsetWidth / 2 - m) < Math.abs(x.offsetLeft + x.offsetWidth / 2 - m) ? y : x));
+    kartenFinger = false; box.dataset.zeigt = b.dataset.choice;
+    if (state.lobby && state.lobby.mode !== b.dataset.choice) { sendCtl('mode', b.dataset.choice); buzz(15); }
+  };
+  box.addEventListener('scroll', () => { clearTimeout(kartenTimer); kartenTimer = setTimeout(ruht, 160); }, { passive: true });
+}
+$('btn-zur-wahl').addEventListener('click', () => { state.lobbySchritt = 'wahl'; renderWait(); });
+$('wait-names').addEventListener('click', (e) => { if (e.target.closest('.weg') || !$('s-wait').classList.contains('nur-handys')) return; state.lobbySchritt = state.lobbySchritt === 'holen' ? 'wahl' : 'holen'; renderWait(); });
 
 let ctlLockUntil = 0;
 function sendCtl(a, v) {
@@ -1636,6 +2356,18 @@ function sendCtl(a, v) {
   if (now < ctlLockUntil || !state.net || !state.net.online) return;
   ctlLockUntil = now + 700;
   state.net.send(v === undefined ? { t: 'ctl', a } : { t: 'ctl', a, v });
+}
+
+/** Diskussionszeit nach dem Auflösen: der Knopf unten zählt mit (die Zeit kommt vom Host als Rest in ms). */
+let discussTick = 0;
+function startDiscussTick(leftMs) {
+  state.discussEnd = Date.now() + (leftMs || 0);
+  if (discussTick) { clearInterval(discussTick); discussTick = 0; }
+  if (!leftMs) return;
+  discussTick = setInterval(() => {
+    renderLeitung();
+    if (Date.now() >= state.discussEnd) { clearInterval(discussTick); discussTick = 0; }
+  }, 500);
 }
 
 /** Welcher Knopf gerade dran ist (sonst drückt man ihn am Laptop). null = keiner. */
@@ -1647,7 +2379,24 @@ function leitungFor(st, lobby) {
     return null;
   }
   if (phase === 'play') return { label: 'Premiere starten', a: 'premiere' };
-  if (phase === 'frage' && st) return st.step === 'reveal' ? { label: st.kind === 'paket' ? 'Erste Frage' : 'Nächste Frage', a: 'quiz' } : { label: 'Auflösen', a: 'quiz' };
+  if (phase === 'frage' && st) {
+    if (st.step === 'vote') return { label: 'Auflösen', a: 'quiz' };
+    if (st.kind === 'paket') return { label: 'Erste Frage', a: 'quiz' };
+    const next = st.last ? (st.rueck ? 'Rückblick' : 'Nochmal!') : 'Nächste Frage';
+    if (st.step === 'strafe') return { label: next, a: 'quiz' };
+    const left = Math.ceil((state.discussEnd - Date.now()) / 1000);
+    const r = st.result;
+    const toPenalty = st.kind === 'wer' && r && (r.accused.length || r.bets.some((b) => !b.ok) || r.cowards.length);
+    return { label: (toPenalty ? (st.mode === 'jahr' && r.accused.length ? 'Erzählen' : 'Zur Strafe') : next) + (left > 0 ? ` (${left})` : ''), a: 'quiz' };
+  }
+  if (phase === 'regeln' && st) return { label: 'Los geht’s', a: 'regeln' };
+  if (phase === 'falsch' && st) {
+    const r = st.result;
+    const label = { edition: 'Thema festlegen', wort: 'Los geht’s', reden: 'Überspringen', streit: 'Abstimmen!', vote: 'Auflösen', reveal: r && r.caught ? 'Letzte Chance' : 'Ergebnis', raten: 'Ergebnis', ende: r && r.last ? 'Rückblick' : 'Nächste Runde' }[st.step];
+    return label ? { label, a: 'falsch' } : null;
+  }
+  if (phase === 'vorsatz' && st) return { label: { schreiben: 'Los geht’s', raten: 'Auflösen', zeigen: st.n >= st.total ? 'Ergebnis' : 'Nächster Zettel', ende: 'Nochmal!' }[st.step], a: 'vorsatz' };
+  if (phase === 'rueckblick' && st) return { label: st.i >= st.karten.length ? 'Nochmal!' : 'Überspringen', a: 'rueck', small: st.i < st.karten.length };
   if (phase === 'final') return lobby.mode === 'alle' ? { label: 'Rache!', a: 'revenge' } : { label: 'Nächste Runde', a: 'round' };
   if (phase === 'rache' && st) {
     if (st.step === 'reveal') return { label: 'Nächste Runde', a: 'round' };
@@ -1670,7 +2419,8 @@ function renderLeitung() {
   renderTakeover();
   if (!on) return;
   const item = leitungFor(state.stage, lobby);
-  const main = $('ctl-main');
+  const main = $('ctl-main'), st = state.stage;
+  main.classList.toggle('ruhig', !!(st && (st.phase === 'regeln' || ['vote', 'edition', 'wort', 'reden', 'streit', 'schreiben', 'raten'].includes(st.step)) && (st.step === 'reden' || st.got < st.expected)) || (item && item.a === 'premiere' && state.screen !== 's-sent')); // solange gewählt wird, drängt der Knopf nicht
   main.hidden = !item;
   if (item) {
     main.textContent = item.label;
@@ -1699,17 +2449,20 @@ function phoneCountdown() {
   for (const t of countTimers) clearTimeout(t);
   const el = $('rache-zahl-h');
   countTimers = [3, 2, 1].map((n, i) => setTimeout(() => {
-    el.hidden = false; el.textContent = String(n); replay(el, 'fx-knall'); buzz(40);
+    el.hidden = false; el.textContent = String(n); replay(el, 'fx-knall'); buzz(40); sfx.count(n);
   }, i * 800));
   countTimers.push(setTimeout(() => { el.hidden = true; }, 2400));
 }
 
-$('ctl-main').addEventListener('click', (e) => { const a = e.currentTarget.dataset.a; if (a) sendCtl(a); });
-$('ctl-lobby').addEventListener('click', () => { if (confirm('Zurück zur Lobby? Die Runde ist dann vorbei.')) sendCtl('lobby'); });
+$('ctl-main').addEventListener('click', (e) => { const a = e.currentTarget.dataset.a, st = state.stage; if (st && st.phase === 'vorsatz' && st.step === 'schreiben' && st.got < st.expected && !confirm('Es schreiben noch nicht alle. Trotzdem weiter?')) return; if (a) sendCtl(a); });
+$('ctl-lobby').addEventListener('click', () => { const st = state.stage, aus = st && (st.phase === 'final' || (st.phase === 'rueckblick' && st.i >= st.karten.length) || (st.phase === 'vorsatz' && st.step === 'ende')); if (aus || confirm('Zurück zur Lobby? Die Runde ist dann vorbei.')) sendCtl('lobby'); });
 $('btn-ctl-start').addEventListener('click', () => sendCtl('start'));
 $('btn-letin').addEventListener('click', () => { sendCtl('letin'); state.takeoverName = ''; renderTakeover(); });
 $('btn-deny').addEventListener('click', () => { sendCtl('deny'); state.takeoverName = ''; renderTakeover(); });
 $('btn-share').addEventListener('click', () => { navigator.share({ title: 'GRIMAZO', text: `Komm in meinen GRIMAZO-Raum: ${state.code}`, url: joinLink() }).catch(() => {}); });
+
+// Töne am Handy erst nach dem ersten Tippen freischalten (Browser-Regel), dann vorladen.
+document.addEventListener('pointerdown', () => { unlockAudio(); if (!tv()) preloadSounds(); }, { once: true });
 
 // ---------- Bildschirm wach halten ----------
 
@@ -1744,6 +2497,7 @@ document.addEventListener('visibilitychange', () => {
   saveStore();
   selfieReset('');
   show('s-join');
+  $('btn-join').disabled = false; // im HTML gesperrt, bis der Code da ist: sonst geht der erste Tipp ins Leere
   if (location.protocol === 'file:') { $('join-error').textContent = 'Bitte nicht per Doppelklick öffnen. Siehe README.'; return; }
   if (typeof Peer !== 'function') { $('join-error').textContent = 'Die Seite konnte nicht ganz laden. Internet prüfen und neu laden.'; $('btn-join').disabled = true; return; }
   // Nach Neuladen im selben Raum: gleich wieder rein.

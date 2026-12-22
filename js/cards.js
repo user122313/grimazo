@@ -7,7 +7,7 @@ export const CARDS = [
   // Ausreden
   'Du kommst 20 Minuten zu spät zum Treffen. Erfind die beste Ausrede.',
   'Erklär deiner Mama, warum dein Zimmer noch nicht aufgeräumt ist.',
-  'Hausübung vergessen. Überzeug den Lehrer, dass es nicht deine Schuld ist.',
+  'Du hast das Gruppengeld verloren. Überzeug alle, dass es nicht deine Schuld ist.',
   'Du hast eine Sprachnachricht in die falsche Gruppe geschickt. Rette dich.',
   'Sag eine Geburtstagsparty ab, mit der absurdesten Ausrede, die dir einfällt.',
   'Dein Handy hat 1 %. Sag deinen Freunden schnell, wo ihr euch trefft.',
@@ -28,7 +28,7 @@ export const CARDS = [
   'Beschwer dich beim Kellner über kalte Pommes.',
   'Die Öffis fahren dir vor der Nase davon. Beschwer dich.',
   'Beschwer dich beim Bäcker, dass die Leberkässemmel viel zu dünn ist.',
-  'Der Automat hat dein Geld geschluckt. Beschwer dich beim Schulwart.',
+  'Der Automat hat dein Geld geschluckt. Beschwer dich beim Automaten.',
   // Angeben
   'Gib mit etwas völlig Normalem an, das du heute geschafft hast.',
   'Prahl mit deinem neuen Rekord in einem Handyspiel.',
@@ -36,18 +36,18 @@ export const CARDS = [
   'Präsentier deine Jause wie ein Sternekoch im Fernsehen.',
   'Erklär, warum du der beste Beifahrer der Welt bist.',
   // Gefühle
-  'Morgen ist schulfrei. Ruf sofort deine Freunde an und verkünde es.',
+  'Deine Lieblingsband spielt morgen in deinem Wohnzimmer. Ruf sofort deine Freunde an und verkünde es.',
   'Dein Paket ist nach zwei Wochen endlich da. Zeig deine Freude.',
   'Dir wurde das Serienfinale gespoilert. Halt eine Trauerrede für die Serie.',
   'Jemand hat dein Eis aus dem Gefrierfach gegessen. Stell die Familie zur Rede.',
-  // Alltag Schule
-  'Halt ein Referat über Kaugummi, als wäre es Weltgeschichte.',
-  'Du wirst aufgerufen und weißt die Antwort nicht. Bluff dich durch.',
-  'Erklär der Klasse, warum Gruppenarbeiten unfair sind.',
+  // Bluffen
+  'Halt eine Rede über Kaugummi, als wäre es Weltgeschichte.',
+  'Du hast bei der Geschichte nicht zugehört und sollst was dazu sagen. Bluff dich durch.',
+  'Erklär allen, warum du die Rechnung heute nicht zahlst.',
   // Alltag Familie
   'Überred deine Eltern, dass du heute länger wegbleiben darfst.',
   'Du hast den Geburtstag deiner Tante vergessen. Ruf an und rette die Lage.',
-  'Erzähl deinen Schultag wie den Trailer zu einem Actionfilm.',
+  'Erzähl deinen Tag wie den Trailer zu einem Actionfilm.',
   // Alltag Fußball
   'Du hast gerade das Siegtor geschossen. Gib das Interview danach.',
   'Diskutier mit dem Schiri über eine klare Fehlentscheidung.',

@@ -1,6 +1,34 @@
-// Kleine Töne aus dem Browser selbst (Web Audio). Keine Sound-Dateien nötig.
+// Töne: kleine Klicks aus dem Browser (Web Audio), die großen Momente als MP3 aus sfx/
+// (Pixabay-Lizenz, siehe sfx/LIZENZ.txt). Feedback 20.12.2026: dramatischer.
 let ctx = null;
 let muted = false;
+
+const FILES = ['tick', 'impact', 'revenge', 'swoosh', 'win', 'drumroll', 'gasp', 'vineboom', 'riser', 'herz', 'hammer', 'schreiben', 'treffer', 'tief', 'tipp'];
+const VOL = { tick: 0.9, impact: 1, revenge: 1, swoosh: 0.7, win: 0.9, drumroll: 0.8, gasp: 0.9, vineboom: 1, riser: 0.8, herz: 0.75, hammer: 1, schreiben: 0.95, treffer: 0.9, tief: 0.95, tipp: 0.55 };
+const pool = {};
+function audioFor(name) {
+  if (typeof Audio === 'undefined') return null;
+  let list = pool[name];
+  if (!list) { const a = new Audio(new URL('../sfx/' + name + '.mp3', import.meta.url).href); a.preload = 'auto'; list = pool[name] = [a]; }
+  let a = list.find((x) => x.paused || x.ended);
+  if (!a) { if (list.length >= 3) a = list[0]; else { a = list[0].cloneNode(); list.push(a); } }
+  return a;
+}
+/** Spielt eine Ton-Datei. delay in Sekunden. */
+function file(name, { vol = 1, delay = 0 } = {}) {
+  if (muted || !FILES.includes(name)) return;
+  const go = () => {
+    if (muted) return;
+    const a = audioFor(name);
+    if (!a) return;
+    a.volume = Math.min(1, (VOL[name] || 1) * vol);
+    try { a.currentTime = 0; } catch {}
+    const p = a.play(); if (p && p.catch) p.catch(() => {});
+  };
+  if (delay > 0) setTimeout(go, delay * 1000); else go();
+}
+/** Lädt die Dateien vor, damit der erste große Moment nicht hängt. */
+export function preloadSounds() { for (const n of FILES) audioFor(n); }
 
 /** Muss einmal nach einem Klick laufen, sonst bleibt der Browser stumm. */
 export function unlockAudio() {
@@ -10,7 +38,18 @@ export function unlockAudio() {
   } catch { ctx = null; }
 }
 
-export function setMuted(on) { muted = !!on; }
+export function setMuted(on) { muted = !!on; if (muted) stopHeart(); }
+
+// Herzschlag als Schleife: läuft beim Wählen, bis er gestoppt wird.
+let heart = null;
+function startHeart(fast = false) {
+  if (muted || typeof Audio === 'undefined') return;
+  if (!heart) { heart = new Audio(new URL('../sfx/herz.mp3', import.meta.url).href); heart.loop = true; heart.preload = 'auto'; }
+  heart.volume = VOL.herz;
+  heart.playbackRate = fast ? 1.35 : 1;
+  if (heart.paused) { try { heart.currentTime = 0; } catch {} const p = heart.play(); if (p && p.catch) p.catch(() => {}); }
+}
+function stopHeart() { if (heart && !heart.paused) heart.pause(); }
 
 function tone(freq, start, dur, { type = 'sine', gain = 0.18, slideTo = null } = {}) {
   if (!ctx || muted) return;
@@ -32,38 +71,44 @@ export const sfx = {
   join() { tone(420, 0, 0.12, { type: 'triangle', slideTo: 760 }); },
   ready() { tone(660, 0, 0.1, { type: 'triangle' }); tone(990, 0.09, 0.18, { type: 'triangle' }); },
   leave() { tone(380, 0, 0.2, { type: 'triangle', slideTo: 190 }); },
-  click() { tone(520, 0, 0.05, { type: 'square', gain: 0.07 }); },
+  click() { file('tipp'); },
+  /** Herzschlag, bis es feststeht, dann kurz Stille vor dem Schlag. */
+  spannung(ms = 2500) { if (muted) return; startHeart(true); setTimeout(stopHeart, Math.max(0, ms - 180)); },
   result() {
     for (let i = 0; i < 6; i++) tone(180 + i * 40, i * 0.06, 0.07, { type: 'square', gain: 0.06 });
     tone(880, 0.4, 0.35, { type: 'triangle', gain: 0.2 });
   },
-  win() {
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.14, 0.2, { type: 'triangle', gain: 0.2 }));
-    tone(1319, 0.6, 0.6, { type: 'triangle', gain: 0.22 });
-  },
+  win() { file('win'); },
   /** Ein Tick beim Hochzählen. Die Tonhöhe steigt mit der Zahl (0..100). */
   tick(v = 50) { tone(260 + v * 6, 0, 0.035, { type: 'square', gain: 0.045 }); },
   /** Countdown vor dem Clip: 3, 2, 1. */
-  count(n = 1) { tone(n <= 1 ? 880 : 520, 0, 0.12, { type: 'triangle', gain: 0.16 }); },
+  count(n = 1) { file(n <= 1 ? 'impact' : 'tick'); },
   /** Jemand schickt eine Reaktion. */
   pop() { tone(700 + Math.random() * 500, 0, 0.07, { type: 'sine', gain: 0.07, slideTo: 1500 }); },
   /** Das Ergebnis steht. stark: 0 = mau, 1 = gut, 2 = Volltreffer. */
   reveal(stark = 1) {
     if (stark <= 0) { tone(330, 0, 0.22, { type: 'triangle', slideTo: 247 }); tone(247, 0.2, 0.4, { type: 'triangle', slideTo: 175, gain: 0.16 }); return; }
-    tone(660, 0, 0.12, { type: 'triangle', gain: 0.2 });
-    tone(880, 0.1, stark > 1 ? 0.14 : 0.35, { type: 'triangle', gain: 0.2 });
-    if (stark > 1) { tone(1109, 0.22, 0.14, { type: 'triangle', gain: 0.2 }); tone(1319, 0.34, 0.55, { type: 'triangle', gain: 0.22 }); }
+    if (stark === 1) { file('impact', { vol: 0.8 }); return; }
+    file('treffer'); file('tief');
   },
+  /** Spannung vor dem Auflösen. */
+  drumroll() { file('drumroll'); },
+  /** Herzschlag an (fast = schneller, z. B. in den letzten Sekunden) oder aus. */
+  heart(on = true, fast = false) { if (on) startHeart(fast); else stopHeart(); },
+  /** Schlag beim Aufdecken in „Der Falsche“. */
+  hammer() { file('hammer'); file('impact', { vol: 0.7, delay: 0.05 }); },
+  /** Die Lichter schreiben einen Namen, wie im Video. ms: so lange dauert es, bis er dasteht (Schlag im Ton bei 1,65 s). */
+  schreiben(ms = 1650) { file('schreiben', { delay: Math.max(0, ms - 1650) / 1000 }); },
   /** Der Vorhang fährt zu: Wechsel in die nächste Phase. */
-  curtain() { tone(200, 0, 0.3, { type: 'sawtooth', gain: 0.04, slideTo: 620 }); tone(392, 0.32, 0.1, { type: 'triangle', gain: 0.14 }); tone(587, 0.42, 0.16, { type: 'triangle', gain: 0.16 }); },
+  curtain() { file('swoosh'); },
   /** Ein Platz fährt aufs Podest. platz: 3, 2 oder 1 (je besser, desto höher der Ton). */
-  step(platz = 3) { const f = platz <= 1 ? 660 : platz === 2 ? 495 : 392; tone(f * 0.5, 0, 0.5, { type: 'triangle', gain: 0.16, slideTo: f }); tone(f, 0.45, 0.16, { type: 'triangle', gain: 0.18 }); },
+  step(platz = 3) { file(platz <= 1 ? 'impact' : 'tick', { vol: platz <= 1 ? 1 : 0.75 }); },
   /** Vorhang auf: die Premiere beginnt. */
-  whoosh() { tone(160, 0, 0.45, { type: 'sawtooth', gain: 0.05, slideTo: 900 }); tone(784, 0.4, 0.3, { type: 'triangle', gain: 0.18 }); },
+  whoosh() { file('swoosh'); },
   /** Tiefer Bass-Schlag: Die Rache beginnt. */
-  bass() { tone(110, 0, 0.9, { type: 'sine', gain: 0.5, slideTo: 38 }); tone(55, 0, 1.1, { type: 'triangle', gain: 0.35, slideTo: 30 }); tone(1800, 0, 0.05, { type: 'square', gain: 0.05, slideTo: 200 }); },
+  bass() { file('revenge'); },
   /** Knall bei der Enthüllung des nächsten Opfers. */
-  boom() { tone(90, 0, 0.7, { type: 'sine', gain: 0.5, slideTo: 35 }); tone(392, 0.05, 0.18, { type: 'sawtooth', gain: 0.08 }); [523, 622, 784].forEach((f, i) => tone(f, 0.15 + i * 0.1, 0.3, { type: 'triangle', gain: 0.18 })); },
+  boom() { file('vineboom'); file('gasp', { delay: 0.5 }); },
   shuffle() {
     for (let i = 0; i < 14; i++) tone(300 + Math.random() * 700, i * 0.13, 0.09, { type: 'square', gain: 0.06 });
     tone(520, 1.9, 0.12, { type: 'triangle' });

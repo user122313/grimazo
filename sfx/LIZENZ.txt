@@ -1,0 +1,23 @@
+Töne in diesem Ordner, Stand 20.12.2026:
+
+1) tap, select, join: Kenney (www.kenney.nl), „Interface Sounds“ und „Digital Audio“, Lizenz CC0.
+   https://creativecommons.org/publicdomain/zero/1.0/
+
+2) tick, impact, revenge, swoosh, win, drumroll, gasp, vineboom, riser, herz, hammer: Pixabay, Pixabay Content License
+   (kostenlos, auch kommerziell, ohne Namensnennung; nicht einzeln weiterverkaufen). https://pixabay.com/service/license-summary/
+   Quellen (gekürzt, gemischt und lautstärke-angeglichen mit ffmpeg):
+   - Braam (DRAGON-STUDIO) https://pixabay.com/sound-effects/horror-braam-463208/
+   - Cinematic Boom (LordSonny) https://pixabay.com/sound-effects/film-special-effects-cinematic-boom-171285/
+   - Cinematic Impact Boom 05 (Universfield) https://pixabay.com/sound-effects/film-special-effects-cinematic-impact-boom-05-352465/
+   - Cinematic Boom 03 (DRAGON-STUDIO) https://pixabay.com/sound-effects/film-special-effects-cinematic-boom-03-414569/
+   - VINE BOOM (Bithuh) https://pixabay.com/sound-effects/film-special-effects-vine-boom-392646/
+   - drum roll 3 (LazyChillZone) https://pixabay.com/sound-effects/film-special-effects-drum-roll-3-228357/
+   - Sting, rimshot, drum roll (freesound_community) https://pixabay.com/sound-effects/musical-sting-rimshot-drum-roll-smooth-100369/
+   - Crowd Shocked Reaction (Universfield) https://pixabay.com/sound-effects/people-crowd-shocked-reaction-352766/
+   - Heavy Whoosh 02 (DRAGON-STUDIO) https://pixabay.com/sound-effects/film-special-effects-heavy-whoosh-02-414578/
+   - Cinematic Riser 01 (DRAGON-STUDIO) https://pixabay.com/sound-effects/film-special-effects-cinematic-riser-01-414574/
+   - Intense Cinematic Heartbeat (LensPulse) https://pixabay.com/sound-effects/film-special-effects-intense-cinematic-heartbeat-sound-effect-584627/
+   - Gavel of Justice (IntrepidMedia) https://pixabay.com/sound-effects/film-special-effects-gavel-of-justice-124029/
+
+3) schreiben: levyx „sounds“ (GitHub), Lizenz CC0 1.0. Gemischt aus zip-out-soft, whoosh-medium-soft, impact-medium-soft,
+   bass-808-short, shimmer-short-bright, boom-hit-medium. Dieselben Klänge laufen im Video, wenn die Lichter BEN schreiben.

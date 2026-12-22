@@ -1,0 +1,209 @@
+/* Handy zuerst (22.12.2026). Ein Bildschirm, eine Aufgabe. Keine Linien, runde Formen, nichts springt. */
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Startseite */
+.landing-box { gap: 0; min-height: 88dvh; grid-template-rows: 1fr auto auto auto auto auto 1fr auto; align-content: center; }
+.landing .logo { grid-row: 2; } .landing .claim { grid-row: 3; margin: 0.9rem 0 0; font-size: 1.25rem; } .landing .was { grid-row: 4; margin: 0.5rem 0 2.4rem; font-weight: 500; color: var(--leise); }
+.landing a.btn.gross { grid-row: 5; width: 100%; min-height: 4.2rem; font-size: 1.5rem; border: 0; background: linear-gradient(150deg, #ff5b8f, #ff2f74); color: #fff; box-shadow: 0 0 3rem rgba(255, 47, 116, 0.45); }
+.landing .oder-code { grid-row: 6; margin: 1.8rem 0 0.7rem; color: var(--leise); font-weight: 500; }
+.landing form { grid-row: 7; align-self: start; margin: 0; grid-template-columns: 1fr auto; gap: 0.6rem; }
+.landing form .feld input.code { width: 100%; min-height: 3.6rem; border: 0; border-radius: 99px; padding: 0 1rem 0 1.4rem; font-size: 1.35rem; letter-spacing: 0.22em; text-align: left; background: rgba(255, 246, 229, 0.08); }
+.landing form .btn { width: auto; min-height: 3.6rem; padding: 0 1.4rem; font-size: 1.1rem; border: 0; background: rgba(255, 246, 229, 0.14); box-shadow: none; color: var(--papier); }
+.landing form .btn::after { content: none !important; }
+.landing form .fehler { grid-column: 1 / -1; margin: 0; }
+.landing form .fehler:empty { display: none; }
+.landing a.btn.flach { grid-row: 8; font-size: 0.95rem; text-decoration: none; opacity: 0.7; }
+
+/* Lobby nur mit Handys */
+#s-wait.nur-handys { height: 100dvh; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+#s-wait.nur-handys .screen-mitte { display: grid; grid-template-rows: auto auto minmax(0, 1fr); align-content: stretch; gap: 0.9rem; min-height: 0; }
+#s-wait.nur-handys .ich-kopf, #s-wait.nur-handys #wait-text { display: none; }
+#s-wait.nur-handys #wait-title { order: 2; margin: 0.2rem 0 0; font-size: clamp(1.7rem, 7.6vw, 2.2rem); text-align: center; text-wrap: balance; }
+#s-wait.nur-handys .namen { order: 1; flex-wrap: nowrap; justify-content: safe center; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; cursor: pointer; padding: 0.5rem 0 0; min-height: 4.9rem; }
+#s-wait.nur-handys .namen li, .namen li.bereit { background: none; color: var(--papier); outline: 0; }
+#s-wait.nur-handys .namen li { flex: 0 1 4.4rem; min-width: 3.4rem; display: grid; justify-items: center; align-content: start; gap: 0.3rem; padding: 0; font-size: 0.85rem; font-weight: 600; opacity: 0.45; position: relative; }
+#s-wait.nur-handys .namen li.bereit { opacity: 1; }
+.namen li > i { display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: 50%; border: 0; overflow: hidden; background: linear-gradient(150deg, #ff5b8f, #7c3de8); color: #fff; font: 800 1.4rem/1 var(--display); box-shadow: none; }
+.namen li > i img, .namen li > i canvas { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+#s-wait.nur-handys .namen li.ich > i { box-shadow: 0 0 1.4rem rgba(255, 47, 116, 0.7); }
+#s-wait.nur-handys .namen li > span { max-width: 4.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.namen li .weg { position: absolute; top: -0.4rem; right: 0; min-width: 1.6rem; min-height: 1.6rem; border-radius: 50%; background: #2a1560; }
+#s-wait:not(.nur-handys) .namen { justify-content: center; } #s-wait:not(.nur-handys) .namen li { display: grid; justify-items: center; gap: 0.3rem; background: none; color: var(--papier); outline: 0; }
+
+#s-wait.nur-handys .gast-box:not([hidden]) { order: 3; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; justify-items: center; gap: 0.8rem; padding: 0; border: 0; background: none; box-shadow: none; transform: none; min-height: 0; }
+.gast-box::before, .gast-box::after { content: none; }
+.gast-box .gast-qr { align-self: center; width: auto; height: min(100%, 15rem, 60vw); aspect-ratio: 1; border-radius: 2rem; box-shadow: 0 0 5rem rgba(124, 61, 232, 0.6), 0 0 1.8rem rgba(255, 47, 116, 0.3); }
+.gast-box .raum-code { margin: 0; font: 800 3.2rem/1 var(--display); letter-spacing: 0.2em; text-indent: 0.2em; }
+.gast-box .btn { width: 100%; } .gast-box .btn.papier { border: 0; min-height: 3.2rem; }
+
+#s-wait.nur-handys .lobby-steuer:not([hidden]) { order: 3; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 0.7rem; min-height: 0; min-width: 0; }
+.spiel-karten { display: flex; gap: 0.9rem; margin-inline: -1.25rem; padding: 0.6rem 11vw; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; min-height: 0; position: relative; }
+.spiel-karten::-webkit-scrollbar, .namen::-webkit-scrollbar { display: none; }
+.spiel-karte { flex: 0 0 100%; scroll-snap-align: center; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; align-content: end; gap: 0.5rem; min-height: 0; padding: 0.8rem 1.3rem 1.5rem; border: 0; border-radius: 2.4rem; color: var(--papier); font: inherit; text-align: center; cursor: pointer; background: linear-gradient(170deg, #35197c, #1b0b45); opacity: 0.6; transform: scale(0.94); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s, box-shadow 0.45s; }
+.spiel-karte[aria-pressed="true"] { opacity: 1; transform: none; background: linear-gradient(165deg, #ff4d86, #b32ad0 78%, #6a35d8); box-shadow: 0 0 2.6rem rgba(255, 47, 116, 0.42); }
+.spiel-karte img { width: auto; max-width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.spiel-karte[aria-pressed="true"] img { animation: schwebt 4.5s ease-in-out infinite alternate; }
+@keyframes schwebt { from { transform: translateY(3%) rotate(-2deg); } to { transform: translateY(-3%) rotate(2deg); } }
+.spiel-karte b { font: 800 clamp(1.7rem, 7.6vw, 2.2rem)/1.05 var(--display); }
+.spiel-karte span { min-height: 4.05em; font-size: 1.05rem; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.spiel-punkte { display: flex; justify-content: center; gap: 0.5rem; }
+.spiel-punkte i { width: 0.5rem; height: 0.5rem; border-radius: 99px; background: rgba(255, 246, 229, 0.25); transition: width 0.3s, background 0.3s; }
+.spiel-punkte i.an { width: 1.5rem; background: #ff4d86; }
+#start-why { min-height: 1.4em; margin: 0; text-align: center; font-size: 0.95rem; }
+#s-wait.nur-handys #lobby-steuer #btn-ctl-start { position: relative; bottom: auto; box-shadow: 0 0 2.4rem rgba(255, 47, 116, 0.4); }
+#s-wait.nur-handys #lobby-steuer #btn-ctl-start:disabled { box-shadow: none; border: 0; background: rgba(255, 246, 229, 0.08); }
+#s-wait.nur-handys .screen-fuss { display: flex; justify-content: center; gap: 1.2rem; padding-block: 0.1rem 0.5rem; }
+#s-wait.nur-handys .screen-fuss .btn { width: auto; min-height: 2.75rem; padding: 0 0.4rem; font-size: 0.85rem; text-decoration: none; opacity: 0.65; }
+
+/* Im Spiel: Frage groß in der Mitte, Zeit klein daneben */
+#s-quiz .screen-mitte, #s-falsch .screen-mitte { text-align: center; }
+#s-quiz .frage-text, #s-falsch .frage-text { max-width: none; text-align: center; text-wrap: balance; font-size: clamp(1.7rem, 7.4vw, 2.2rem); }
+#quiz-kind, #falsch-kind { font-size: 0.9rem; }
+#s-quiz .zeit-gross, #s-falsch .zeit-gross { justify-self: center; margin: 0 auto; font-size: 1.9rem; }
+#s-quiz .wahl-liste button, #s-falsch .wahl-liste button { border: 0; }
+.wahl-liste .paket-knopf { text-align: center; }
+#s-quiz .wahl-liste:has(.mit-kopf), #s-falsch .wahl-liste:has(.mit-kopf) { gap: 0.6rem; }
+#s-quiz .wahl-liste .mit-kopf, #s-falsch .wahl-liste .mit-kopf { min-height: 5.8rem; border-radius: 1.6rem; }
+#s-quiz .wahl-liste:has(.mit-kopf:nth-child(3):last-child), #s-falsch .wahl-liste:has(.mit-kopf:nth-child(3):last-child), .wahl-liste:has(.mit-kopf:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#s-quiz .wahl-liste:has(.mit-kopf:nth-child(3):last-child) .mit-kopf, #s-falsch .wahl-liste:has(.mit-kopf:nth-child(3):last-child) .mit-kopf, .wahl-liste:has(.mit-kopf:nth-child(5)) .mit-kopf { grid-column: auto; }
+#s-quiz .wette { border: 0; border-radius: 1.6rem; padding: 0.8rem 1rem; }
+#s-quiz .wette .klein { display: none; }
+#s-quiz p.droht { font-size: 1rem; padding: 0.7rem 1rem; }
+#s-falsch .wort-karte { min-height: 9rem; border-radius: 2.4rem; font-size: 1.3rem; }
+#s-falsch .wort-karte.falsch-ich.offen { background: linear-gradient(160deg, #3a1d86, #1d0c4a); } /* offen gleiche Farbe wie bei allen, sonst sieht man es von der Seite */
+#falsch-msg { white-space: pre-line; }
+.leitung { border: 0; } .leitung .btn { border: 0; }
+
+/* Auflösung „Wer von uns?“: der Name riesig, dann einer nach dem anderen, wer ihn gewählt hat */
+#s-quiz.mit-held .frage-text { font-size: 1.15rem; font-weight: 600; color: var(--leise); }
+.held { display: grid; justify-items: center; gap: 0.6rem; margin: 1.2rem 0 0.6rem; }
+.held > b { max-width: 100%; font: 800 clamp(3rem, 19vw, 5.6rem)/0.95 var(--display); overflow-wrap: anywhere; text-shadow: 0 0 2.6rem rgba(255, 47, 116, 0.75); }
+.held p { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--leise); }
+.held ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 0; padding: 0; min-height: 3rem; }
+.held li { padding: 0.6rem 1.2rem; border-radius: 99px; background: linear-gradient(150deg, #ff5b8f, #ff2f74); color: #fff; font-size: 1.25rem; font-weight: 800; box-shadow: 0 0 1.4rem rgba(255, 47, 116, 0.45); }
+.held.zaehlt > b { animation: held-da 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.held.zaehlt li { animation: stimme-da 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) var(--d, 0s) both; }
+@keyframes held-da { from { transform: scale(1.25); filter: blur(12px); opacity: 0; } }
+@keyframes stimme-da { from { transform: translateY(2.4rem) scale(0.5); opacity: 0; } }
+#s-quiz.mit-held .ergebnis-liste { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin: 0; }
+#s-quiz.mit-held .ergebnis-liste[hidden] { display: none; }
+#s-quiz.mit-held .ergebnis-liste li { display: flex; gap: 0.5rem; width: auto; padding: 0.35rem 0.9rem; border: 0; outline: 0; box-shadow: none; font-size: 0.9rem; opacity: 0.75; }
+#s-quiz.mit-held .ergebnis-liste .gewaehlt-von { display: none; }
+#s-quiz.mit-held #quiz-msg { max-width: 22rem; margin-inline: auto; text-align: center; }
+/* Dich hat es getroffen: dein Handy leuchtet, die anderen bleiben dunkel */
+#s-quiz.ich-dran { background: radial-gradient(ellipse 120% 70% at 50% 38%, #ff2f74, #a322b8 55%, #3a1286 100%); animation: trifft-mich 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+#s-quiz.ich-dran .frage-text, #s-quiz.ich-dran .held p, #s-quiz.ich-dran #quiz-kind { color: #fff; }
+#s-quiz.ich-dran .held > b { text-shadow: none; } #s-quiz.ich-dran .held li { background: #fff; color: #c3185c; box-shadow: none; }
+@keyframes trifft-mich { from { filter: brightness(2.2); transform: scale(1.04); } }
+
+/* Entweder-oder: zwei große Flächen mit Prozent */
+#quiz-result:has(.eo-block) { display: grid; gap: 0.8rem; } #quiz-result:has(.eo-block)[hidden] { display: none; }
+#s-quiz .ergebnis-liste .eo-block { display: grid; justify-items: center; gap: 0.2rem; padding: 1.3rem 1rem; border: 0; outline: 0; border-radius: 2rem; background: linear-gradient(165deg, #35197c, #1b0b45); text-align: center; }
+.eo-block strong { font: 800 4rem/1 var(--display); } .eo-block span { font-size: 1.1rem; font-weight: 700; } .eo-block b { font-size: 1rem; color: rgba(255, 246, 229, 0.75); }
+#s-quiz .ergebnis-liste .eo-block.erklaert { background: linear-gradient(165deg, #ff4d86, #b32ad0 78%, #6a35d8); box-shadow: 0 0 2.6rem rgba(255, 47, 116, 0.5); } .eo-block.erklaert b { color: #fff; font-size: 1.4rem; }
+
+/* Der Falsche: einer nach dem anderen wird freigesprochen */
+.pruef-reihe { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: 0.8rem; }
+.pruef-reihe[hidden] { display: none; }
+.pruef-reihe li { display: grid; justify-items: center; gap: 0.5rem; padding: 1rem 0.4rem; border-radius: 1.8rem; background: rgba(255, 246, 229, 0.05); font-weight: 700; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s, box-shadow 0.35s; }
+.pruef-reihe li i { display: grid; place-items: center; width: 3.8rem; height: 3.8rem; border-radius: 50%; background: linear-gradient(150deg, #ff5b8f, #7c3de8); color: #fff; font: 800 1.8rem/1 var(--display); }
+.pruef-reihe li.prueft { transform: scale(1.12); box-shadow: 0 0 2.6rem rgba(255, 47, 116, 0.8); }
+.pruef-reihe li.frei { opacity: 0.28; transform: scale(0.92); }
+.pruef-reihe li.war-es { opacity: 1; transform: scale(1.1); background: linear-gradient(165deg, #ff4d86, #b32ad0 78%, #6a35d8); box-shadow: 0 0 3.4rem rgba(255, 47, 116, 0.7); }
+.pruef-reihe li.war-es i { background: #fff; color: #c3185c; }
+#s-falsch.zeigt #falsch-titel { min-height: 1.1em; } #s-falsch.zeigt #falsch-msg { font-size: 1.35rem; font-weight: 700; color: var(--papier); text-wrap: balance; }
+body.spannung .leitung, body.lichter-an .leitung, body:has(#s-quiz.spannt:not([hidden])) .leitung { opacity: 0; pointer-events: none; }
+.leitung { transition: opacity 0.3s; }
+
+@media (max-height: 640px) { .gast-box .gast-qr { height: min(100%, 10rem); } .gast-box .raum-code { font-size: 2.4rem; } .spiel-karte { padding-bottom: 1rem; } .spiel-karte span { font-size: 0.95rem; } #s-wait.nur-handys .namen { min-height: 4.4rem; } }
+@media (prefers-reduced-motion: reduce) { .spiel-karte[aria-pressed="true"] img, .held.zaehlt > b, .held.zaehlt li, #s-quiz.ich-dran { animation: none; } }
+/* Feinschliff nach dem ersten Ansehen */
+.spiel-karte { position: relative; } .spiel-karte::before, .spiel-karte::after { content: none !important; }
+.spiel-karten { padding-inline: 15vw; gap: 0.7rem; }
+.gast-box .btn.papier { border: 0; box-shadow: none; background: rgba(255, 246, 229, 0.1); }
+.leitung #ctl-main.ruhig { background: rgba(255, 246, 229, 0.12); box-shadow: none; color: var(--papier); } .leitung #ctl-main.ruhig::after { content: none; }
+#s-quiz .screen-fuss, #s-falsch .screen-fuss { text-align: center; } #s-quiz .screen-fuss p, #s-falsch .screen-fuss p { max-width: none; font-size: 0.9rem; text-wrap: balance; }
+#s-quiz:has(.mit-kopf) #quiz-kurz { display: none; }
+#s-quiz .screen-mitte { gap: 0.7rem; } #s-quiz .joker { margin: 0; min-height: 2.75rem; } #quiz-msg { margin: 0; }
+/* Viele Leute oder kleines Handy: alles bleibt auf einem Bildschirm */
+#s-wait.nur-handys .namen:has(li:nth-child(6)) li { flex: 1 1 0; min-width: 0; font-size: 0.7rem; }
+#s-wait.nur-handys .namen:has(li:nth-child(6)) li > i { width: 2.3rem; height: 2.3rem; font-size: 1.05rem; }
+#s-wait.nur-handys .namen:has(li:nth-child(6)) li > span { max-width: 100%; }
+#s-wait.nur-handys .namen:has(li:nth-child(6)) { min-height: 3.9rem; }
+#s-wait.nur-handys .screen-fuss .btn { white-space: nowrap; }
+.wahl-liste .mit-kopf span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#s-quiz .wahl-liste:has(.mit-kopf:nth-child(6)), #s-falsch .wahl-liste:has(.mit-kopf:nth-child(6)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+#s-quiz .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf, #s-falsch .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf { min-height: 4.6rem; padding: 0.4rem 0.2rem; gap: 0.3rem; font-size: 0.85rem; border-radius: 1.2rem; }
+.wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf i { width: 2.3rem; height: 2.3rem; font-size: 1.1rem; }
+.pruef-reihe:has(li:nth-child(6)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; } .pruef-reihe:has(li:nth-child(6)) li { font-size: 0.85rem; } .pruef-reihe:has(li:nth-child(6)) i { width: 2.6rem; height: 2.6rem; font-size: 1.2rem; }
+.pruef-reihe li span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 700px) {
+  #s-quiz .screen-mitte, #s-falsch .screen-mitte { gap: 0.5rem; } #s-quiz .frage-text, #s-falsch .frage-text { font-size: 1.45rem; }
+  #s-quiz p.droht { font-size: 0.85rem; padding: 0.5rem 0.8rem; } .held { margin: 0.4rem 0; gap: 0.4rem; } .held li { padding: 0.4rem 0.9rem; font-size: 1.05rem; }
+  #s-quiz.zeigt:not(.spannt) #quiz-msg { font-size: 1.2rem; }
+  #s-wait.nur-handys .screen-mitte { gap: 0.4rem; } #s-wait.nur-handys #wait-title { font-size: 1.45rem; } .spiel-karten { padding-block: 0.3rem; } .spiel-karte { gap: 0.3rem; padding: 0.4rem 1rem 0.9rem; } .spiel-karte b { font-size: 1.5rem; } .spiel-karte span { min-height: 0; font-size: 0.9rem; } .spiel-karten { padding-inline: 10vw; }
+  .gast-box { gap: 0.5rem !important; } .gast-box .gast-qr { height: min(100%, 11rem); }
+}
+#s-wait.nur-handys, #s-wait.nur-handys .screen-mitte, #s-wait.nur-handys .lobby-steuer, #s-wait.nur-handys .gast-box { grid-template-columns: minmax(0, 1fr); }
+#s-quiz .wette-titel { font-size: clamp(0.85rem, 3.9vw, 1.05rem); white-space: nowrap; }
+.geheim { border: 0; border-radius: 2.4rem; box-shadow: none; background: linear-gradient(170deg, #35197c, #1b0b45); }
+.geheim .aufgabe { border: 0; border-radius: 1.8rem; background: rgba(255, 246, 229, 0.1); color: var(--papier); box-shadow: none; } .geheim .aufgabe * { color: var(--papier); }
+/* Offene Karte: beim Falschen und bei allen anderen exakt gleich, sonst verrät ihn das Licht */
+#s-falsch .wort-karte.offen, #s-falsch .wort-karte.falsch-ich.offen { background: linear-gradient(160deg, #3a1d86, #1d0c4a); color: var(--papier); }
+#s-falsch .wort-karte.offen .wort-auf, #s-falsch .wort-karte.falsch-ich.offen .wort-auf { font-size: 1.45rem; color: var(--papier); }
+.pruef-reihe:has(li:nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+#s-quiz .ergebnis-liste .eo-block { grid-template-columns: minmax(0, 1fr); } .eo-block > * { grid-column: 1; }
+
+/* So geht’s vor dem Spiel (22.12.2026) */
+#s-regeln .screen-mitte { text-align: center; justify-items: center; gap: 0.9rem; }
+#s-regeln .frage-text { max-width: none; margin: 0; font-size: clamp(2rem, 9vw, 2.8rem); }
+.regeln-bild { width: min(9.5rem, 21vh); height: auto; animation: held-da 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.regeln-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; width: 100%; }
+.regeln-liste li { display: grid; grid-template-columns: 2.6rem 1fr; align-items: center; gap: 0.9rem; padding: 0.85rem 1.1rem 0.85rem 0.9rem; border-radius: 1.6rem; background: rgba(255, 246, 229, 0.07); text-align: left; font-size: 1.1rem; font-weight: 600; line-height: 1.25; animation: stimme-da 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(0.35s + var(--i) * 0.45s) both; }
+.regeln-liste b { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: linear-gradient(150deg, #ff5b8f, #7c3de8); color: #fff; font: 800 1.3rem/1 var(--display); }
+#btn-gelesen, #btn-falsch-ok { width: 100%; border: 0; } #btn-gelesen:disabled, #btn-falsch-ok.ruhig { background: rgba(255, 246, 229, 0.1); box-shadow: none; color: var(--papier); opacity: 1; }
+#regeln-msg { min-height: 1.4em; margin: 0; }
+/* Der Falsche: reihum reden, dann streiten */
+#s-falsch .wort-karte.klein { min-height: 4rem; padding: 0.7rem 1rem; border-radius: 1.8rem; font-size: 1.05rem; }
+.reihum { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.7rem; min-height: 7rem; } .reihum[hidden] { display: none; }
+.reihum .mit-kopf { display: grid; justify-items: center; gap: 0.3rem; width: 4.6rem; font-size: 0.9rem; font-weight: 700; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s; }
+.reihum .mit-kopf i { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: linear-gradient(150deg, #ff5b8f, #7c3de8); color: #fff; font: 800 1.5rem/1 var(--display); }
+.reihum .mit-kopf span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.reihum .dran { transform: scale(1.25); } .reihum .dran i { box-shadow: 0 0 1.8rem rgba(255, 47, 116, 0.85); } .reihum .war { opacity: 0.35; }
+.reihum[data-art="tipp"] li { font: 700 1.7rem/1.2 var(--display); color: #ff9ec0; text-wrap: balance; animation: held-da 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (max-height: 680px) { .regeln-bild { width: 6rem; } .regeln-liste li { font-size: 1rem; padding-block: 0.6rem; } .reihum { min-height: 5.6rem; gap: 0.5rem; } }
+@media (prefers-reduced-motion: reduce) { .regeln-bild, .regeln-liste li, .reihum li { animation: none !important; } }
+
+/* 22.12.2026: kleine Handys (640 hoch): nichts verschwindet hinter der Leiste, Knapp-Zeile mittig */
+#s-quiz.zeigt #quiz-knapp { text-align: center; justify-self: center; }
+@media (max-height: 680px) {
+  #s-regeln .regeln-bild { width: 4.2rem; }
+  #s-regeln .screen-mitte { gap: 0.5rem; }
+  #s-regeln .frage-text { font-size: 1.8rem; }
+  .regeln-liste li { font-size: 0.95rem; padding-block: 0.45rem; }
+  .regeln-liste { gap: 0.45rem; }
+  #s-quiz .screen-fuss { display: none; }
+}
+
+/* 22.12.2026: Vorsätze-Raten und „Wie war’s?“ */
+#s-vorsatz .screen-mitte { text-align: center; gap: 0.9rem; }
+#s-vorsatz .frage-text { max-width: none; font-size: clamp(1.7rem, 7.4vw, 2.2rem); text-wrap: balance; overflow-wrap: anywhere; }
+#s-vorsatz .zeit-gross { justify-self: center; margin: 0 auto; font-size: 1.9rem; }
+#s-vorsatz .wahl-liste button { border: 0; } #s-vorsatz .wahl-liste:has(.mit-kopf) { gap: 0.6rem; } #s-vorsatz .mit-kopf { min-height: 5.4rem; border-radius: 1.6rem; }
+#s-vorsatz .wahl-liste:has(.mit-kopf:nth-child(6)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; } #s-vorsatz .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf { min-height: 4.6rem; padding: 0.4rem 0.2rem; font-size: 0.85rem; }
+.vorsatz-form { display: grid; gap: 0.7rem; width: 100%; }
+.vorsatz-form textarea, #meinung-form textarea { width: 100%; box-sizing: border-box; resize: none; border: 0; border-radius: 1.6rem; padding: 1.1rem 1.2rem; font: 600 1.25rem/1.35 var(--text); color: var(--papier); background: rgba(255, 246, 229, 0.1); outline: 0; }
+.vorsatz-form textarea:focus, #meinung-form textarea:focus { background: rgba(255, 246, 229, 0.16); box-shadow: 0 0 2rem rgba(255, 47, 116, 0.35); }
+.vorsatz-form textarea::placeholder, #meinung-form textarea::placeholder { color: rgba(255, 246, 229, 0.6); }
+.vorsatz-name { margin: 0; font: 800 22vw/1 var(--display); color: var(--papier); text-shadow: 0 0 0.5em rgba(255, 47, 116, 0.55); min-height: 1em; } .vorsatz-name.spaeter { visibility: hidden; }
+#s-vorsatz #vorsatz-msg { font-size: 1.1rem; min-height: 2.7em; }
+.meinung { position: fixed; inset: auto 0.8rem 0.8rem; z-index: 40; display: grid; gap: 0.8rem; padding: 1.4rem 1.2rem 0.9rem; border-radius: 2.2rem; background: linear-gradient(165deg, #3a1d86, #1d0c4a); box-shadow: 0 -0.5rem 4rem rgba(0, 0, 0, 0.55); text-align: center; animation: held-da 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.meinung[hidden] { display: none; } .meinung h2 { margin: 0; font-size: 1.5rem; } .meinung-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; } .meinung-wahl[hidden], #meinung-form[hidden] { display: none; }
+.meinung .wahl-knopf { border: 0; border-radius: 1.4rem; min-height: 3.8rem; padding: 0.4rem; font-size: 1rem; } #meinung-form { display: grid; gap: 0.7rem; }
+.meinung-weg, #btn-meinungen { border: 0; background: none; color: rgba(255, 246, 229, 0.75); font: 600 1rem var(--text); min-height: 2.75rem; cursor: pointer; } #btn-meinungen[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .meinung { animation: none; } }
+#s-vorsatz #vorsatz-ende { width: 100%; } #s-vorsatz #vorsatz-ende li { border: 0; border-radius: 1.4rem; padding: 0.7rem 1.1rem; }
+#s-vorsatz #vorsatz-ende:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; } #s-vorsatz #vorsatz-ende:has(li:nth-child(6)) li { padding: 0.45rem 0.8rem; font-size: 0.95rem; }
+body.lichter-an #vorsatz-titel, body.lichter-an #vorsatz-name, body.lichter-an #vorsatz-msg { opacity: 0; } #vorsatz-titel, #vorsatz-name, #vorsatz-msg { transition: opacity 0.5s; }
+.vorsatz-form { grid-template-columns: auto minmax(0, 1fr); } .vorsatz-form textarea { grid-column: 1 / -1; } #btn-vorsatz-idee { order: 1; } #btn-vorsatz-ok { order: 2; } #s-vorsatz:has(#vorsatz-form:not([hidden])) #vorsatz-msg { font-size: 1rem; }
+#s-regeln #regeln-msg:empty { display: none; }

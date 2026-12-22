@@ -3,11 +3,16 @@
 // "Peer" kommt als globale Variable aus peerjs.min.js (siehe HTML).
 import { pack, Unpacker } from './chunk.js';
 import { hostPeerId } from './game.js';
+import { ICE_SERVERS } from './relay.js';
 
-const PEER_OPTIONS = { debug: 1 };
+const PEER_OPTIONS = { debug: 1, config: { iceServers: ICE_SERVERS } };
 const PING_EVERY_MS = 2000;
 const DEAD_AFTER_MS = 8000;
 const CONNECT_TIMEOUT_MS = 9000;
+// Erstes Verbinden: nach 20 s sagen, was los ist, nach 60 s aufhören. Gezählt in Takten von PING_EVERY_MS,
+// damit ein gesperrtes Handy die Zeit nicht aufbraucht.
+const SLOW_AFTER_TICKS = 10;
+const GIVE_UP_TICKS = 30;
 // Große Nachrichten (Clip): Der Empfänger bestätigt alle paar Stücke. So sieht das Handy den Fortschritt,
 // und beide Seiten wissen, dass der andere noch da ist, auch wenn der Versand eine halbe Minute dauert.
 const ACK_EVERY = 8;
@@ -150,7 +155,8 @@ export class HostNet {
 
 export class PlayerNet {
   /**
-   * onStatus(status): 'connecting' | 'online' | 'reconnecting' | 'notfound' | 'unsupported'
+   * onStatus(status, grund): 'connecting' | 'online' | 'reconnecting' | 'notfound' | 'unsupported'
+   *   nur beim ersten Verbinden: 'slow' | 'gaveup', grund 'server' (Vermittler nicht erreicht) | 'direkt' (Geräte finden sich nicht)
    * onOpen(): Verbindung zum Host steht (auch nach jedem Wiederverbinden)
    * onMessage(msg)
    */
@@ -164,6 +170,8 @@ export class PlayerNet {
     this.conn = null;
     this.everConnected = false;
     this.misses = 0;
+    this.waitTicks = 0;
+    this.serverSeen = false;
     this.stopped = false;
     this.lastHeard = 0;
     this.big = null; // laufender Versand einer großen Nachricht
@@ -173,7 +181,7 @@ export class PlayerNet {
   start() {
     this.onStatus('connecting');
     this._makePeer();
-    this._hb = setInterval(() => this._check(false), PING_EVERY_MS);
+    this._hb = setInterval(() => { this._check(false); this._firstWait(); }, PING_EVERY_MS);
     document.addEventListener('visibilitychange', this._onVisible);
     window.addEventListener('online', this._onVisible);
   }
@@ -182,7 +190,7 @@ export class PlayerNet {
     if (this.stopped) return;
     const peer = new Peer(PEER_OPTIONS);
     this.peer = peer;
-    peer.on('open', () => this._connect());
+    peer.on('open', () => { this.serverSeen = true; this._connect(); });
     peer.on('disconnected', () => {
       if (this.stopped || peer.destroyed) return;
       this._retry(1000);
@@ -257,6 +265,15 @@ export class PlayerNet {
       }
       this._connect();
     }, delay);
+  }
+
+  /** Klappt das erste Verbinden nicht, darf das Handy nicht still weiter „Verbinde …“ zeigen. */
+  _firstWait() {
+    if (this.stopped || this.everConnected || document.visibilityState === 'hidden') return;
+    this.waitTicks++;
+    const why = this.serverSeen ? 'direkt' : 'server';
+    if (this.waitTicks === SLOW_AFTER_TICKS) this.onStatus('slow', why);
+    else if (this.waitTicks === GIVE_UP_TICKS) this.onStatus('gaveup', why);
   }
 
   /** Lebenszeichen senden und prüfen, ob der Host noch antwortet. */

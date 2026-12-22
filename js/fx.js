@@ -4,7 +4,7 @@
 
 import { THEMES } from './game.js';
 
-const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#fff6e5', '#b58cff'];
+const COLORS = ['#ff2f74', '#ff8fb3', '#8a3dff', '#b58cff', '#fff6e5']; // GRIMAZO: Pink, Lila, Creme (Samet, 22.12.2026)
 const MAX_PARTS = 420;
 const MAX_FLOATERS = 36;
 
@@ -63,7 +63,7 @@ function loop(now) {
     ctx.globalAlpha = Math.min(1, p.life * 2);
     ctx.fillStyle = p.color;
     // Das Schrumpfen in der Breite sieht aus, als würde sich der Schnipsel drehen
-    ctx.fillRect(-p.w / 2 * Math.cos(p.rot * 1.7), -p.h / 2, p.w * Math.cos(p.rot * 1.7), p.h);
+    ctx.beginPath(); ctx.arc(0, 0, p.w * 0.45, 0, 6.29); ctx.fill(); // runde Lichtpunkte statt Papierschnipsel
     ctx.restore();
   }
   if (parts.length) raf = requestAnimationFrame(loop);
@@ -246,3 +246,12 @@ export function applyTheme(name) {
 export function buzz(pattern) {
   try { if (enabled && navigator.vibrate) navigator.vibrate(pattern); } catch { /* egal */ }
 }
+
+/** Der Lichtnebel im Hintergrund leuchtet kurz auf, z. B. bei jeder Stimme. */
+export function nebel(kraft = 1) {
+  if (!fxOn() || !document.documentElement.animate) return;
+  for (const pseudoElement of ['::before', '::after']) document.documentElement.animate([{ opacity: Math.min(1, 0.55 + 0.45 * kraft) }, { opacity: 0.55 }], { duration: 1100, easing: 'ease-out', pseudoElement });
+}
+/** „Der Falsche“: wie lang ein Kopf geprüft wird, und wann der Name dasteht. Laptop und Handys rechnen gleich. */
+export const pruefTakt = (n) => Math.min(850, Math.round(3400 / Math.max(1, n - 1)));
+export const pruefDauer = (n) => 700 + (n - 1) * pruefTakt(n);

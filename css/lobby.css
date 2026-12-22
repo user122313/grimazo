@@ -1,0 +1,60 @@
+/* Lobby am großen Bildschirm (22.12.2026): das Erste, was man sieht. Keine Linien, keine Kästen, nichts springt beim Auswählen. */
+.host .join-karte { background: none; border: 0; box-shadow: none; padding: 0; gap: 1.4rem; align-content: center; transform: none; }
+.host .join-karte::before, .host .join-karte::after { content: none; }
+.host .join-karte h2 { font-size: 3.6rem; }
+.host .join-karte canvas { width: 21rem; height: 21rem; padding: 1.1rem; background: #fff; border: 0; border-radius: 2.4rem; box-shadow: 0 0 6rem rgba(124, 61, 232, 0.55), 0 0 2.4rem rgba(255, 47, 116, 0.3); }
+.host .code-reihe { gap: 1.2rem; }
+.host .code-reihe > * { width: auto; min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; animation: none; font-size: 5.4rem; line-height: 1; }
+.host .join-karte .oder { font-size: 1.3rem; color: var(--leise); text-wrap: balance; }
+.host .join-karte .oder b { color: var(--papier); }
+
+/* Freie Plätze: weiches Licht, das atmet, statt gestrichelter Kreise */
+.host .host-grid:has(#btn-start:not([hidden])) .heads { justify-content: center; align-content: center; gap: 1.8rem; }
+.host .crowd h2 { text-align: center; }
+.host .head.frei .head-foto { border: 0; color: transparent; background: radial-gradient(ellipse at 50% 42%, rgba(203, 176, 255, 0.26), rgba(124, 61, 232, 0.12) 62%, rgba(124, 61, 232, 0.04)); box-shadow: 0 0 3rem rgba(124, 61, 232, 0.3); animation: platz-atmet 3.4s ease-in-out infinite alternate; }
+.host .head.frei:nth-child(2n) .head-foto { animation-delay: -1.2s; } .host .head.frei:nth-child(3n) .head-foto { animation-delay: -2.1s; }
+@keyframes platz-atmet { from { opacity: 0.5; transform: scale(0.96); } to { opacity: 1; transform: scale(1.03); } }
+
+/* Spielauswahl: Die Zeile darunter ist immer gleich hoch, auch wenn die Clip-Wahl dazukommt */
+.host .optionen { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.8rem 1.6rem; width: 100%; }
+.host .optionen .modi-karten { grid-column: 1 / -1; }
+.host .optionen .wahl-hinweis { grid-row: 2; grid-column: 1; margin: 0; min-height: 3.4rem; display: flex; align-items: center; font-size: 1.7rem; line-height: 1.15; }
+.host .optionen #wahl-clips { grid-row: 2; grid-column: 2; display: flex; min-height: 3.4rem; margin: 0; }
+.host .optionen #wahl-clips[hidden] { visibility: hidden; }
+.host .modus-karte { border: 0; box-shadow: none; }
+.host .modus-karte::before { content: none; }
+.host .modus-karte[aria-pressed="true"] { box-shadow: 0 0 3rem rgba(255, 47, 116, 0.5); }
+.host .crowd-fuss { flex-wrap: nowrap; }
+.host .host-room:not(.spielt) .crowd-fuss { flex-wrap: wrap; }
+.host #btn-start { min-width: 24rem; border: 0; }
+.host #btn-start:disabled { background: rgba(255, 246, 229, 0.08); color: var(--leise); box-shadow: none; }
+.host .host-top-right { opacity: 0; } /* wie im Spiel: kommt bei Mausbewegung */
+
+/* Schmales oder halbes Fenster: untereinander und größer, sonst wird alles winzig */
+@media (max-aspect-ratio: 5/4) {
+  html.host { font-size: min(1.5vw, 1.55vh); }
+  .host .host-room:not(.spielt) .host-grid { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 1.6rem; }
+  .host .join-karte { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 3rem; row-gap: 0.7rem; text-align: left; justify-items: start; }
+  .host .join-karte canvas { grid-row: 1 / span 5; width: 15rem; height: 15rem; }
+  .host .join-karte h2, .host .join-karte .code-reihe, .host .join-karte .oder, .host .join-karte .btn, .host .join-karte .warnung { grid-column: 2; }
+  .host .join-karte .oder { max-width: 26rem; }
+}
+@media (prefers-reduced-motion: reduce) { .host .head.frei .head-foto { animation: none; } }
+/* Reihenfolge und Vorrang gegen ältere Regeln in style.css */
+.host .code-reihe span:nth-child(n) { background: none; border: 0; box-shadow: none; transform: none; }
+.host .host-room:not(.spielt) .heads, .host .host-room:not(.spielt) .heads:has(.head:nth-child(5)) { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; align-content: center; gap: 2.2rem; min-height: 0; }
+.host .host-room:not(.spielt) .heads .head { zoom: 1; flex: 0 1 auto; gap: 0.4rem; }
+.host .host-room:not(.spielt) .heads .head-foto { width: min(8.6rem, 13vh); height: auto; aspect-ratio: 100 / 118; }
+.host .host-room:not(.spielt) .heads .head-name { font-size: 1.45rem; } .host .host-room:not(.spielt) .heads .head-status { font-size: 1.15rem; }
+.host .host-room:not(.spielt) .heads:has(.head:nth-child(6)) { gap: 1.1rem; }
+.host .host-room:not(.spielt) .heads:has(.head:nth-child(6)) .head-foto { width: min(6.6rem, 11vh); }
+.host .host-top-right .btn, .host .host-top-right .pille { white-space: nowrap; }
+.falsch .regel span, .quiz .regel span { text-wrap: balance; }
+@media (max-aspect-ratio: 5/4) {
+  .host .host-top-right { font-size: 0.7em; gap: 0.4rem; } .host .host-top-right .btn, .host .host-top-right .pille { font-size: 0.95rem; padding-inline: 0.8rem; }
+  .host .host-room:not(.spielt) .heads .head.frei { display: none; }
+  .host .host-room:not(.spielt) .heads .head-foto { width: 6rem; }
+  .host .host-room:not(.spielt) .heads .head-status { display: none; }
+  .host .join-karte canvas { width: 13rem; height: 13rem; }
+}
+@media (max-aspect-ratio: 5/4) { .host .join-karte .oder, .host .join-karte .warnung { display: none; } .host .host-room:not(.spielt) .host-grid { gap: 1rem; } }

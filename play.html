@@ -9,6 +9,24 @@
   <meta name="theme-color" content="#1f1147" />
   <title>GRIMAZO</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/besser.css" />
+  <link rel="stylesheet" href="css/handy.css" />
+  <link rel="modulepreload" href="js/play.js" />
+  <link rel="modulepreload" href="js/game.js" />
+  <link rel="modulepreload" href="js/cards.js" />
+  <link rel="modulepreload" href="js/questions.js" />
+  <link rel="modulepreload" href="js/words.js" />
+  <link rel="modulepreload" href="js/net.js" />
+  <link rel="modulepreload" href="js/chunk.js" />
+  <link rel="modulepreload" href="js/relay.js" />
+  <link rel="modulepreload" href="js/camera.js" />
+  <link rel="modulepreload" href="js/validate.js" />
+  <link rel="modulepreload" href="js/thumb.js" />
+  <link rel="modulepreload" href="js/fx.js" />
+  <link rel="modulepreload" href="js/sfx.js" />
+  <link rel="modulepreload" href="js/lichter.js" />
+  <link rel="modulepreload" href="js/bewegung.js" />
+  <link rel="modulepreload" href="js/lib-auto-animate.js" />
 </head>
 <body>
   <div id="banner" class="banner" role="status" hidden></div>
@@ -27,7 +45,7 @@
       <p id="join-error" class="fehler" role="alert"></p>
     </form>
     <footer class="screen-fuss">
-      <button id="btn-join" class="btn" form="join-form" type="submit">Beitreten</button>
+      <button id="btn-join" class="btn" form="join-form" type="submit" disabled>Beitreten</button>
     </footer>
   </main>
 
@@ -39,7 +57,7 @@
       <div class="einwilligung sticker">
         <ul>
           <li>Du machst gleich ein Selfie. Ein Mitspieler trägt dein Gesicht in dieser Runde als Maske.</li>
-          <li>Dein Foto geht direkt an den Laptop im Raum und von dort an den einen Mitspieler, der dich spielt. Es liegt auf keinem Server.</li>
+          <li>Dein Foto geht direkt an das Gerät, das den Raum geöffnet hat (Handy oder Laptop), und von dort an den einen Mitspieler, der dich spielt. Es liegt auf keinem Server.</li>
           <li>Verlässt du den Raum oder wird er geschlossen, ist dein Foto gelöscht.</li>
         </ul>
         <label class="haken">
@@ -81,22 +99,23 @@
       <h2 id="wait-title">Du bist drin</h2>
       <p id="wait-text" class="leise">Schau auf den großen Bildschirm. Gleich geht es los.</p>
       <ul id="wait-names" class="namen" aria-label="Spieler im Raum"></ul>
-      <p id="raum-code" class="raum-code" hidden></p>
+      <div id="gast-box" class="gast-box" hidden>
+        <canvas id="gast-qr" class="gast-qr" width="240" height="240" aria-label="QR-Code zum Beitreten"></canvas>
+        <p id="raum-code" class="raum-code" hidden></p>
+        <button id="btn-share" class="btn papier" type="button">Link schicken</button>
+        <button id="btn-zur-wahl" class="btn pink" type="button">Spiel aussuchen</button>
+      </div>
       <div id="lobby-steuer" class="lobby-steuer" hidden>
-        <p class="leise">Was spielen wir?</p>
-        <div id="mode-chips" class="wahl-liste modi" role="group" aria-label="Spiel-Art"></div>
+        <div id="mode-chips" class="spiel-karten" role="group" aria-label="Spiel aussuchen"></div>
+        <div id="mode-punkte" class="spiel-punkte" aria-hidden="true"></div>
         <p id="start-why" class="leise"></p>
         <button id="btn-ctl-start" class="btn pink" type="button">Start</button>
-        <div id="gast-box" class="gast-box sticker" hidden>
-        <p class="gast-titel">Zeig das den anderen:</p>
-        <canvas id="gast-qr" class="gast-qr" width="180" height="180" aria-label="QR-Code zum Beitreten"></canvas>
-        <button id="btn-share" class="btn klein papier" type="button">Link teilen</button>
+        <button id="btn-meinungen" type="button" hidden>Rückmeldungen teilen</button>
       </div>
     </div>
-    </div>
     <footer class="screen-fuss">
-      <button id="btn-redo" class="btn klein papier">Selfie neu machen</button>
-      <button id="btn-leave-2" class="btn flach">Raum verlassen (löscht dein Foto)</button>
+      <button id="btn-redo" class="btn flach">Selfie neu machen</button>
+      <button id="btn-leave-2" class="btn flach">Verlassen und Foto löschen</button>
     </footer>
   </main>
 
@@ -186,9 +205,9 @@
         <input id="in-percent" type="range" min="0" max="100" step="1" value="50" aria-label="Wie sehr, in Prozent" />
         <div class="skala"><span>gar nicht</span><span>komplett</span></div>
       </div>
-      <p id="vote-msg" class="leise" role="status"></p>
     </div>
     <footer class="screen-fuss">
+      <p id="vote-msg" class="leise" role="status"></p>
       <button id="btn-vote" class="btn pink">Abschicken</button>
     </footer>
   </main>
@@ -210,10 +229,10 @@
   <main id="s-judge" class="screen" hidden>
     <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
     <div class="screen-mitte">
-      <p class="richter-icon" aria-hidden="true">🎯</p>
+      <p class="richter-icon" aria-hidden="true" hidden></p>
       <h2>Alle machen dich nach!</h2>
       <p>Jeder dreht gerade einen Clip als <b id="judge-name"></b>. Lehn dich zurück.</p>
-      <p class="leise">Bei der Premiere bist du Richter: Deine Stimme zählt doppelt. Danach darfst du dich rächen.</p>
+      <p class="leise">Bei der Premiere zählt deine Stimme doppelt. Danach darfst du dich rächen.</p>
     </div>
     <footer class="screen-fuss"><p class="leise">Schau auf den großen Bildschirm.</p></footer>
   </main>
@@ -224,11 +243,84 @@
     <div class="screen-mitte">
       <p id="quiz-kind" class="leise"></p>
       <h2 id="quiz-q" class="frage-text"></h2>
+      <p id="quiz-zeit" class="zeit-gross" hidden aria-live="off"></p>
+      <p id="quiz-droht" class="droht" hidden><b id="quiz-droht-wort">Die Strafe:</b> <span id="quiz-droht-text"></span><span id="quiz-droht-zwei" hidden></span></p>
       <div id="quiz-choices" class="wahl-liste" role="group" aria-label="Deine Wahl"></div>
+      <div id="quiz-wette" class="wette" hidden>
+        <p class="wette-titel">Angst-Wette: Wie viele wählen <b>dich</b>?</p>
+        <div id="quiz-wette-knoepfe" class="wette-knoepfe" role="group" aria-label="Deine Wette"></div>
+        <p class="leise klein">Liegst du daneben, kassierst du eine Strafe.</p>
+      </div>
+      <button id="btn-joker" class="btn papier joker" type="button" hidden>Joker setzen</button>
+      <div id="quiz-strafe" class="strafe-karte" hidden></div>
+      <button id="btn-bild" class="btn papier" type="button" hidden>Bild teilen</button>
+      <div id="quiz-held" class="held" hidden></div>
       <ol id="quiz-result" class="ergebnis-liste" hidden></ol>
+      <p id="quiz-knapp" class="knapp-zeile" hidden></p>
       <p id="quiz-msg" class="leise" aria-live="polite"></p>
     </div>
-    <footer class="screen-fuss"><p class="leise">Geheim: Keiner sieht, wen du wählst.</p></footer>
+    <footer class="screen-fuss"><p id="quiz-kurz" class="leise">Geheim wählen, dann wird alles aufgedeckt. Wer die meisten Stimmen hat, bekommt die Strafe.</p></footer>
+  </main>
+
+  <!-- Der Falsche -->
+  <main id="s-regeln" class="screen" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <img id="regeln-bild" class="regeln-bild" alt="" width="400" height="400" />
+      <h2 id="regeln-titel" class="frage-text"></h2>
+      <ol id="regeln-liste" class="regeln-liste"></ol>
+      <button id="btn-gelesen" class="btn pink" type="button">Verstanden</button>
+      <p id="regeln-msg" class="leise" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <main id="s-vorsatz" class="screen" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <p id="vorsatz-kind" class="leise"></p>
+      <h2 id="vorsatz-titel" class="frage-text"></h2>
+      <p id="vorsatz-zeit" class="zeit-gross" hidden aria-live="off"></p>
+      <form id="vorsatz-form" class="vorsatz-form" hidden>
+        <textarea id="vorsatz-feld" maxlength="80" rows="2" placeholder="Ich will …" aria-label="Dein Vorsatz" enterkeyhint="done"></textarea>
+        <button id="btn-vorsatz-ok" class="btn pink" type="submit">In den Topf</button>
+        <button id="btn-vorsatz-idee" class="btn papier" type="button">Idee</button>
+      </form>
+      <div id="vorsatz-choices" class="wahl-liste" role="group" aria-label="Von wem ist das?" hidden></div>
+      <p id="vorsatz-name" class="vorsatz-name" hidden></p>
+      <ol id="vorsatz-ende" class="ergebnis-liste" hidden></ol>
+      <p id="vorsatz-msg" class="leise" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <main id="s-falsch" class="screen" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <p id="falsch-kind" class="leise"></p>
+      <h2 id="falsch-titel" class="frage-text"></h2>
+      <p id="falsch-zeit" class="zeit-gross" hidden aria-live="off"></p>
+      <button id="falsch-karte" class="wort-karte" type="button" hidden>
+        <span class="wort-zu">Gedrückt halten</span>
+        <span id="falsch-wort" class="wort-auf"></span>
+      </button>
+      <ol id="falsch-reihum" class="reihum" hidden></ol>
+      <button id="btn-falsch-ok" class="btn pink" type="button" hidden></button>
+      <div id="falsch-choices" class="wahl-liste" role="group" aria-label="Deine Wahl"></div>
+      <ul id="falsch-pruefung" class="pruef-reihe" hidden></ul>
+      <div id="falsch-ende" class="strafe-karte" hidden></div>
+      <p id="falsch-msg" class="leise" aria-live="polite"></p>
+    </div>
+    <footer class="screen-fuss"><p class="leise">Niemand darf dein Handy sehen. Halt das Wort nur kurz gedrückt.</p></footer>
+  </main>
+
+  <!-- Rückblick -->
+  <main id="s-rueck" class="screen" hidden>
+    <header class="screen-kopf"><p class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></p><span class="pille">verbunden</span></header>
+    <div class="screen-mitte">
+      <p id="rueck-kind" class="leise"></p>
+      <div id="rueck-karten" class="rueck-karten" aria-live="polite"></div>
+      <button id="btn-rueck-bild" class="btn papier" type="button" hidden>Bild teilen</button>
+    </div>
+    <footer class="screen-fuss"><p id="rueck-msg" class="leise"></p></footer>
   </main>
 
   <!-- Rache -->
@@ -242,6 +334,16 @@
     </div>
     <footer class="screen-fuss"><button id="btn-rache" class="btn pink" hidden disabled>Rache abschicken</button></footer>
   </main>
+
+  <div id="meinung" class="meinung" role="dialog" aria-labelledby="meinung-titel" hidden>
+    <h2 id="meinung-titel"></h2>
+    <div id="meinung-wahl" class="meinung-wahl"></div>
+    <form id="meinung-form" hidden>
+      <textarea id="meinung-text" maxlength="200" rows="3" placeholder="Freiwillig, ohne Namen" aria-label="Deine Meinung"></textarea>
+      <button class="btn pink" type="submit">Abschicken</button>
+    </form>
+    <button id="btn-meinung-weg" class="meinung-weg" type="button">Überspringen</button>
+  </div>
 
   <!-- Ohne großen Bildschirm: Knöpfe, die sonst am Laptop sind -->
   <div id="leitung" class="leitung" hidden>

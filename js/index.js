@@ -1,5 +1,9 @@
 // Startseite: Code eintippen und zur Handy-Seite springen.
 import { normalizeCode } from './game.js';
+import './bewegung.js';
+import { lichterStimmen } from './lichter.js';
+
+lichterStimmen(3, true);
 
 const input = document.getElementById('in-code');
 const error = document.getElementById('code-error');
@@ -10,6 +14,7 @@ input.addEventListener('input', () => { input.value = input.value.toUpperCase().
 document.getElementById('code-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const code = normalizeCode(input.value);
-  if (!code) { error.textContent = 'Der Code hat 4 Buchstaben. Schau auf den großen Bildschirm.'; input.focus(); return; }
+  if (!code) { error.textContent = 'Der Code hat 4 Buchstaben. Er steht auf dem Handy, das den Raum geöffnet hat.'; input.focus(); return; }
   location.href = 'play.html?r=' + code;
 });
+document.getElementById('btn-code').disabled = false; // vorher würde ein Klick ins Leere gehen
