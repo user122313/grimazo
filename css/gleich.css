@@ -1,0 +1,140 @@
+/* 22.12.2026, Samet: „nicht im gleichen Format, manche Spiele haben oben diese Symbole, manche nicht“.
+   Ein Aufbau für alle Spiele: Symbol und Spielname immer oben an derselben Stelle, darunter Titel, darunter der Inhalt. Letzte Datei, gilt vor allen anderen. */
+body[data-spiel="wer"] { --spiel: url("../bilder/wer.png"); } body[data-spiel="eo"] { --spiel: url("../bilder/eo.png"); } body[data-spiel="falsch"] { --spiel: url("../bilder/falsch.png"); }
+body[data-spiel="vorsatz"] { --spiel: url("../bilder/vorsatz.png"); } body[data-spiel="jahr"] { --spiel: url("../bilder/jahr.png"); }
+body[data-spiel="karte"] { --spiel: url("../bilder/karte.png"); } body[data-spiel="frei"] { --spiel: url("../bilder/frei.png"); } body[data-spiel="alle"] { --spiel: url("../bilder/alle.png"); }
+
+/* Die Zeile mit dem Symbol */
+#quiz-kind, #falsch-kind, #vorsatz-kind, #regeln-kind, #vote-count, #stage-count, .spiel-zeile { display: flex; align-items: center; justify-content: center; gap: 0.55rem; margin: 0; letter-spacing: 0; text-align: center; }
+#quiz-kind::before, #falsch-kind::before, #vorsatz-kind::before, #regeln-kind::before, #vote-count::before, #stage-count::before, .spiel-zeile::before { content: ""; flex: none; width: 2.1rem; height: 2.1rem; background: var(--spiel, none) center / contain no-repeat; }
+.spiel-zeile[hidden], #vote-count[hidden], #stage-count[hidden] { display: none; }
+
+/* Handy: jeder Spiel-Bildschirm beginnt oben an derselben Stelle, nichts springt zwischen den Schritten */
+.play .screen #quiz-kind, .play .screen #falsch-kind, .play .screen #vorsatz-kind, .play .screen #vote-count, .play .screen .spiel-zeile { min-height: 2.1rem; font-size: 1rem; line-height: 1.2; }
+#s-quiz .screen-mitte, #s-falsch .screen-mitte, #s-vorsatz .screen-mitte, #s-regeln .screen-mitte, #s-reveal .screen-mitte, #s-sent .screen-mitte, #s-judge .screen-mitte { align-content: start; padding-top: clamp(0.2rem, 2.6dvh, 1.6rem); text-align: center; }
+#s-quiz .screen-mitte, #s-falsch .screen-mitte, #s-vorsatz .screen-mitte { gap: clamp(0.5rem, 1.5dvh, 0.9rem); }
+#s-quiz:not(.mit-held) .frage-text, #s-falsch:not(.zeigt) .frage-text, #s-vorsatz .frage-text { font-size: clamp(1.4rem, min(7vw, 4.3dvh), 2.1rem); line-height: 1.08; }
+/* Themen und Pakete sehen in jedem Spiel gleich aus */
+#s-quiz .wahl-liste button:not(.mit-kopf), #s-falsch .wahl-liste button:not(.mit-kopf) { display: grid; align-content: center; justify-items: center; gap: 0.25rem; min-height: clamp(4.4rem, 12dvh, 6.4rem); padding: 0.6rem 0.5rem; border-radius: 1.6rem; text-align: center; }
+#s-quiz .wahl-liste button:not(.mit-kopf) > *, #s-falsch .wahl-liste button:not(.mit-kopf) > * { margin: 0; text-align: center; text-wrap: balance; }
+/* Lange Namen werden kleiner statt abgeschnitten */
+.play .mit-kopf { min-width: 0; font-size: clamp(0.8rem, 4vw, 1.05rem); padding-inline: 0.25rem; }
+/* Der Hinweis ganz unten hat keinen Platz, sobald die Leiste zum Weiterklicken da ist */
+body.mit-leitung #s-quiz .screen-fuss, body.mit-leitung #s-falsch .screen-fuss { display: none; }
+
+/* Laptop: Symbol, Name, Titel oben, Inhalt in der Mitte des Platzes, Knöpfe unten */
+.host .quiz > .zaehler, .host #stage-count, .host .spiel-zeile { font-size: 1.7rem; font-weight: 700; gap: 0.9rem; min-height: 3.8rem; }
+.host .quiz > .zaehler::before, .host #stage-count::before, .host .spiel-zeile::before { width: 3.8rem; height: 3.8rem; }
+.host .quiz > .zaehler, .host .quiz > .quiz-frage { order: -2; }
+.host .quiz:not(.ist-eo)::before, .host .quiz:not(.ist-eo)::after { content: ""; display: block; position: static; flex: 1 1 0; min-height: 0; width: 1px; background: none; animation: none; opacity: 0; }
+.host .quiz:not(.ist-eo)::before { order: -1; } .host .quiz:not(.ist-eo)::after { order: 8; flex-grow: 1.25; } .host .quiz > .quiz-fuss { order: 9; margin-top: 0; }
+.host .quiz .falsch-inhalt { flex: none; }
+.host .quiz:not(.zeigt) > .quiz-frage { font-size: clamp(2.4rem, min(4.6vw, 7.6vh), 5rem); text-wrap: balance; }
+/* So geht’s: drei große Karten statt kleiner Zeilen */
+.host #regeln .regel { gap: 1.6rem; width: min(100%, 78rem); } .host #regeln .regel li { align-content: center; gap: 1.4rem; min-height: 19rem; padding: 2rem 1.6rem; border-radius: 2.4rem; background: rgba(255, 246, 229, 0.08); font-size: 2rem; }
+.host #regeln .regel b { width: 4.6rem; height: 4.6rem; font-size: 2.3rem; background: linear-gradient(150deg, #ff5b8f, #7c3de8); }
+/* Themen und Pakete: immer drei mal zwei */
+.host .editionen { grid-template-columns: repeat(3, 1fr); gap: 1.2rem; width: min(100%, 72rem); margin: 0 auto; } .host .editionen[hidden] { display: none; }
+.host .edition { display: grid; align-content: center; justify-items: center; gap: 0.5rem; min-height: 9.4rem; padding: 1rem; border: 0; border-radius: 2rem; text-align: center; }
+.host .edition-name { margin: 0; font-size: 2.2rem; } .host .edition-tipp { margin: 0; font-size: 1.35rem; font-weight: 600; }
+.host .falsch-regel { font-size: 1.7rem; text-wrap: balance; }
+/* Zeile mit Knöpfen: eine Höhe für alle, auch beim Gesichtertausch */
+.host .host-room.spielt .crowd-fuss .btn { white-space: nowrap; font-size: 2.2rem; padding: 1.1rem 2.6rem; }
+
+/* Spielauswahl am Laptop: links groß das gewählte Spiel, rechts alle auf einen Blick */
+.host .optionen .wahl.modi-karten { display: grid; grid-template-columns: 1.05fr 1.6fr; gap: 1.4rem; align-items: stretch; }
+.host .auswahl-gross { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 20.6rem; padding: 1.5rem 1.6rem; border-radius: 2.4rem; background: linear-gradient(170deg, #ff6b9d, #e02a83 45%, #7a2fd0); box-shadow: 0 0 4rem rgba(255, 47, 116, 0.35); text-align: left; }
+.host .auswahl-gross img { position: absolute; left: 50%; top: 0.9rem; width: 11.8rem; height: 11.8rem; margin-left: -5.9rem; object-fit: contain; }
+.host .auswahl-gross b { font: 800 2.3rem/1.05 var(--display); } .host .auswahl-gross p { margin: 0.4rem 0 0; min-height: 3.3rem; font-size: 1.3rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.host .auswahl-gross.neu img { animation: auswahl-da 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes auswahl-da { from { opacity: 0; transform: translateY(1.2rem) scale(0.86); } to { opacity: 1; transform: none; } }
+.host .auswahl-regal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr auto; gap: 0.8rem; min-width: 0; }
+.host .modus-spalte { display: contents; } .host .modus-gruppe, .host .modus-karte.bald { display: none; }
+.host .modus-karte { display: grid; justify-items: center; align-content: center; gap: 0.35rem; height: auto; min-height: 8.6rem; padding: 0.5rem 0.3rem; border-radius: 1.7rem; background: linear-gradient(170deg, rgba(74, 42, 156, 0.75), rgba(36, 16, 90, 0.8)); text-align: center; }
+.host .modus-karte .modus-bild, .host .modus-karte[aria-pressed="true"] .modus-bild { position: static; width: 5rem; height: 5rem; margin: 0; transform: none; }
+.host .modus-karte b { max-width: 100%; min-height: 2.4rem; display: grid; align-content: center; font-size: 1.12rem; line-height: 1.08; white-space: normal; text-wrap: balance; } .host .modus-karte > span { display: none; }
+.host .modus-karte[aria-pressed="true"] { background: rgba(255, 246, 229, 0.22); box-shadow: none; }
+.host .auswahl-bald { grid-column: 1 / -1; margin: 0; padding-left: 0.4rem; text-align: left; font-size: 1.15rem; font-weight: 600; color: var(--leise); }
+.host .optionen .wahl-hinweis { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .host .auswahl-gross.neu img { animation: none; } }
+
+/* Feinschliff nach den ersten Prüfbildern */
+body #s-quiz .screen-mitte, body #s-falsch .screen-mitte, body #s-vorsatz .screen-mitte, body #s-regeln .screen-mitte, body #s-reveal .screen-mitte, body #s-sent .screen-mitte, body #s-judge .screen-mitte { align-content: start; padding-top: clamp(0.2rem, 2.6dvh, 1.6rem); }
+.play .screen #quiz-kind, .play .screen #falsch-kind, .play .screen #vorsatz-kind, .play .screen #vote-count, .play .screen .spiel-zeile { min-height: 2.6rem; gap: 0.35rem; font-size: clamp(0.8rem, 3.7vw, 1rem); white-space: nowrap; letter-spacing: 0; }
+.play .screen #quiz-kind::before, .play .screen #falsch-kind::before, .play .screen #vorsatz-kind::before, .play .screen #vote-count::before, .play .screen .spiel-zeile::before { width: 2.9rem; height: 2.9rem; margin: -0.3rem 0; }
+body .screen .wahl-liste { margin-top: 0.2rem; }
+.host .quiz > .zaehler, .host #stage-count, .host .spiel-zeile { letter-spacing: 0; white-space: nowrap; } .host .quiz > .zaehler::before, .host #stage-count::before, .host .spiel-zeile::before { width: 5.2rem; height: 5.2rem; margin: -0.8rem 0; }
+.host #regeln .regel li { align-content: start; padding-top: 2.6rem; }
+.host .modus-karte { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; } .host .modus-karte > * { grid-column: 1; grid-row: auto; justify-self: center; }
+.play .reihum li { min-width: 0; } .play .reihum li > :last-child { font-size: clamp(0.68rem, 3.3vw, 0.95rem); overflow: visible; text-overflow: clip; }
+.reihum .mit-kopf span { overflow: visible; font-size: clamp(0.66rem, 3.2vw, 0.9rem); }
+.host #quiz-kind::before, .host #falsch-kind::before, .host #vorsatz-kind::before, .host #regeln-kind::before, .host #stage-count::before, .host #crowd-kind::before { width: 5rem; height: 5rem; margin: -0.7rem 0; }
+/* Gesichtertausch: Die Reihe passt immer über die Knöpfe, auch mit dem großen Kopf in der Mitte */
+.host .host-room.spielt .crowd h2 { font-size: clamp(2.4rem, min(4.6vw, 7.6vh), 5rem); } .host .host-room.spielt .heads { align-content: center; padding-bottom: 2.6rem; }
+.host .host-room.spielt .head-foto { width: min(9.6rem, 17vh); height: auto; aspect-ratio: 100 / 118; } .host .host-room.spielt .head.opfer { transform: scale(1.16); margin: 0 1.4rem; }
+.host .crowd-fuss .hinweis { text-wrap: balance; }
+/* Drei Namen stehen in jedem Spiel nebeneinander */
+#s-vorsatz .wahl-liste:has(.mit-kopf:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } #s-vorsatz .wahl-liste:has(.mit-kopf:nth-child(3):last-child) .mit-kopf { grid-column: auto; }
+.held p { text-wrap: balance; } .screen .ergebnis-liste, .held ul { justify-content: center; }
+.play .screen #quiz-kind, .play .screen #falsch-kind, .play .screen #vorsatz-kind, .play .screen #vote-count, .play .screen .spiel-zeile { font-size: clamp(0.82rem, 3.85vw, 1rem); }
+.play .reihum .mit-kopf { width: min(4.6rem, 19.5vw); }
+/* Gesichtertausch auf kleinen Handys: Karte wird flacher, der Knopf bleibt immer ganz über der Leiste */
+@media (max-height: 760px) {
+  body #s-reveal .screen-mitte { gap: 0.4rem; padding-top: 0; } #s-reveal .spiel-zeile { min-height: 2.2rem; } #s-reveal .spiel-zeile::before { width: 2.4rem !important; height: 2.4rem !important; }
+  #s-reveal .geheim { gap: 0.3rem; padding: 0.7rem 0.9rem; } #s-reveal .geheim p { margin: 0; } #s-reveal .psst { font-size: 0.95rem; } #s-reveal .ziel-name { font-size: 1.9rem; line-height: 1; }
+  #s-reveal .head-foto { width: min(5.4rem, 11dvh); height: auto; aspect-ratio: 100 / 118; } #s-reveal .aufgabe { padding: 0.6rem 0.8rem; } #s-reveal .aufgabe p { font-size: 1rem; line-height: 1.25; }
+  #s-reveal .screen-fuss { gap: 0.2rem; } #s-reveal .screen-fuss .btn { min-height: 3rem; padding-block: 0.6rem; } #s-reveal .screen-fuss .flach { min-height: 2.4rem; padding-block: 0.2rem; }
+}
+/* Sehr niedrige Handys (360 x 560): Gesicht neben dem Namen, damit beide Knöpfe über der Leiste bleiben */
+@media (max-height: 610px) {
+  #s-reveal .spiel-zeile { min-height: 1.7rem; } #s-reveal .spiel-zeile::before { width: 1.9rem !important; height: 1.9rem !important; }
+  #s-reveal .geheim { gap: 0.15rem; padding: 0.5rem 0.8rem; border-radius: 1.6rem; } #s-reveal .psst { font-size: 0.85rem; } #s-reveal .ziel-name { font-size: 1.5rem; }
+  #s-reveal .head-foto { width: 3.1rem; } #s-reveal .aufgabe { padding: 0.4rem 0.7rem; border-radius: 1.2rem; } #s-reveal .aufgabe p { font-size: 0.92rem; line-height: 1.2; }
+  #s-reveal .screen-fuss .btn { min-height: 2.75rem; padding-block: 0.4rem; } #s-reveal .screen-fuss .flach { min-height: 2.2rem; }
+}
+@media (max-height: 610px) {
+  body #s-regeln .screen-mitte { gap: 0.4rem; padding-top: 0; } #s-regeln .regeln-bild { width: 3.4rem; } #s-regeln h2 { font-size: 1.5rem; }
+  #s-regeln .regeln-liste { gap: 0.35rem; } #s-regeln .regeln-liste li { font-size: 0.92rem; line-height: 1.2; padding-block: 0.35rem; } #s-regeln .btn { min-height: 2.9rem; padding-block: 0.5rem; }
+}
+@media (max-height: 610px) {
+  body .play .screen .screen-mitte, .play .screen .screen-mitte { margin-top: 0; }
+  body #s-quiz .screen-mitte, body #s-falsch .screen-mitte, body #s-vorsatz .screen-mitte { padding-top: 0; gap: 0.4rem; }
+  .play .screen #quiz-kind, .play .screen #falsch-kind, .play .screen #vorsatz-kind { min-height: 1.9rem; } .play .screen #quiz-kind::before, .play .screen #falsch-kind::before, .play .screen #vorsatz-kind::before { width: 2.1rem; height: 2.1rem; margin: 0; }
+  .play .screen .wahl-liste { gap: 0.5rem; } .play .reihum { min-height: 4.6rem; } .play .reihum[data-art="tipp"] li { font-size: 1.35rem; }
+  #s-falsch .leise, #s-quiz .leise { font-size: 0.95rem; line-height: 1.3; }
+}
+/* Abstimmen mit Angst-Wette und Joker: Die Namen werden flach, damit „Joker setzen“ nie hinter dem Knopf unten liegt */
+#s-quiz:has(.mit-kopf):not(.zeigt) .screen-mitte { padding-top: 0; gap: clamp(0.35rem, 1.1dvh, 0.7rem); }
+#s-quiz:has(.mit-kopf) .zeit-gross { line-height: 1; }
+@media (max-height: 700px) { .play #s-quiz .wahl-liste:has(.mit-kopf) .mit-kopf { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2.9rem; padding: 0.3rem 0.35rem; border-radius: 1.2rem; }
+  .play #s-quiz .wahl-liste:has(.mit-kopf) .mit-kopf i { flex: none; width: 1.75rem; height: 1.75rem; font-size: 0.9rem; } .play #s-quiz .wahl-liste:has(.mit-kopf) { gap: 0.45rem; }
+  .play #s-quiz:has(.mit-kopf) #quiz-kind { min-height: 2rem; } .play #s-quiz:has(.mit-kopf) #quiz-kind::before { width: 2.3rem; height: 2.3rem; margin: -0.15rem 0; }
+  .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(3)) .mit-kopf { font-size: clamp(0.7rem, 3.4vw, 0.9rem); }
+  .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf { display: grid; gap: 0.15rem; min-height: 3.6rem; font-size: clamp(0.66rem, 3.1vw, 0.85rem); } .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf i { width: 1.6rem; height: 1.6rem; }
+}
+@media (max-height: 610px) {
+  .play #s-quiz:has(.mit-kopf) .screen-mitte { gap: 0.3rem; } .play #s-quiz:has(.mit-kopf):not(.zeigt) .frage-text { font-size: 1.28rem; } .play #s-quiz:has(.mit-kopf) .zeit-gross { font-size: 1.35rem; }
+  .play #s-quiz p.droht { padding: 0.4rem 0.7rem; font-size: 0.85rem; line-height: 1.25; } .play #s-quiz .wette { padding: 0.45rem 0.7rem 0.55rem; } .play #s-quiz .wette-titel { margin-bottom: 0.3rem; } .play #s-quiz .wette-knoepfe button { padding: 0.3rem 0; min-height: 2.5rem; font-size: 1.3rem; }
+}
+@media (max-height: 700px) {
+  .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(3)):not(:has(.mit-kopf:nth-child(6))) .mit-kopf { gap: 0.25rem; padding-inline: 0.15rem; font-size: clamp(0.66rem, 3.15vw, 0.9rem); }
+  .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(3)):not(:has(.mit-kopf:nth-child(6))) .mit-kopf i { width: 1.35rem; height: 1.35rem; font-size: 0.75rem; }
+  .play #s-quiz .wahl-liste .mit-kopf span { flex: 0 1 auto; min-width: 0; letter-spacing: -0.01em; }
+}
+/* Ab 5 Spielern auf niedrigen Handys: alles zwischen Frage und Knopf rückt zusammen */
+@media (max-height: 820px) {
+  .play #s-quiz:has(.mit-kopf:nth-child(4)) .screen-mitte { gap: 0.3rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)):not(.zeigt) .frage-text { font-size: 1.3rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .zeit-gross { font-size: 1.35rem; }
+  .play #s-quiz:has(.mit-kopf:nth-child(4)) p.droht { padding: 0.4rem 0.7rem; font-size: 0.85rem; line-height: 1.25; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .wette { padding: 0.45rem 0.7rem 0.55rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .wette-titel { margin-bottom: 0.3rem; }
+  .play #s-quiz:has(.mit-kopf:nth-child(4)) .wette-knoepfe button { padding: 0.3rem 0; min-height: 2.5rem; font-size: 1.3rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .joker { min-height: 2.4rem; padding-block: 0.2rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) #quiz-msg { font-size: 0.95rem; line-height: 1.25; }
+}
+@media (max-height: 610px) {
+  .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(4)):not(:has(.mit-kopf:nth-child(6))) .mit-kopf { min-height: 2.45rem; padding-block: 0.15rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .wahl-liste { gap: 0.35rem; }
+  .play #s-quiz:has(.mit-kopf:nth-child(4)) .wette-knoepfe button { min-height: 2.25rem; padding: 0.15rem 0; } .play #s-quiz:has(.mit-kopf:nth-child(4)):not(.zeigt) .frage-text { font-size: 1.2rem; }
+}
+@media (max-height: 820px) {
+  .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf { display: grid; gap: 0.15rem; min-height: 3.6rem; } .play #s-quiz .wahl-liste:has(.mit-kopf:nth-child(6)) .mit-kopf i { width: 1.7rem; height: 1.7rem; font-size: 0.9rem; }
+}
+@media (max-height: 610px) {
+  .play #s-quiz:has(.mit-kopf) { gap: 0.35rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .zeit-gross { font-size: 1.15rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) .joker { min-height: 2rem; padding-block: 0; }
+  .play #s-quiz:has(.mit-kopf:nth-child(4)) .screen-mitte { gap: 0.22rem; } .play #s-quiz:has(.mit-kopf:nth-child(4)) p.droht { padding-block: 0.3rem; font-size: 0.8rem; }
+}

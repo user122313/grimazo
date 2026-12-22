@@ -19,10 +19,11 @@ import { sfx, unlockAudio, setMuted } from './sfx.js';
 import { makeThumb, fillHead } from './thumb.js';
 import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js';
 import { belebe } from './bewegung.js';
+import { grund } from './grund.js';
 import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js';
 import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
 import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer } from './fx.js';
-import { PACK_NAMES } from './questions.js';
+import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
 import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
 
 const STORE_KEY = 'grimazo.host.v1';
@@ -688,19 +689,27 @@ function maybeAutoVorsatz() {
   setTimeout(() => { if (key() === k && vorsatzStatus(room, Date.now()).all) vorsatzWeiter(); }, 1000);
 }
 function leaveVorsatz() { if (vorsatzTimer) { clearInterval(vorsatzTimer); vorsatzTimer = 0; } vorsatzKey = ''; }
+// Dieselbe Reihe mit Köpfen wie in den anderen Spielen: Man sieht, auf wen alle warten
+function vorsatzKoepfe(step, st) {
+  if (!['schreiben', 'raten'].includes(step)) return;
+  const box = $('vorsatz-inhalt'), sig = step + room.players.map((x) => x.name + st.missing.includes(x.name)).join();
+  let reihe = box.querySelector('.falsch-reihe'); if (reihe && reihe.dataset.sig === sig) return;
+  if (!reihe) { reihe = document.createElement('div'); reihe.className = 'falsch-reihe'; box.append(reihe); }
+  reihe.dataset.sig = sig; reihe.replaceChildren(...room.players.map((x) => falschHead(x.name, st.missing.includes(x.name) ? (step === 'raten' ? 'überlegt …' : 'schreibt …') : 'fertig')));
+}
 function renderVorsatz() {
   const v = room.vorsatz, st = vorsatzStatus(room, Date.now()), key = room.round + ':' + v.step + ':' + v.n;
   $('vorsatz-status').textContent = v.step === 'schreiben' ? `${st.got} von ${st.expected} haben geschrieben.` : v.step === 'raten' ? `${st.got} von ${st.expected} haben getippt.` : '';
   $('btn-vorsatz-next').textContent = { schreiben: 'Los geht’s', raten: 'Auflösen', zeigen: v.n >= v.liste.length ? 'Ergebnis' : 'Nächster Zettel', ende: 'Nochmal!' }[v.step];
   $('btn-vorsatz-next').classList.toggle('noch-nicht', ['schreiben', 'raten'].includes(v.step) && !st.all);
-  if (key === vorsatzKey) return;
+  if (key === vorsatzKey) { vorsatzKoepfe(v.step, st); return; }
   leaveVorsatz(); vorsatzKey = key;
   const box = $('vorsatz-inhalt'), p = (cls, t) => { const x = document.createElement('p'); x.className = cls; x.textContent = t; return x; };
   $('vorsatz-kind').textContent = 'Vorsätze-Raten' + (v.n && v.step !== 'ende' ? ` · Zettel ${v.n} von ${v.liste.length}` : '');
-  if (v.step === 'schreiben') { $('vorsatz-titel').textContent = 'Was willst du 2027 besser machen? Schreib es geheim ins Handy.'; box.replaceChildren(); return; }
+  if (v.step === 'schreiben') { $('vorsatz-titel').textContent = 'Was willst du 2027 besser machen? Schreib es geheim ins Handy.'; box.replaceChildren(); vorsatzKoepfe(v.step, st); return; }
   const z = v.liste[v.n - 1];
   if (v.step === 'raten') {
-    $('vorsatz-titel').textContent = `„${z.text}“`; box.replaceChildren(p('falsch-regel', 'Von wem ist das? Schaut euch in die Augen.')); replay($('vorsatz-titel'), 'fx-rein'); sfx.whoosh();
+    $('vorsatz-titel').textContent = `„${z.text}“`; box.replaceChildren(p('falsch-regel', 'Von wem ist das? Schaut euch in die Augen.')); vorsatzKoepfe(v.step, st); replay($('vorsatz-titel'), 'fx-rein'); sfx.whoosh();
     vorsatzTimer = setInterval(() => { if (!room || !room.vorsatz || vorsatzKey !== key) { leaveVorsatz(); return; } if (vorsatzLeft(room, Date.now()) <= 0) vorsatzWeiter(); }, 300);
     return;
   }
@@ -1137,6 +1146,16 @@ function quizButton(reveal, paket) {
   }
 }
 
+// Spielauswahl: das gewählte Spiel groß, mit Bild und einem Satz
+function zeigeAuswahl(knopf) {
+  const box = $('auswahl-gross'); if (!knopf || box.dataset.spiel === knopf.dataset.val) return;
+  box.dataset.spiel = knopf.dataset.val;
+  box.querySelector('img').src = knopf.querySelector('img').getAttribute('src');
+  box.querySelector('b').textContent = knopf.querySelector('b').textContent; box.querySelector('p').textContent = knopf.querySelector('span').textContent;
+  box.classList.remove('neu'); void box.offsetWidth; box.classList.add('neu');
+  $('auswahl-bald').textContent = 'Bald: ' + [...document.querySelectorAll('.modus-karte.bald b')].map((x) => x.textContent).join(', ');
+}
+
 // „So geht’s“ in drei Schritten. Steht dort, wo sowieso alle kurz warten (Paket- oder Themenwahl).
 function regelListe(ol, mode) { // Texte: REGELN in game.js, gleich auf Laptop und Handy
   ol.className = 'regel';
@@ -1148,6 +1167,11 @@ function regelListe(ol, mode) { // Texte: REGELN in game.js, gleich auf Laptop u
     return li;
   }));
   return ol;
+}
+
+// Themen und Pakete: dieselben Kacheln in jedem Spiel
+function kacheln(box, liste, namen, tipps) {
+  box.replaceChildren(...liste.map((e) => { const c = document.createElement('div'); c.className = 'edition sticker'; c.append(falschLine('edition-name', namen[e]), falschLine('edition-tipp', tipps[e])); return c; }));
 }
 
 function renderQuiz() {
@@ -1167,7 +1191,7 @@ function renderQuiz() {
   quizButton(reveal, paket);
   // Während gewählt wird: Köpfe aller Spieler, wer schon gewählt hat, bekommt einen Haken (nicht was).
   const row = $('quiz-koepfe');
-  row.hidden = reveal;
+  row.hidden = reveal || paket;
   if (!reveal) {
     const sig = room.players.map((p) => p.id + (poll.votes[p.id] !== undefined ? '1' : '0')).join(',');
     if (row.dataset.sig !== sig) {
@@ -1200,8 +1224,8 @@ function renderQuiz() {
   $('quiz-kind').textContent = paket ? `${QUIZ_NAMES[room.mode] || ''} ` : `${QUIZ_NAMES[room.mode]}${room.mode === 'jahr' ? '' : ' · ' + ohneBild(packName)} · Frage ${poll.n} von ${QUIZ_QUESTIONS}`;
   $('quiz-q').textContent = paket ? (reveal ? 'Welche Fragen wollt ihr?' : 'Welche Fragen? Stimmt am Handy ab!') : eo ? 'Was nimmst du?' : q;
   replay($('quiz-q'), 'fx-rein');
-  $('quiz-regel').hidden = !(paket && !reveal);
-  if (paket && !reveal) regelListe($('quiz-regel'), room.mode);
+  $('quiz-pakete').hidden = !(paket && !reveal);
+  if (paket && !reveal) kacheln($('quiz-pakete'), PACKS, PACK_NAMES, PACK_HINTS);
   $('quiz-eo').hidden = !eo;
   $('quiz-bars').hidden = eo || !reveal;
   $('quiz-explain').hidden = true;
@@ -1368,7 +1392,7 @@ function strafenNacheinander(list, items, why, ab) {
 }
 
 function renderStrafe(key) {
-  $('quiz-regel').hidden = true;
+  $('quiz-pakete').hidden = true;
   const poll = room.poll;
   quizButton(true, false);
   if (key === quizKey) return;
@@ -1528,12 +1552,7 @@ function renderFalsch() {
   if (f.step === 'edition') {
     $('falsch-titel').textContent = 'Welches Thema? Stimmt am Handy ab!';
     const list = document.createElement('div'); list.className = 'editionen';
-    for (const e of EDITIONS) {
-      const c = document.createElement('div'); c.className = 'edition sticker';
-      c.append(falschLine('edition-name', EDITION_NAMES[e]), falschLine('edition-tipp', EDITION_HINTS[e]));
-      list.appendChild(c);
-    }
-    box.append(regelListe(document.createElement('ol'), 'falsch'), list);
+    kacheln(list, EDITIONS, EDITION_NAMES, EDITION_HINTS); box.append(list);
     sfx.whoosh();
     return;
   }
@@ -1865,6 +1884,7 @@ function render() {
   showTheme();
   if (holdView) return; // der Vorhang fährt gerade zu
   const now = Date.now();
+  document.body.dataset.spiel = room.mode;
   const playing = room.phase === 'play';
   const shuffling = now < shuffleUntil;
   const heads = $('heads');
@@ -1984,11 +2004,13 @@ function render() {
   // Nur die gewählte Karte erklärt sich, dafür groß genug für 3 m Abstand.
   const gewaehlt = document.querySelector('[data-opt="mode"][aria-pressed="true"] span');
   $('options-hint').textContent = gewaehlt ? gewaehlt.textContent + '.' : '';
+  zeigeAuswahl(gewaehlt && gewaehlt.closest('button'));
 
   // Texte und Knöpfe
   const n = room.players.length;
   $('crowd-count').textContent = playing ? '' : `${n} von ${MAX_PLAYERS}`;
   const startBtn = $('btn-start'), lobbyBtn = $('btn-lobby'), premiereBtn = $('btn-premiere');
+  $('crowd-kind').hidden = !playing; $('crowd-kind').textContent = MODE_NAMEN[room.mode] || '';
   if (playing) {
     const cs = clipStatus(room);
     const victim = room.mode === 'alle' ? playerById(room, room.victim) : null;
@@ -2080,6 +2102,7 @@ try { const t = localStorage.getItem(THEME_KEY); if (THEMES.includes(t)) themeWa
 function showTheme() {
   const theme = applyTheme(room ? room.theme : themeWanted);
   $('btn-theme').textContent = 'Farben: ' + THEME_NAMES[theme];
+  document.dispatchEvent(new Event('grimazo-welt'));
 }
 showTheme();
 $('btn-theme').addEventListener('click', () => {
@@ -2097,6 +2120,7 @@ function showFxState() {
   setFx(fxWanted);
   $('btn-fx').setAttribute('aria-pressed', String(fxWanted));
   $('btn-fx').textContent = fxWanted ? 'Effekte an' : 'Effekte aus';
+  if (!embed) grund(true); // im Gastgeber-Handy ist diese Seite unsichtbar
 }
 showFxState();
 $('btn-fx').addEventListener('click', () => {

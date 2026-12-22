@@ -40,7 +40,7 @@ export const DISCUSS_MS = 15000;   // nach dem Auflösen so lange, bis „Nächs
 export const QUIZ_QUESTIONS = 10;  // danach ist die Runde vorbei
 // Feedback 20.12.2026: Adrenalin. „Wer von uns?“ mit Zeitdruck, Angst-Wette, Joker und Strafen.
 // 22.12.2026: Das Gericht (schuldig/Freispruch) ist raus. Die Strafe steht schon vor der Wahl fest und trifft, wen die meisten wählen.
-export const VOTE_MS = 15000;      // so lange darf man wählen, wer danach nichts hat, ist Feigling
+export const VOTE_MS = 25000;      // 22.12.2026: vorher 15 s, Frage und Strafe lesen dauert schon 6 bis 9 s. So lange darf man wählen, wer danach nichts hat, ist Feigling
 export const BETS = [0, 1, 2, 3];  // Angst-Wette: so viele Stimmen glaube ich zu bekommen (3 = drei oder mehr)
 /** Strafen: peinlich, filmbar, harmlos. Kein Schmerz, kein Essen, nichts posten, nichts über Aussehen oder Familie. */
 export const STRAFEN = [

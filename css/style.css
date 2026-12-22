@@ -1273,7 +1273,7 @@ body.drama {
 .strafe-karte.sicher { background: var(--glas); color: var(--papier); border: 1.5px solid var(--pink); }
 .strafe-karte h3 { font-size: 2rem; }
 /* Handy: Bei Wahl und Strafe steht nur da, was man gerade braucht */
-#s-quiz.gewaehlt .screen-fuss, #s-quiz.strafzeit .screen-fuss, #s-quiz.strafzeit #quiz-q, #s-quiz.gewaehlt #quiz-droht { display: none; }
+#s-quiz.gewaehlt .screen-fuss, #s-quiz.strafzeit .screen-fuss, #s-quiz.strafzeit #quiz-q { display: none; }
 /* Spiel-Auswahl in zwei Gruppen */
 .modus-gruppe { grid-column: 1 / -1; margin: 0.2rem 0 -0.3rem; font-size: 1.25rem; font-weight: 800; color: var(--papier); text-align: left; }
 .modus-gruppe small { margin-left: 0.5rem; font-size: 1rem; font-weight: 500; color: var(--leise); }

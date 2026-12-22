@@ -30,12 +30,13 @@ async function create(runningMode, delegate) {
   });
 }
 
-/** runningMode: 'IMAGE' (Fotos) oder 'VIDEO' (Webcam). GPU zuerst, sonst CPU. */
+/** runningMode: 'IMAGE' (Fotos) oder 'VIDEO' (Webcam). Webcam: GPU zuerst, sonst CPU. Foto: nur CPU, denn der Grafikchip friert beim ersten Bild bis zu 3 s ein (gemessen 22.12.2026). */
 export function getLandmarker(runningMode) {
   if (instances[runningMode]) return Promise.resolve(instances[runningMode]);
   if (!pending[runningMode]) {
     pending[runningMode] = (async () => {
       let lm;
+      if (runningMode === 'IMAGE') { info.delegate.IMAGE = 'CPU'; lm = await create('IMAGE', 'CPU'); instances.IMAGE = lm; return lm; }
       try {
         lm = await create(runningMode, 'GPU');
         info.delegate[runningMode] = 'GPU';
@@ -50,6 +51,17 @@ export function getLandmarker(runningMode) {
     pending[runningMode].catch(() => { pending[runningMode] = null; });
   }
   return pending[runningMode];
+}
+
+/** Das allererste Suchen dauert auf Handys Sekunden und friert dabei alles ein. Einmal mit leerem Bild vorweg, dann geht das echte Foto sofort. */
+let warm = false;
+export async function aufwaermen() {
+  const lm = await getLandmarker('IMAGE');
+  if (warm) return;
+  warm = true;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'); x.fillStyle = '#888'; x.fillRect(0, 0, 256, 256);
+  lm.detect(c);
 }
 
 /** Erkennt Landmarks auf einem Bild (Canvas/Image). Gibt Array mit 478 {x,y,z} oder null. */

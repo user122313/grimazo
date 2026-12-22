@@ -13,6 +13,7 @@ import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
 import { sfx, unlockAudio, preloadSounds } from './sfx.js';
 import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js';
 import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js';
+import { grund } from './grund.js';
 
 const STORE_KEY = 'grimazo.player.v1';
 const SELFIE_MAX_SIDE = 800;
@@ -81,6 +82,9 @@ function show(id) {
   // Kamera-Bildschirme und die geheime Karte gehen sofort weg, alle anderen weich
   if (alt) wechsel(['s-mask', 's-selfie', 's-reveal'].includes(alt) ? null : $(alt), SCREENS.indexOf(alt) > SCREENS.indexOf(id));
   window.scrollTo(0, 0);
+  if (id !== 's-wait') delete $('mode-chips').dataset.zeigt; // beim Zurückkommen liegt gleich die richtige Karte vorn
+  if (id !== 's-wait') state.bald = state.modusSoll = null; // zurück in der Lobby gilt wieder das echte Spiel
+  grund(!['s-mask', 's-selfie', 's-reveal'].includes(id));
 }
 
 function banner(text) {
@@ -112,7 +116,7 @@ function sceneChange(text) {
 
 /** Farbwelt des Raums übernehmen (kommt vom Host mit der Lobby). */
 function useTheme() {
-  if (state.lobby && typeof state.lobby.theme === 'string') applyTheme(state.lobby.theme);
+  if (state.lobby && typeof state.lobby.theme === 'string') { applyTheme(state.lobby.theme); document.dispatchEvent(new Event('grimazo-welt')); }
 }
 
 /** Entscheidet, welcher Schritt dran ist. */
@@ -444,7 +448,7 @@ function loadFaceLib() {
 }
 /** Lädt das Erkennungs-Modell schon mal, während der Spieler sich zurechtrückt. */
 function warmUpVision() {
-  loadFaceLib().then((lib) => lib.getLandmarker('IMAGE')).catch((err) => console.warn('Modell lädt nicht:', err));
+  loadFaceLib().then((lib) => lib.aufwaermen()).catch((err) => console.warn('Modell lädt nicht:', err));
 }
 
 let selfieMode = 'idle'; // idle | live | checking | ok
@@ -1409,7 +1413,7 @@ function showQuiz() {
     }
     for (const b of box.children) b.setAttribute('aria-pressed', String(String(mine) === b.dataset.choice && mine !== null));
     $('quiz-msg').textContent = mine !== null && mine !== undefined
-      ? `Gewählt. Umentscheiden geht noch. ${st.got} von ${st.expected} haben gewählt.`
+      ? `${st.got} von ${st.expected} haben gewählt. Ändern geht.`
       : `Tipp ${paket ? 'ein Paket' : eo ? 'eine Seite' : 'einen Namen'} an. ${st.got} von ${st.expected} haben gewählt.`;
     $('quiz-result').hidden = true;
   } else if (state.quizShown !== key) {
@@ -1751,7 +1755,7 @@ function showVorsatz() {
         msg.textContent = st.meiner ? (r.falsch.length ? `${r.falsch.length} hast du getäuscht. Und, schaffst du das wirklich?` : 'Alle haben dich erkannt. Schaffst du das wirklich?') : ok ? 'Richtig! Ein Punkt für dich.' : getippt ? 'Daneben. Glaubt ihr, das klappt?' : 'Glaubt ihr, das klappt?';
         replay(held, 'fx-knall'); buzz(st.meiner ? [80, 60, 200] : ok ? [40, 40, 40] : 60); if (!tv()) { sfx.reveal(2); nebel(1); } if (ok && fxOn()) confetti({ count: 40 });
       };
-      held.textContent = r.autor.toUpperCase(); held.style.fontSize = Math.min(24, Math.max(11, 120 / Math.max(3, r.autor.length))) + 'vw'; held.classList.add('spaeter'); msg.textContent = 'Das ist von …';
+      held.textContent = r.autor.toUpperCase(); held.style.fontSize = Math.min(27, Math.max(11, 128 / Math.max(3, r.autor.length))) + 'vw'; held.classList.add('spaeter'); msg.textContent = 'Das ist von …';
       if (fxOn()) { if (!tv()) sfx.schreiben(schreibDauer(4)); lichterSchreiben(r.autor, 4).then(fertigText); } else fertigText();
     }
   } else {
@@ -2317,7 +2321,8 @@ function renderLobbyTools() {
   const box = $('mode-chips');
   if (!box.children.length) baueKarten(box);
   if (state.baldBei !== lobby.mode) state.bald = null; // jemand hat ein echtes Spiel gewählt: Das gilt
-  const zeigt = state.bald || lobby.mode;
+  if (state.modusSoll && (state.modusSoll === lobby.mode || Date.now() > state.modusBis)) state.modusSoll = null; // bis der Raum umgestellt ist, bleibt die gewählte Karte stehen
+  const zeigt = state.bald || state.modusSoll || lobby.mode;
   for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.choice === zeigt));
   for (const p of $('mode-punkte').children) { p.classList.toggle('an', p.dataset.m === zeigt); p.hidden = gruppeVon(p.dataset.m) !== gruppeVon(zeigt); }
   [...$('mode-gruppen').children].forEach((g, i) => g.setAttribute('aria-pressed', String(i === gruppeVon(zeigt))));
@@ -2337,10 +2342,11 @@ function zeigeKarte(mode, behavior) {
 }
 /** Eine Karte ist gewählt: echtes Spiel für alle umstellen, „Bald“-Karte nur hier ansehen. */
 function waehleKarte(val) {
-  const vorher = state.bald || state.lobby.mode;
+  const echt = state.modusSoll || state.lobby.mode, vorher = state.bald || echt;
   state.bald = BALD[val] ? val : null; state.baldBei = state.lobby.mode;
   if (val !== vorher) buzz(15);
-  if (!state.bald && state.lobby.mode !== val) sendCtl('mode', val); else renderLobbyTools();
+  if (!state.bald && echt !== val && sendCtl('mode', val)) { state.modusSoll = val; state.modusBis = Date.now() + 1500; setTimeout(renderLobbyTools, 1600); }
+  renderLobbyTools();
 }
 function baueKarten(box) {
   for (const [name, spiele] of GRUPPEN) {
@@ -2375,12 +2381,13 @@ function baueKarten(box) {
 $('btn-zur-wahl').addEventListener('click', () => { state.lobbySchritt = 'wahl'; renderWait(); });
 $('wait-names').addEventListener('click', (e) => { if (e.target.closest('.weg') || !$('s-wait').classList.contains('nur-handys')) return; state.lobbySchritt = state.lobbySchritt === 'holen' ? 'wahl' : 'holen'; renderWait(); });
 
-let ctlLockUntil = 0;
+// Schutz vor Doppeltippen, je Knopf einzeln: Sonst ginge „Los geht’s“ gleich nach dem Wischen verloren. Spielwahl braucht keinen Schutz.
+const ctlLock = {};
 function sendCtl(a, v) {
   const now = Date.now();
-  if (now < ctlLockUntil || !state.net || !state.net.online) return;
-  ctlLockUntil = now + 700;
-  state.net.send(v === undefined ? { t: 'ctl', a } : { t: 'ctl', a, v });
+  if ((a !== 'mode' && now < (ctlLock[a] || 0)) || !state.net || !state.net.online) return false;
+  ctlLock[a] = now + 700;
+  return state.net.send(v === undefined ? { t: 'ctl', a } : { t: 'ctl', a, v });
 }
 
 /** Diskussionszeit nach dem Auflösen: der Knopf unten zählt mit (die Zeit kommt vom Host als Rest in ms). */
@@ -2437,6 +2444,8 @@ function leitungFor(st, lobby) {
 
 function renderLeitung() {
   const lobby = state.lobby;
+  const spiel = (state.stage && state.stage.mode) || (lobby && lobby.mode); // Symbol und Name oben, in jedem Spiel gleich
+  if (MODE_LABELS[spiel] && document.body.dataset.spiel !== spiel) { document.body.dataset.spiel = spiel; for (const z of document.querySelectorAll('.spiel-zeile')) z.textContent = MODE_LABELS[spiel]; }
   const on = !!(state.joined && lobby && lobby.tv === false && lobby.phase !== 'lobby');
   const bar = $('leitung');
   bar.hidden = !on;

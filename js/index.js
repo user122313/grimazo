@@ -1,3 +1,4 @@
+import { grund } from './grund.js';
 // Startseite: Code eintippen und zur Handy-Seite springen.
 import { normalizeCode } from './game.js';
 import './bewegung.js';
@@ -18,3 +19,4 @@ document.getElementById('code-form').addEventListener('submit', (e) => {
   location.href = 'play.html?r=' + code;
 });
 document.getElementById('btn-code').disabled = false; // vorher würde ein Klick ins Leere gehen
+grund(true);

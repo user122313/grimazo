@@ -250,6 +250,8 @@ export function buzz(pattern) {
 /** Der Lichtnebel im Hintergrund leuchtet kurz auf, z. B. bei jeder Stimme. */
 export function nebel(kraft = 1) {
   if (!fxOn() || !document.documentElement.animate) return;
+  document.dispatchEvent(new CustomEvent('grimazo-nebel', { detail: kraft })); // js/grund.js
+  if (document.body.classList.contains('mit-grund')) return; // dort ist ::after die dunkle Ebene
   for (const pseudoElement of ['::before', '::after']) document.documentElement.animate([{ opacity: Math.min(1, 0.55 + 0.45 * kraft) }, { opacity: 0.55 }], { duration: 1100, easing: 'ease-out', pseudoElement });
 }
 /** „Der Falsche“: wie lang ein Kopf geprüft wird, und wann der Name dasteht. Laptop und Handys rechnen gleich. */
