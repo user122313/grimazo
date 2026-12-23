@@ -256,4 +256,6 @@ export function nebel(kraft = 1) {
 }
 /** „Der Falsche“: wie lang ein Kopf geprüft wird, und wann der Name dasteht. Laptop und Handys rechnen gleich. */
 export const pruefTakt = (n) => Math.min(850, Math.round(3400 / Math.max(1, n - 1)));
-export const pruefDauer = (n) => 700 + (n - 1) * pruefTakt(n);
+/** Am Ende bleiben zwei übrig: „Ben oder Mia?“ */
+export const DUELL_MS = 2700, duellStart = (n) => 700 + Math.max(0, n - 2) * pruefTakt(n);
+export const pruefDauer = (n) => duellStart(n) + DUELL_MS;

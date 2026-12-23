@@ -16,16 +16,17 @@ import {
 } from './game.js';
 import { HostNet } from './net.js';
 import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js';
-import { sfx, unlockAudio, setMuted } from './sfx.js';
+import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js';
 import { makeThumb, fillHead } from './thumb.js';
 import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js';
 import { belebe } from './bewegung.js';
 import { grund } from './grund.js';
 import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js';
 import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js';
 import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js';
 import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
-import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer } from './fx.js';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js';
 import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
 import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
 
@@ -64,7 +65,7 @@ let discussTimer = 0;
 let voteTimer = 0;     // Countdown beim Wählen (Feigling-Zeit)
 let falschKey = '';    // zuletzt gezeichneter Schritt von „Der Falsche“
 let falschTimer = 0;   // Countdown bei „Der Falsche“
-let falschLockUntil = 0;
+let falschLockUntil = 0, wortDa = '', dramaWo = '';
 let doppeltBis = 0;      // so lange schreiben die Lichter „Doppelte Strafe“
 let rueckKey = '';       // welche Karte des Rückblicks gerade steht
 let rueckTimer = 0;
@@ -690,7 +691,7 @@ function beginRunde() {
 }
 function rundeWeiter() {
   const vor = room.runde.step, res = rundeNext(room);
-  rundeLock = Date.now() + (res === 'zeigen' ? 2500 : 900);
+  rundeLock = Date.now() + (res === 'zeigen' ? rundeSperre(room.runde.art, room.runde.result) : 900);
   if (res === 'lobby') { doBackToLobby(); doStart(); return; } // „Nochmal!“
   if (vor !== res || res !== 'warten') { persist(); broadcastStage(); render(); }
 }
@@ -721,7 +722,7 @@ function beginVorsatz() { vorsatzKey = ''; clearConfetti(); persist(); broadcast
 function vorsatzWeiter() {
   vorsatzLockUntil = Date.now() + 900;
   const res = vorsatzNext(room, Math.random, Date.now());
-  if (res === 'zeigen') vorsatzLockUntil = Date.now() + 4500; // erst sehen alle den Namen
+  if (res === 'zeigen') vorsatzLockUntil = Date.now() + 4500 + VORSATZ_DAUER; // erst sehen alle den Namen
   if (res === 'lobby') { doBackToLobby(); doStart(); return; } // „Nochmal!“
   if (res === 'warten') { broadcast({ t: 'note', msg: 'Es müssen mindestens zwei von euch etwas schreiben.' }); return; }
   persist(); broadcastStage(); render();
@@ -760,7 +761,7 @@ function renderVorsatz() {
   }
   if (v.step === 'zeigen') {
     const r = v.result; box.replaceChildren();
-    lichterSchreiben(r.autor, 4).then(() => { if (vorsatzKey !== key) return; box.replaceChildren(p('falsch-spruch', r.autor), p('falsch-regel', r.richtig.length ? `Erraten von ${r.richtig.join(' & ')}` : 'Keiner hat es gemerkt!')); nebel(1); sfx.reveal(2); });
+    zettelLicht(z.text).then(() => { if (vorsatzKey !== key) return false; sfx.schreiben(schreibDauer(4)); return lichterSchreiben(r.autor, 4); }).then(() => { if (vorsatzKey !== key) return; box.replaceChildren(p('falsch-spruch', r.autor), p('falsch-regel', r.richtig.length ? `Erraten von ${r.richtig.join(' & ')}` : 'Keiner hat es gemerkt!')); nebel(1); sfx.reveal(2); });
     return;
   }
   $('vorsatz-titel').textContent = v.result.sieger.length ? (v.result.sieger.length > 2 ? `${v.result.sieger.length} von euch gewinnen!` : `${v.result.sieger.join(' & ')} ${v.result.sieger.length > 1 ? 'gewinnen' : 'gewinnt'}!`) : 'Alle gleich gut!';
@@ -1141,7 +1142,7 @@ function buildPodium(table) {
   if (!fx) { sfx.win(); return 0; }
   for (const place of steps) if (place !== 1) later(delayOf(place), () => sfx.step(place));
   later(winAt, () => sfx.step(1));
-  later(winAt + PODIUM.settle, () => { sfx.win(); confettiRain(4200); shake($('final-podium')); });
+  later(winAt + PODIUM.settle, () => { sfx.win(); sfx.spiel('jubel', { delay: 0.2 }); confettiRain(4200); shake($('final-podium')); });
   return winAt + PODIUM.settle;
 }
 
@@ -1316,10 +1317,11 @@ function renderQuiz() {
       $('quiz').classList.remove('wartet');
       seiten.className = 'eo-seiten offen' + (a.length > b.length ? ' a-gross' : b.length > a.length ? ' b-gross' : '');
       if (ges) { $('eo-a-zahl').textContent = za + ' %'; $('eo-b-zahl').textContent = 100 - za + ' %'; }
-      nebel(1); replay(ex, 'fx-knall'); sfx.reveal(res.explain.length ? 2 : 1);
+      nebel(1); replay(ex, 'fx-knall'); sfx.reveal(res.explain.length ? 2 : 0); if (res.explain.length) sfx.spiel(res.explain.length === 1 ? 'lachen' : 'raunen', { delay: 0.5 });
       if (res.knapp === 'eine') knappZeigen(res.knapp, key);
     };
-    if (fxOn()) { sfx.spannung(1400); setTimeout(zeigen, 1400); } else zeigen();
+    quizLockUntil = Date.now() + (fxOn() ? EO_DAUER + 900 : 900);
+    if (fxOn()) seitenWahl(q[0], q[1]).then(zeigen); else zeigen();
     return;
   }
   // Wer von uns: Balken mit Köpfen, der Meistgewählte kriegt die Krone. Paket-Abstimmung: Balken pro Paket.
@@ -1386,11 +1388,12 @@ function renderQuiz() {
   ex.hidden = false;
   ex.textContent = !res.top.length ? 'Keiner hat gewählt.' : res.top.length > 1 ? `${res.top.join(' & ')}: Wer hat recht? Streitet euch!` : `${res.top[0]}, verteidige dich!`;
   // Die Lichter schreiben den Namen, erst dann kommen Ton und Konfetti. Danach laufen die Balken los (body.lichter-an).
-  if (fxOn() && res.top.length) sfx.schreiben(schreibDauer(Math.max(3, Math.min(6, st.got))));
-  lichterSchreiben(res.top.join(' & '), st.got).then(() => {
+  const los = res.top.length ? stimmenFallen(max, false, res.top.length) : Promise.resolve(true);
+  los.then(() => { if (quizKey !== key) return false; if (fxOn() && res.top.length) sfx.schreiben(schreibDauer(Math.max(3, Math.min(6, st.got)))); return lichterSchreiben(res.top.join(' & '), st.got); }).then(() => {
     if (!room || room.phase !== 'frage' || quizKey !== key) return;
     knappZeigen(res.knapp, key);
     nebel(1); replay(ex, 'fx-knall'); sfx.reveal(2);
+    if (res.top.length) sfx.spiel(room.mode === 'jahr' ? 'ooh' : 'lachen', { delay: 0.6 });
     if (res.top.length) { confetti({ count: 45, x: 0.08, y: 0.6, power: 0.9 }); confetti({ count: 45, x: 0.92, y: 0.6, power: 0.9 }); } // an den Seiten, nie über dem Text
   });
 }
@@ -1646,19 +1649,22 @@ function renderFalsch() {
       kopf.get(r.imposter).classList.add('war-es'); box.classList.add('aufgeloest');
       $('falsch-titel').textContent = `${r.imposter} war der Falsche!`; replay($('falsch-titel'), 'fx-knall');
       if (!r.caught) box.appendChild(falschLine('falsch-regel', r.accused ? `${r.accused} war es nicht. ${r.imposter} kommt davon!` : `Keiner hat's gemerkt. ${r.imposter} kommt davon!`));
-      nebel(1); sfx.reveal(2); shake($('falsch'));
+      nebel(1); sfx.reveal(2); sfx.spiel(r.caught ? 'jubel' : 'raunen', { delay: 0.4 }); shake($('falsch')); reihe.classList.remove('duell-zwei');
     };
     // Einer nach dem anderen wird freigesprochen, der Beschuldigte kommt so spät wie möglich. Den Namen schreiben die Lichter.
     const rest = alle.filter((x) => x !== r.imposter).sort((x, y) => (x === r.accused) - (y === r.accused));
     if (!fxOn()) { rest.forEach(frei); fest(); return; }
     falschLockUntil = Date.now() + pruefDauer(n) + schreibDauer(4) + 400;
-    sfx.spannung(pruefDauer(n));
+    sfx.heart(true, 1.05);
     const takt = pruefTakt(n);
-    rest.forEach((name, i) => {
+    const zwei = [rest[rest.length - 1], r.imposter].filter(Boolean).sort((x, y) => x.localeCompare(y, 'de'));
+    falschTimers.push(setTimeout(() => { if (!da()) return; reihe.classList.add('duell-zwei'); zwei.forEach((x) => kopf.get(x).classList.add('zweifel')); $('falsch-titel').textContent = zwei.join(' oder ') + '?'; replay($('falsch-titel'), 'fx-knall'); sfx.spiel('stempel'); sfx.heart(true, 1.6); }, duellStart(n)));
+    falschTimers.push(setTimeout(() => sfx.heart(false), duellStart(n) + DUELL_MS - 600));
+    rest.slice(0, -1).forEach((name, i) => {
       falschTimers.push(setTimeout(() => { kopf.get(name).classList.add('prueft'); sfx.tick(60); }, 700 + i * takt));
       falschTimers.push(setTimeout(() => frei(name), 700 + i * takt + takt * 0.62));
     });
-    falschTimers.push(setTimeout(() => { if (!da()) return; sfx.schreiben(schreibDauer(4)); lichterSchreiben(r.imposter, 4).then(fest); }, pruefDauer(n)));
+    falschTimers.push(setTimeout(() => { if (!da()) return; $('falsch-titel').textContent = 'Und der Falsche ist …'; zwei.forEach((x) => kopf.get(x).classList.remove('zweifel')); sfx.schreiben(schreibDauer(4)); lichterSchreiben(r.imposter, 4).then(() => { rest.slice(-1).forEach(frei); fest(); }); }, pruefDauer(n)));
     return;
   }
   if (f.step === 'raten') {
@@ -1669,7 +1675,12 @@ function renderFalsch() {
     box.appendChild(list);
     return;
   }
-  // ende
+  // ende: Wer erwischt wurde, hat geraten. Erst steht sein Wort allein da, dann kommt die Wahrheit.
+  if (r.caught && fxOn() && wortDa !== room.round + ':' + key) {
+    falschLockUntil = Date.now() + WORT_DAUER + 1500; $('falsch-titel').textContent = '';
+    letztesWort(r.imposter, r.guessWord).then(() => { if (falschKey === key && room && room.falsch) { wortDa = room.round + ':' + key; falschKey = ''; render(); } });
+    return;
+  }
   const crew = r.winner === 'crew';
   const richtig = ((r.counts || []).find((c) => c.name === r.imposter) || { by: [] }).by;
   $('falsch-titel').textContent = `Das Wort war: ${r.word}`;
@@ -1695,8 +1706,8 @@ function renderFalsch() {
     for (const row of r.table) { const li = document.createElement('li'); li.textContent = `${row.name}: ${row.points} Punkte`; t.appendChild(li); }
     box.append(falschLine('falsch-regel', 'Punkte'), t);
   }
-  sfx.hammer();
-  if (crew) { setTimeout(() => sfx.win(), 400); confetti({ count: 90, x: 0.5, y: 0.3, power: 0.9 }); } else setTimeout(() => sfx.bass(), 300);
+  sfx.reveal(2); if (r.punished.length) sfx.spiel('strafe', { delay: 1.2 });
+  if (crew) { sfx.spiel('jubel', { delay: 0.35 }); confetti({ count: 90, x: 0.5, y: 0.3, power: 0.9 }); } else sfx.spiel('raunen', { delay: 0.35 });
   replay(spruch, 'fx-knall'); shake($('falsch'));
 }
 
@@ -1928,7 +1939,8 @@ function render() {
   if (!room) return;
   showTheme();
   if (holdView) return; // der Vorhang fährt gerade zu
-  const now = Date.now();
+  const now = Date.now(), wo = [room.phase, room.round, (room.poll || {}).n, (room.poll || {}).step, (room.falsch || {}).n, (room.falsch || {}).step, (room.vorsatz || {}).n, (room.vorsatz || {}).step].join(':');
+  if (wo !== dramaWo) { dramaWo = wo; dramaWeg(); } // neuer Schritt oder Lobby: die alte Bühne ist vorbei
   document.body.dataset.spiel = room.mode;
   const playing = room.phase === 'play';
   const shuffling = now < shuffleUntil;
@@ -2185,7 +2197,7 @@ $('btn-sound').addEventListener('click', (e) => {
   setMuted(!on);
   if (on) unlockAudio();
 });
-document.addEventListener('pointerdown', unlockAudio, { once: true });
+document.addEventListener('pointerdown', unlockAudio, { once: true }); document.addEventListener('visibilitychange', weckeTon);
 
 // Jede Sekunde prüfen, ob jemand weg ist (Status-Wechsel geht dann auch an die Handys).
 setInterval(() => {

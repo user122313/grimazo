@@ -7,14 +7,14 @@ import { GLEICH, GLEICH_FUSSBALL, BIETEN, NAMEN } from './rundenliste.js';
 /** Spielart in der Lobby → Regelwerk. */
 export const RUNDEN_MODI = { gleich: 'gleich', gleichf: 'gleich', elfer: 'elfer', bieten: 'bieten', kartoffel: 'kartoffel' };
 export const RUNDEN_NAMEN = { gleich: 'Denken wir gleich?', gleichf: 'Denken wir gleich?', elfer: 'Elfmeter', bieten: 'Bieten', kartoffel: 'Heiße Kartoffel' };
-export const TIPP_MS = 15000, STREIT_MS = 40000, ELFER_MS = 30000, BIETEN_MS = 15000, BEWEIS_MS = 30000;
+export const TIPP_MS = 15000, STREIT_MS = 40000, ELFER_MS = 30000, SAGEN_MS = 25000, BIETEN_MS = 15000, BEWEIS_MS = 30000;
 /** Die Kartoffel geht hoch, wann keiner weiß. */
 export const HEISS_MIN = 25000, HEISS_MAX = 55000;
 export const WEISS_NICHT_MS = 3000;
 /** Erst zuhören, dann springen. Erst streiten, dann abkürzen. Nach „weiter“ bleibt kurz Zeit für „Stimmt nicht!“. */
 export const HOER_MS = 4000, STREIT_MIN_MS = 20000, WEITER_MS = 1500;
 export const GEBOT_MAX = 15;
-const STEPS = ['tippen', 'streit', 'nochmal', 'schuss', 'halten', 'bieten', 'beweis', 'heiss', 'zeigen', 'ende'];
+const STEPS = ['tippen', 'streit', 'nochmal', 'schuss', 'sagen', 'halten', 'bieten', 'beweis', 'heiss', 'zeigen', 'ende'];
 export const RUNDEN_STEPS = STEPS;
 
 const zieh = (room, name, liste, rng) => {
@@ -42,10 +42,16 @@ export function startRunde(room, mode, rng = Math.random, now = Date.now()) {
   const l = endstrafen();
   room.runde = {
     art: RUNDEN_MODI[mode], mode, step: '', n: 0, z: 0, votes: {}, punkte: {}, until: null, result: null, strafe: l[Math.floor(rng() * l.length) % l.length],
-    total: { gleich: 6, elfer: n <= 4 ? n * 2 : n, bieten: 5, kartoffel: 4 }[RUNDEN_MODI[mode]], order: shuffle(room.players.map((p) => p.id), rng),
+    total: { gleich: 6, elfer: n * (elferLeben(n) - 1) + 1, bieten: 5, kartoffel: 4 }[RUNDEN_MODI[mode]], order: shuffle(room.players.map((p) => p.id), rng),
   };
+  if (room.runde.art === 'elfer') { room.runde.strafe = 'Die anderen denken sie sich aus. Jetzt!'; room.runde.start = elferLeben(n); room.runde.leben = Object.fromEntries(room.players.map((p) => [p.id, elferLeben(n)])); }
   neueRunde(room, rng, now);
 }
+
+/** Elfmeter: drei Leben. Mit zweien wäre es ab fünf Leuten oft vorbei, bevor alle geschossen haben. Wer zuerst keins mehr hat, verliert (Samet, 23.12.2026: vorher „richtig langweilig“). */
+export const elferLeben = () => 3;
+const lebenVon = (v, id) => (v.leben && Number.isInteger(v.leben[id]) ? v.leben[id] : v.start || 3);
+const tot = (room) => room.runde.art === 'elfer' && room.players.some((p) => lebenVon(room.runde, p.id) <= 0);
 
 /** Jede sichtbare Änderung, nach der alte Tipps nicht mehr gelten, zählt n hoch. */
 const schritt = (v, step, ms, now) => { v.step = step; v.n += 1; v.until = ms ? now + ms : null; };
@@ -59,7 +65,7 @@ function neueRunde(room, rng, now) {
   } else if (v.art === 'elfer') {
     // Jeder schießt und hält gleich oft: Der Tormann wandert, damit nicht immer dieselben zwei spielen
     const i = (v.z - 1) % ids.length, d = 1 + (Math.floor((v.z - 1) / ids.length) % (ids.length - 1));
-    Object.assign(v, { schuetze: ids[i], tormann: ids[(i + d) % ids.length], ecke: null, haelt: null }); schritt(v, 'schuss', ELFER_MS, now);
+    Object.assign(v, { schuetze: ids[i], tormann: ids[(i + d) % ids.length], ecke: null, sagt: null, haelt: null }); schritt(v, 'schuss', ELFER_MS, now);
   } else if (v.art === 'bieten') {
     const [bild, wort] = zieh(room, 'bieten', BIETEN, rng);
     Object.assign(v, { bild, wort, gebot: 0, bieter: null, dran: ids[(v.z - 1) % ids.length], richter: null, zweifler: null, zahl: 0 }); schritt(v, 'bieten', BIETEN_MS, now);
@@ -78,10 +84,11 @@ export function castRunde(room, token, m, now = Date.now(), rng = Math.random) {
   const { a, w } = m, ich = me.id;
   if (a === 'tipp') {
     if (['tippen', 'nochmal'].includes(v.step)) { if (w < 0 || w >= v.antworten.length) return nein; v.votes[ich] = w; return { ok: true }; }
-    const ecke = v.step === 'schuss' || (v.step === 'halten' && ich === v.tormann); // 0 links, 1 rechts, 2 Mitte (Samet, 23.12.)
+    const ecke = ['schuss', 'sagen'].includes(v.step) || (v.step === 'halten' && ich === v.tormann); // 0 links, 1 rechts, 2 Mitte (Samet, 23.12.)
     if (w < 0 || w > (ecke ? 2 : 1)) return nein;
-    if (v.step === 'schuss') { if (ich !== v.schuetze) return nein; v.ecke = w; halten(v, now); return { ok: true }; }
-    if (v.step === 'halten') { if (ich === v.schuetze) return nein; if (ich === v.tormann) { if (now < v.sperre) return nein; v.haelt = w; } else v.votes[ich] = w; return { ok: true }; } // Zuschauer: 0 = Tor, 1 = gehalten
+    if (v.step === 'schuss') { if (ich !== v.schuetze) return nein; v.ecke = w; schritt(v, 'sagen', SAGEN_MS, now); return { ok: true }; }
+    if (v.step === 'sagen') { if (ich !== v.schuetze) return nein; v.sagt = w; halten(v, now); return { ok: true }; } // laut sagen und antippen, damit es alle sehen
+    if (v.step === 'halten') { if (ich === v.schuetze) return nein; if (ich === v.tormann) { if (now < v.sperre) return nein; v.haelt = w; } else v.votes[ich] = w; return { ok: true }; } // Zuschauer rufen: 0 = „Lügt!“, 1 = „Stimmt!“
     return nein;
   }
   if (v.step === 'bieten' && ich === v.dran) {
@@ -133,8 +140,8 @@ export function rundeStatus(room, now) {
   const v = room.runde, on = room.players.filter((p) => isOnline(p, now));
   let soll = [], da = () => false;
   if (['tippen', 'nochmal'].includes(v.step)) { soll = on; da = (p) => v.votes[p.id] !== undefined; }
-  else if (v.step === 'schuss') soll = room.players.filter((p) => p.id === v.schuetze);
-  else if (v.step === 'halten') { soll = room.players.filter((p) => p.id === v.tormann || (p.id !== v.schuetze && isOnline(p, now))); da = (p) => (p.id === v.tormann ? v.haelt !== null : v.votes[p.id] !== undefined); }
+  else if (['schuss', 'sagen'].includes(v.step)) soll = room.players.filter((p) => p.id === v.schuetze);
+  else if (v.step === 'halten') { soll = room.players.filter((p) => p.id === v.tormann); da = () => v.haelt !== null; } // auf Zurufe wird nicht gewartet: Der Tormann entscheidet, wann er springt
   else if (['bieten', 'heiss'].includes(v.step)) soll = room.players.filter((p) => p.id === v.dran);
   const fehlt = soll.filter((p) => !da(p));
   return { expected: soll.length, got: soll.length - fehlt.length, missing: fehlt.map((p) => p.name), all: ['tippen', 'nochmal', 'halten'].includes(v.step) && soll.length > 0 && !fehlt.length };
@@ -153,14 +160,13 @@ export function rundeNext(room, rng = Math.random, now = Date.now()) {
   }
   if (v.step === 'streit') { v.votes = {}; schritt(v, 'nochmal', TIPP_MS, now); return v.step; }
   if (v.step === 'nochmal') { for (const id of Object.keys(v.erste)) if (v.votes[id] === undefined && playerById(room, id)) v.votes[id] = v.erste[id]; gleichEnde(room, now); return v.step; }
-  if (v.step === 'schuss') { v.ecke = Math.floor(rng() * 3) % 3; halten(v, now); return v.step; }
+  if (v.step === 'schuss') { v.ecke = Math.floor(rng() * 3) % 3; schritt(v, 'sagen', SAGEN_MS, now); return v.step; }
+  if (v.step === 'sagen') { v.sagt = Math.floor(rng() * 3) % 3; halten(v, now); return v.step; }
   if (v.step === 'halten') {
     if (v.haelt === null) v.haelt = Math.floor(rng() * 3) % 3;
-    const tor = v.ecke !== v.haelt, richtig = [];
-    // Bei drei Ecken wird seltener gehalten, deshalb zählt Halten doppelt, auch für die Zuschauer
-    const wert = tor ? 1 : 2; plus(v, tor ? v.schuetze : v.tormann, wert);
-    for (const p of room.players) if (v.votes[p.id] !== undefined && (v.votes[p.id] === 0) === tor) { plus(v, p.id, wert); richtig.push(p.name); }
-    zeigen(v, { tor, ecke: v.ecke, haelt: v.haelt, richtig }, now); return v.step;
+    const tor = v.ecke !== v.haelt, verl = tor ? v.tormann : v.schuetze, rest = Math.max(0, lebenVon(v, verl) - 1);
+    v.leben[verl] = rest;
+    zeigen(v, { tor, ecke: v.ecke, sagt: v.sagt, haelt: v.haelt, verlierer: name(room, verl), rest }, now); return v.step;
   }
   if (v.step === 'bieten') { // zu langsam: Wer nichts sagt, bietet das Kleinste oder zweifelt
     if (v.bieter) beweis(room, v.dran, now); else { v.gebot = 2; v.bieter = v.dran; v.dran = danach(room, v.dran); schritt(v, 'bieten', BIETEN_MS, now); }
@@ -168,7 +174,7 @@ export function rundeNext(room, rng = Math.random, now = Date.now()) {
   }
   if (v.step === 'beweis') { beweisEnde(room, now); return v.step; }
   if (v.step === 'heiss') { v.verlierer = v.dran; plus(v, v.dran, -1); zeigen(v, { wer: name(room, v.dran), vor: v.karte[0], nach: v.karte[1], geschafft: v.geschafft }, now); return v.step; }
-  if (v.step === 'zeigen') { if (v.z >= v.total) ende(room, now, rng); else neueRunde(room, rng, now); return v.step; }
+  if (v.step === 'zeigen') { if (v.art === 'elfer' ? tot(room) || v.z >= 60 : v.z >= v.total) ende(room, now, rng); else neueRunde(room, rng, now); return v.step; }
   return 'lobby';
 }
 
@@ -181,16 +187,19 @@ function gleichEnde(room, now) {
 
 /** Wer die wenigsten Punkte hat, bekommt die Strafe. Sind mehrere Letzter, entscheidet das Los. Sind alle gleich, bekommt sie keiner. */
 function ende(room, now, rng) {
-  const v = room.runde, table = room.players.map((p) => ({ name: p.name, points: v.punkte[p.id] || 0 })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'de'));
+  const v = room.runde; if (v.art === 'elfer') v.punkte = Object.fromEntries(room.players.map((p) => [p.id, lebenVon(v, p.id)])); // am Ende zählen die Leben
+  const table = room.players.map((p) => ({ name: p.name, points: v.punkte[p.id] || 0 })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'de'));
   const max = table[0].points, min = table[table.length - 1].points, los = max === min ? [] : table.filter((x) => x.points === min).map((x) => x.name), letzte = los.length ? [los[Math.floor(rng() * los.length) % los.length]] : [];
   schritt(v, 'ende', 0, now); v.result = { table, sieger: max > min ? table.filter((x) => x.points === max).map((x) => x.name) : [], los, letzte, strafe: letzte.length ? v.strafe : '' };
 }
 
 /** Jemand ist gegangen. War er gerade wichtig, beginnt diese Runde neu. */
 export function rundeWeg(room, gone, rng = Math.random, now = Date.now()) {
-  const v = room.runde; delete v.votes[gone.id]; delete v.punkte[gone.id]; if (v.erste) delete v.erste[gone.id];
+  const v = room.runde; delete v.votes[gone.id]; delete v.punkte[gone.id]; if (v.leben) delete v.leben[gone.id]; if (v.erste) delete v.erste[gone.id];
+  const warTot = v.art === 'elfer' && v.leben && v.leben[gone.id] === undefined && v.result && v.result.rest === 0 && v.result.verlierer === gone.name;
   if (v.davor && v.davor.id === gone.id) v.davor = null; if (v.einspruch) delete v.einspruch[gone.id];
   v.order = v.order.filter((id) => id !== gone.id);
+  if (v.step === 'zeigen' && warTot) { ende(room, now, rng); return; } // Wer mit null Leben geht, beendet das Spiel
   if (['zeigen', 'ende'].includes(v.step)) return;
   if ([v.schuetze, v.tormann, v.dran, v.bieter, v.richter, v.zweifler].includes(gone.id)) { v.z -= 1; neueRunde(room, rng, now); }
 }
@@ -199,12 +208,13 @@ export function rundeWeg(room, gone, rng = Math.random, now = Date.now()) {
 export function rundeStage(room, me, now) {
   const v = room.runde, st = rundeStatus(room, now), ich = me ? me.id : null, w = (id) => name(room, id), r = v.result;
   const out = { phase: 'runde', round: room.round, mode: v.mode, art: v.art, step: v.step, n: v.n, z: v.z, total: v.total, got: st.got, expected: st.expected, missing: st.missing, strafe: v.strafe,
-    left: v.step === 'heiss' ? 0 : rundeLeft(room, now), letzte: v.z >= v.total, mine: v.votes[ich] === undefined ? null : v.votes[ich] };
+    left: v.step === 'heiss' ? 0 : rundeLeft(room, now), letzte: v.art === 'elfer' ? tot(room) : v.z >= v.total, mine: v.votes[ich] === undefined ? null : v.votes[ich] };
   if (v.art === 'gleich') {
     Object.assign(out, { bild: v.bild, wort: v.wort, antworten: v.antworten.slice() });
     if (v.erste && ['streit', 'nochmal'].includes(v.step)) out.g = gruppen(room, v.erste, v.antworten.length).g.map((l) => l.map(w));
   } else if (v.art === 'elfer') {
-    Object.assign(out, { schuetze: w(v.schuetze), tormann: w(v.tormann), rolle: ich === v.schuetze ? 'schuetze' : ich === v.tormann ? 'tormann' : 'fan' });
+    Object.assign(out, { schuetze: w(v.schuetze), tormann: w(v.tormann), rolle: ich === v.schuetze ? 'schuetze' : ich === v.tormann ? 'tormann' : 'fan', start: v.start, sagt: ['halten', 'zeigen'].includes(v.step) ? v.sagt : null,
+      leben: v.order.filter((id) => playerById(room, id)).map((id) => ({ name: w(id), k: lebenVon(v, id) })), rufe: ['halten'].includes(v.step) ? Object.keys(v.votes).filter((id) => playerById(room, id)).map((id) => ({ name: w(id), w: v.votes[id] })) : [] });
     if (ich && ich === v.schuetze) out.mine = v.ecke; if (ich && ich === v.tormann) { out.mine = v.haelt; if (v.step === 'halten') out.sperre = Math.max(0, v.sperre - now); } // die Ecke sieht nur der Schütze
   } else if (v.art === 'bieten') Object.assign(out, { bild: v.bild, wort: v.wort, gebot: v.gebot, zahl: v.zahl, bieter: w(v.bieter), dran: w(v.dran), richter: w(v.richter) });
   else if (v.step === 'heiss') Object.assign(out, { dran: w(v.dran), vor: v.karte[0], sperre: Math.max(0, v.sperre - now), geschafft: v.geschafft, davor: v.davor ? { name: w(v.davor.id), vor: v.davor.vor, nach: v.davor.nach } : null, nein: Object.keys(v.einspruch).length, gesagt: !!v.einspruch[ich] });

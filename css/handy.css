@@ -260,3 +260,8 @@ button.uebersicht-spiel { cursor: pointer; transition: transform 0.25s cubic-bez
 /* 22.12.2026, Samet: „Symbole noch immer zu groß“. Vorher füllte das Symbol den freien Platz und wuchs mit dem Handy. Jetzt feste Größe, alles sitzt mittig in der Karte. */
 @media (min-height: 601px) { .spiel-karte { grid-template-rows: minmax(0, 4.6rem) auto auto; align-content: center; } }
 @media (max-height: 600px) { .spiel-karte { grid-template-columns: 3.2rem minmax(0, 1fr); } }
+
+/* 23.12.2026: Raumcode bleibt in der Lobby oben rechts */
+.code-ecke { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 99px; background: rgba(255, 246, 229, 0.16); color: var(--papier); font: 600 1rem/1 var(--text); white-space: nowrap; cursor: pointer; }
+.code-ecke b { font: 800 1.2rem/1 var(--display); letter-spacing: 0.06em; }
+.code-ecke[hidden], .pille[hidden] { display: none; }

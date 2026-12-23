@@ -37,7 +37,7 @@ export const ERZAEHLEN = [
   'Jeder darf dir dazu genau eine Frage stellen. Du musst alle beantworten.',
 ];
 // Feedback 20.12.2026: pro Frage länger streiten, dafür eine Runde kürzer.
-export const DISCUSS_MS = 15000;   // nach dem Auflösen so lange, bis „Nächste Frage“ geht
+export const DISCUSS_MS = 19000;   // nach dem Auflösen so lange, bis „Nächste Frage“ geht
 export const QUIZ_QUESTIONS = 10;  // danach ist die Runde vorbei
 // Feedback 20.12.2026: Adrenalin. „Wer von uns?“ mit Zeitdruck, Angst-Wette, Joker und Strafen.
 // 22.12.2026: Das Gericht (schuldig/Freispruch) ist raus. Die Strafe steht schon vor der Wahl fest und trifft, wen die meisten wählen.
@@ -293,7 +293,7 @@ export const REGELN = {
   falsch: ['Alle sehen dasselbe Wort, z. B. „Pizza“. Nur einer sieht keins.', 'Reihum sagt jeder ein Wort dazu, z. B. „Käse“. Der Falsche blufft.', 'Dann streitet ihr: Wer hat nur so getan?'],
   gleich: ['Ein Bild und ein Wort kommen, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
   gleichf: ['Ein Fußball-Wort kommt, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
-  elfer: ['Der Schütze wählt geheim: links, Mitte oder rechts.', 'Er sagt dem Tormann laut, wohin, so wie am Handy. Lügen ist erlaubt.', 'Der Rest tippt: Tor (1 Punkt) oder gehalten (2)?'],
+  elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Wer das Duell verliert, verliert ein Leben. Wer zuerst keins mehr hat, bekommt die Strafe.'],
   bieten: ['Ein Thema kommt, z. B. „Spieler aus Brasilien“.', 'Reihum bietet ihr höher: „Ich nenne 6!“', 'Glaubst du es nicht? „Beweis es!“ Dann hat er 30 Sekunden, ein Dritter zählt.'],
   kartoffel: ['Da steht ein Vorname, z. B. „Romelu“.', 'Sag den Nachnamen und gib die Kartoffel weiter.', 'Wer sie hat, wenn die Zeit aus ist, verliert. Wann, weiß keiner.'],
   karte: ['Du bekommst das Gesicht von einem Freund und einen geheimen Auftrag.', 'Du spielst ihn 15 Sekunden lang nach.', 'Alle schauen die Clips und geben Punkte.'],

@@ -21,3 +21,7 @@ Töne in diesem Ordner, Stand 20.12.2026:
 
 3) schreiben: levyx „sounds“ (GitHub), Lizenz CC0 1.0. Gemischt aus zip-out-soft, whoosh-medium-soft, impact-medium-soft,
    bass-808-short, shimmer-short-bright, boom-hit-medium. Dieselben Klänge laufen im Video, wenn die Lichter BEN schreiben.
+
+4) jubel, raunen, ooh, lachen, buh, schuss, pfiff, fang, stadion: Mixkit, „Sound Effects Free License“ (Videospiele und kommerziell erlaubt).
+   https://mixkit.co/license/sfxFree/ (Nummern 3022, 2110, 2111, 424, 463, 2099, 614, 2081, 2097), geschnitten und im Pegel angeglichen, 23.12.2026
+5) netz, stempel, ehrlich, verlust, auf, anlauf, rein, bereit, raus, mau, strafe, hoch, fanfare: Wyzowl und levyx, CC0 1.0, geschnitten.
