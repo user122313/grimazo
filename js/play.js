@@ -1,6 +1,8 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
 import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js';
+import { RUNDEN_NAMEN } from './runde.js';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
 import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
 import { VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js';
 import { PlayerNet } from './net.js';
@@ -22,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 
-const SCREENS = ['s-join', 's-consent', 's-selfie', 's-wait', 's-reveal', 's-mask', 's-sent', 's-vote', 's-final', 's-judge', 's-quiz', 's-rache', 's-falsch', 's-regeln', 's-rueck', 's-vorsatz'];
+const SCREENS = ['s-join', 's-consent', 's-selfie', 's-wait', 's-reveal', 's-mask', 's-sent', 's-vote', 's-final', 's-judge', 's-quiz', 's-rache', 's-falsch', 's-regeln', 's-rueck', 's-vorsatz', 's-runde'];
 const MIN_CLIP_SECONDS = 3; // vorher lässt sich die Aufnahme nicht beenden
 
 const state = {
@@ -132,6 +134,7 @@ function route() {
   if (st && st.phase === 'regeln') return showRegeln();
   if (st && st.phase === 'falsch') return showFalsch();
   if (st && st.phase === 'vorsatz') return showVorsatz();
+  if (st && st.phase === 'runde') return showRunde();
   if (st && st.phase === 'rueckblick') return showRueck();
   if (st && st.phase === 'rache') return showRache();
   if (st && st.phase === 'play' && st.judge) return showJudge();
@@ -962,6 +965,7 @@ function cleanStage(st) {
   const round = int(st.round, 0, 9999);
   if (st.phase === 'play') return { phase: 'play', round, haveClip: st.haveClip === true, canSwap: st.canSwap === true, judge: st.judge === true, victim: cleanName(text(st.victim)) };
   if (st.phase === 'regeln') return { phase: 'regeln', round, mode: REGELN[st.mode] ? st.mode : 'wer', mine: st.mine === true, got: int(st.got, 0, 99), expected: int(st.expected, 0, 99), missing: Array.isArray(st.missing) ? st.missing.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : [] };
+  if (st.phase === 'runde') return putzeRunde(st, round);
   if (st.phase === 'vorsatz') {
     if (!['schreiben', 'raten', 'zeigen', 'ende'].includes(st.step)) return null;
     const names = (list) => (Array.isArray(list) ? list.slice(0, 8).map((n) => cleanName(text(n))).filter(Boolean) : []), r = st.result && typeof st.result === 'object' ? st.result : {};
@@ -1074,7 +1078,8 @@ function onStage(raw) {
   if (!doppeltLaeuft && (!st || st.phase !== 'frage' || st.step !== 'reveal') && !(st && st.phase === 'vorsatz' && st.step === 'zeigen')) lichterWeg();
   if (!st) lichterStimmen(state.screen === 's-wait' && state.lobby && Array.isArray(state.lobby.players) ? state.lobby.players.length : 0, true);
   else lichterStimmen(st.phase === 'frage' && st.step === 'vote' ? st.got : 0);
-  if (!st || !(st.phase === 'falsch' && (st.step === 'raten' || (st.step === 'streit' && st.left <= 15000)))) sfx.heart(false);
+  if (!st || !(st.phase === 'falsch' && (st.step === 'raten' || (st.step === 'streit' && st.left <= 15000))) && !(st && st.phase === 'runde')) sfx.heart(false);
+  if (!st || st.phase !== 'runde') rundeSicht.aus();
   if (!st) return;
   if (st.phase === 'frage') { startDiscussTick(st.discussLeft); startVoteTick(st); }
   startFalschTick(st);
@@ -1104,11 +1109,11 @@ function onStage(raw) {
   }
   // Fragen-Runde, Rache, Premiere oder Finale: Maske und Aufnahme sind vorbei
   state.redo = false;
-  if (['frage', 'rache', 'falsch', 'vorsatz'].includes(st.phase)) {
+  if (['frage', 'rache', 'falsch', 'vorsatz', 'runde'].includes(st.phase)) {
     if (state.shows.size) dropShows();
     if (state.assign) { state.assign = null; state.clip = null; dropTargetFace(); }
   }
-  const sceneText = { final: 'Finale!', premiere: 'Premiere!', frage: MODE_LABELS[st.mode], vorsatz: 'Vorsätze-Raten', rache: 'RACHE', falsch: 'Der Falsche', rueckblick: 'Rückblick' }[st.phase];
+  const sceneText = { final: 'Finale!', premiere: 'Premiere!', frage: MODE_LABELS[st.mode], vorsatz: 'Vorsätze-Raten', rache: 'RACHE', falsch: 'Der Falsche', rueckblick: 'Rückblick', runde: RUNDEN_NAMEN[st.mode] }[st.phase];
   if (st.phase === 'rache' && newPhase) buzz([200, 80, 400]);
   if (newPhase && calm() && st.phase !== 'rache') sceneChange(sceneText);
   route();
@@ -1713,6 +1718,15 @@ function namenKnopf(b, name) {
   b.classList.add('mit-kopf'); b.append(k, n);
 }
 
+// ---------- Denken wir gleich?, Elfmeter, Bieten, Heiße Kartoffel am Handy ----------
+
+const rundeSicht = rundeAnsicht({ kind: $('runde-kind'), box: $('runde-box'), msg: $('runde-msg') }, (m) => {
+  const st = state.stage;
+  if (st && state.net && state.net.send({ t: 'runde', round: st.round, n: st.n, ...m })) return true;
+  $('runde-msg').textContent = 'Gerade keine Verbindung. Gleich nochmal tippen.'; return false;
+}, () => tv());
+function showRunde() { const st = state.stage; if (!st || st.phase !== 'runde') return; rundeSicht.male(st, state.name); if (state.screen !== 's-runde') show('s-runde'); keepAwake(); }
+
 // ---------- Vorsätze-Raten am Handy ----------
 
 let vorsatzTick = 0, ideeNr = Math.floor(Math.random() * IDEEN.length);
@@ -2252,7 +2266,7 @@ function hostJoinForm() {
   $('btn-join').textContent = hosting ? 'Raum öffnen' : 'Beitreten';
 }
 
-const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026' };
+const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026', ...RUNDEN_NAMEN };
 const gruppeVon = (m) => GRUPPEN.findIndex(([, l]) => l.includes(m));
 
 function joinLink() {
@@ -2295,6 +2309,11 @@ const MODE_SATZ = {
   eo: 'Zwei Seiten, du musst dich entscheiden. Wer in der Minderheit ist, muss sich erklären.',
   karte: 'Du bekommst das Gesicht von einem Freund und einen Auftrag. Spiel ihn nach!',
   frei: 'Du bekommst das Gesicht von einem Freund und machst ihn nach. Wer kann es am besten?',
+  gleich: 'Ein Bild, vier ähnliche Antworten. Tippt ihr alle dasselbe? Wenn nicht, wird gestritten.',
+  gleichf: 'Messi oder Ronaldo? Tippt dasselbe wie die anderen, sonst wird gestritten.',
+  elfer: 'Einer schießt, einer hält. Sag dem Tormann, wohin du schießt. Oder lüg ihn an.',
+  bieten: '„Ich nenne 6 Brasilianer!“ Wer bietet mehr? Und wer muss es dann beweisen?',
+  kartoffel: 'Romelu wer? Nachnamen sagen und weitergeben, bevor die Zeit aus ist.',
   alle: 'Alle spielen dieselbe Person. Danach kommt ihre Rache.',
 };
 
@@ -2425,6 +2444,7 @@ function leitungFor(st, lobby) {
     return label ? { label, a: 'falsch' } : null;
   }
   if (phase === 'vorsatz' && st) return { label: { schreiben: 'Los geht’s', raten: 'Auflösen', zeigen: st.n >= st.total ? 'Ergebnis' : 'Nächster Zettel', ende: 'Nochmal!' }[st.step], a: 'vorsatz' };
+  if (phase === 'runde' && st) { const t = rundeKnopf(st); return t ? { label: t, a: 'runde' } : null; }
   if (phase === 'rueckblick' && st) return { label: st.i >= st.karten.length ? 'Nochmal!' : 'Überspringen', a: 'rueck', small: st.i < st.karten.length };
   if (phase === 'final') return lobby.mode === 'alle' ? { label: 'Rache!', a: 'revenge' } : { label: 'Nächste Runde', a: 'round' };
   if (phase === 'rache' && st) {
@@ -2451,7 +2471,7 @@ function renderLeitung() {
   if (!on) return;
   const item = leitungFor(state.stage, lobby);
   const main = $('ctl-main'), st = state.stage;
-  main.classList.toggle('ruhig', !!(st && (st.phase === 'regeln' || ['vote', 'edition', 'wort', 'reden', 'streit', 'schreiben', 'raten'].includes(st.step)) && (st.step === 'reden' || st.got < st.expected)) || (item && item.a === 'premiere' && state.screen !== 's-sent')); // solange gewählt wird, drängt der Knopf nicht
+  main.classList.toggle('ruhig', !!(st && (st.phase === 'regeln' || ['vote', 'edition', 'wort', 'reden', 'streit', 'schreiben', 'raten', 'tippen', 'nochmal', 'halten'].includes(st.step)) && (st.step === 'reden' || st.got < st.expected)) || (item && item.a === 'premiere' && state.screen !== 's-sent')); // solange gewählt wird, drängt der Knopf nicht
   main.hidden = !item;
   if (item) {
     main.textContent = item.label;
@@ -2486,7 +2506,7 @@ function phoneCountdown() {
 }
 
 $('ctl-main').addEventListener('click', (e) => { const a = e.currentTarget.dataset.a, st = state.stage; if (st && st.phase === 'vorsatz' && st.step === 'schreiben' && st.got < st.expected && !confirm('Es schreiben noch nicht alle. Trotzdem weiter?')) return; if (a) sendCtl(a); });
-$('ctl-lobby').addEventListener('click', () => { const st = state.stage, aus = st && (st.phase === 'final' || (st.phase === 'rueckblick' && st.i >= st.karten.length) || (st.phase === 'vorsatz' && st.step === 'ende')); if (aus || confirm('Zurück zur Lobby? Die Runde ist dann vorbei.')) sendCtl('lobby'); });
+$('ctl-lobby').addEventListener('click', () => { const st = state.stage, aus = st && (st.phase === 'final' || (st.phase === 'rueckblick' && st.i >= st.karten.length) || (['vorsatz', 'runde'].includes(st.phase) && st.step === 'ende')); if (aus || confirm('Zurück zur Lobby? Die Runde ist dann vorbei.')) sendCtl('lobby'); });
 $('btn-ctl-start').addEventListener('click', () => sendCtl('start'));
 $('btn-letin').addEventListener('click', () => { sendCtl('letin'); state.takeoverName = ''; renderTakeover(); });
 $('btn-deny').addEventListener('click', () => { sendCtl('deny'); state.takeoverName = ''; renderTakeover(); });

@@ -3,6 +3,7 @@
 import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js';
 import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js';
 import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js';
 import { EDITIONS, WORDS } from './words.js';
 
 export const MIN_PLAYERS = 3;
@@ -21,7 +22,7 @@ export const OFFLINE_AFTER_MS = 7000;
  * 'alle' = alle gegen einen (alle spielen dasselbe Opfer, danach Rache), 'wer' = Wer von uns?, 'eo' = Entweder-oder,
  * 'falsch' = Der Falsche (alle kennen ein geheimes Wort, einer nicht).
  */
-export const MODES = ['karte', 'frei', 'alle', 'wer', 'eo', 'falsch', 'vorsatz', 'jahr'];
+export const MODES = ['karte', 'frei', 'alle', 'wer', 'eo', 'falsch', 'vorsatz', 'jahr', 'gleich', 'gleichf', 'elfer', 'bieten', 'kartoffel'];
 /** Spiel-Arten mit Fragen statt Kamera. */
 export const QUIZ_MODES = ['wer', 'eo', 'jahr'];
 /** „Das war 2026“: Wer gewählt wird, erzählt. Der Rest läuft wie „Wer von uns?“. */
@@ -238,6 +239,7 @@ export function removePlayer(room, token) {
   // Fragen-Runde: Sie läuft ohne ihn weiter, seine Stimme fällt weg (Stimmen für ihn zählen nicht mehr).
   if (room.phase === 'frage' && room.poll && room.players.length >= MIN_PLAYERS) { delete room.poll.votes[gone.id]; return true; }
   if (room.phase === 'vorsatz' && room.vorsatz && room.players.length >= MIN_PLAYERS) { vorsatzWeg(room, gone); return true; }
+  if (room.phase === 'runde' && room.runde && room.players.length >= MIN_PLAYERS) { rundeWeg(room, gone); return true; }
   if (room.phase === 'rueckblick' && room.players.length >= MIN_PLAYERS) return true; // das Spiel ist schon vorbei
   if (room.phase !== 'lobby') backToLobby(room); // Zuteilung stimmt nicht mehr
   return true;
@@ -289,6 +291,11 @@ export const REGELN = {
   vorsatz: ['Jeder schreibt geheim, was er 2027 besser machen will.', 'Ein Zettel nach dem anderen: Von wem ist der?', 'Dein eigener? Tipp irgendwen und bleib ernst. Jeder, der falsch rät, bringt dir einen Punkt.'],
   jahr: ['Eine Frage zu 2026 kommt, zum Beispiel „Wer hatte den peinlichsten Moment?“', 'Jeder wählt geheim einen von euch.', 'Die meisten Stimmen? Dann erzählst du.'],
   falsch: ['Alle sehen dasselbe Wort, z. B. „Pizza“. Nur einer sieht keins.', 'Reihum sagt jeder ein Wort dazu, z. B. „Käse“. Der Falsche blufft.', 'Dann streitet ihr: Wer hat nur so getan?'],
+  gleich: ['Ein Bild und ein Wort kommen, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
+  gleichf: ['Ein Fußball-Wort kommt, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
+  elfer: ['Der Schütze wählt geheim: links, Mitte oder rechts.', 'Er sagt dem Tormann laut, wohin, so wie am Handy. Lügen ist erlaubt.', 'Der Rest tippt: Tor (1 Punkt) oder gehalten (2)?'],
+  bieten: ['Ein Thema kommt, z. B. „Spieler aus Brasilien“.', 'Reihum bietet ihr höher: „Ich nenne 6!“', 'Glaubst du es nicht? „Beweis es!“ Dann hat er 30 Sekunden, ein Dritter zählt.'],
+  kartoffel: ['Da steht ein Vorname, z. B. „Romelu“.', 'Sag den Nachnamen und gib die Kartoffel weiter.', 'Wer sie hat, wenn die Zeit aus ist, verliert. Wann, weiß keiner.'],
   karte: ['Du bekommst das Gesicht von einem Freund und einen geheimen Auftrag.', 'Du spielst ihn 15 Sekunden lang nach.', 'Alle schauen die Clips und geben Punkte.'],
   frei: ['Du bekommst das Gesicht von einem Freund.', 'Du machst ihn 15 Sekunden lang nach, wie du willst.', 'Alle schauen die Clips und geben Punkte.'],
   alle: ['Einer von euch wird ausgelost. Ihr alle bekommt sein Gesicht.', 'Jeder macht ihn 15 Sekunden lang nach.', 'Er bewertet euch. Danach kommt seine Rache.'],
@@ -343,6 +350,7 @@ export function start(room, now, rng = Math.random, opts = {}) {
     room.poll = { kind: 'paket', mode, q: null, n: 0, votes: {}, step: 'vote', result: null };
     return { ok: true, why: '' };
   }
+  if (RUNDEN_MODI[mode]) { startRunde(room, mode, rng, now); return { ok: true, why: '' }; }
   if (mode === 'vorsatz') { startVorsatz(room, rng); return { ok: true, why: '' }; }
   if (mode === 'falsch') {
     room.assign = {};
@@ -754,6 +762,7 @@ function clearRound(room) {
   room.poll = null;
   room.falsch = null;
   room.vorsatz = null;
+  room.runde = null;
   room.jokerUsed = {};
   room.quizTally = {};
   room.revenge = null;
@@ -1037,6 +1046,7 @@ export function stageFor(room, token, now) {
     return { phase: 'regeln', round: room.round, mode: modeOf(room), mine: hatGelesen(room, me.id), got: st.got, expected: st.expected, missing: st.missing };
   }
   if (room.phase === 'falsch') return room.falsch ? falschStage(room, me, now) : null;
+  if (room.phase === 'runde') return room.runde ? rundeStage(room, me, now) : null;
   if (room.phase === 'vorsatz') return room.vorsatz ? vorsatzStage(room, me, now) : null;
   if (room.phase === 'rueckblick') return room.rueck ? { phase: 'rueckblick', round: room.round, mode: room.rueck.mode, i: room.rueck.i, karten: room.rueck.karten.map((k) => ({ ...k, namen: k.namen.slice() })) } : null;
   if (room.phase === 'rache') {

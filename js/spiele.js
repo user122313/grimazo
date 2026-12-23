@@ -1,6 +1,6 @@
 // Alle Spiele an einer Stelle: Gruppen, Platzhalter und die Übersicht. Gleiche Ordnung in host.html.
 /** Karten zum Wischen in der Lobby. */
-export const GRUPPEN = [['Diskutieren', ['falsch', 'wer', 'eo', 'luege']], ['Familie', ['vorsatz', 'jahr', 'kennt', 'noch']], ['Gesichter', ['karte', 'frei', 'alle']]];
+export const GRUPPEN = [['Diskutieren', ['falsch', 'wer', 'gleich', 'eo', 'luege']], ['Fußball', ['elfer', 'bieten', 'kartoffel', 'gleichf']], ['Familie', ['vorsatz', 'jahr', 'kennt', 'noch']], ['Gesichter', ['karte', 'frei', 'alle']]];
 /** Spiele, die es noch nicht gibt. Sie lassen sich ansehen, aber nicht starten. */
 export const BALD = {
   luege: ['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen. Merken sie, welche?'],
@@ -12,12 +12,19 @@ const UEBERSICHT = [
   ['Diskutieren', 'Bluffen, wählen, streiten.', [
     ['falsch', 'Der Falsche', 'Einer kennt das Wort nicht. Findet ihn.'],
     ['wer', 'Wer von uns?', 'Geheim wählen. Einer kriegt die Strafe.'],
+    ['gleich', 'Denken wir gleich?', 'Tippt dasselbe wie die anderen.'],
     ['eo', 'Entweder-oder', 'Die Minderheit muss sich erklären.'],
   ], [
     ['luege', 'Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen.'],
     ['auf', 'Aufgeflogen', 'Von wem stammt das Geständnis?'],
     ['geheim', 'Geheimauftrag', 'Einer hat eine Mission. Merkt ihr es?'],
   ]],
+  ['Fußball', 'Wissen, bluffen, angeben.', [
+    ['elfer', 'Elfmeter', 'Lüg den Tormann an.'],
+    ['bieten', 'Bieten', 'Wer verspricht zu viel?'],
+    ['kartoffel', 'Heiße Kartoffel', 'Nachname sagen und schnell weiter.'],
+    ['gleichf', 'Denken wir gleich?', 'Dasselbe Spiel, nur mit Fußball.'],
+  ], []],
   ['Familie', 'Locker und lustig, für alle am Tisch.', [
     ['vorsatz', 'Vorsätze-Raten', 'Von wem ist dieser Vorsatz?'],
     ['jahr', 'Das war 2026', 'Wer gewählt wird, muss erzählen.'],
@@ -48,7 +55,7 @@ function baue() {
     const teil = el('section'); teil.append(el('h3', '', name), el('p', '', satz));
     const liste = el('ul'); teil.append(liste);
     for (const [spiele, kommt] of [[da, false], [bald, true]]) {
-      if (kommt) liste.append(el('li', 'uebersicht-bald', 'Bald verfügbar'));
+      if (kommt && spiele.length) liste.append(el('li', 'uebersicht-bald', 'Bald verfügbar'));
       for (const [id, n, s] of spiele) {
         const li = el('li'), z = el(gewaehlt && !kommt ? 'button' : 'div', 'uebersicht-spiel' + (kommt ? ' kommt' : '')), b = el('img');
         b.src = `bilder/${id}.png`; b.alt = ''; b.width = b.height = 400;

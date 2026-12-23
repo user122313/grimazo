@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/grund.css" />
   <link rel="stylesheet" href="css/lobby.css" />
   <link rel="stylesheet" href="css/gleich.css" />
+  <link rel="stylesheet" href="css/runde.css" />
   <link rel="modulepreload" href="js/host.js" />
   <link rel="modulepreload" href="js/game.js" />
   <link rel="modulepreload" href="js/cards.js" />
@@ -78,8 +79,15 @@
               <div class="modus-spalte"><h3 class="modus-gruppe">Diskutieren</h3>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="falsch" aria-pressed="false"><img class="modus-bild" src="bilder/falsch.png" alt="" width="400" height="400" /><b>Der Falsche</b><span>Einer kennt das Wort nicht</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="wer" aria-pressed="false"><img class="modus-bild" src="bilder/wer.png" alt="" width="400" height="400" /><b>Wer von uns?</b><span>Geheim wählen, einer bekommt die Strafe</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleich" aria-pressed="false"><img class="modus-bild" src="bilder/gleich.png" alt="" width="400" height="400" /><b>Denken wir gleich?</b><span>Tippt dasselbe wie die anderen</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="eo" aria-pressed="false"><img class="modus-bild" src="bilder/eo.png" alt="" width="400" height="400" /><b>Entweder-oder</b><span>Die Minderheit muss sich erklären</span></button>
               <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/luege.png" alt="" width="400" height="400" /><b>Zwei Wahrheiten</b><em>Bald</em></button>
+              </div>
+              <div class="modus-spalte"><h3 class="modus-gruppe">Fußball</h3>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="elfer" aria-pressed="false"><img class="modus-bild" src="bilder/elfer.png" alt="" width="400" height="400" /><b>Elfmeter</b><span>Lüg den Tormann an</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="bieten" aria-pressed="false"><img class="modus-bild" src="bilder/bieten.png" alt="" width="400" height="400" /><b>Bieten</b><span>Wer verspricht zu viel?</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="kartoffel" aria-pressed="false"><img class="modus-bild" src="bilder/kartoffel.png" alt="" width="400" height="400" /><b>Heiße Kartoffel</b><span>Nachname sagen und schnell weiter</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleichf" aria-pressed="false"><img class="modus-bild" src="bilder/gleichf.png" alt="" width="400" height="400" /><b>Denken wir gleich? Fußball</b><span>Dasselbe Spiel, nur mit Fußball</span></button>
               </div>
               <div class="modus-spalte"><h3 class="modus-gruppe">Familie</h3>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="vorsatz" aria-pressed="false"><img class="modus-bild" src="bilder/vorsatz.png" alt="" width="400" height="400" /><b>Vorsätze-Raten</b><span>Von wem ist dieser Vorsatz?</span></button>
@@ -181,6 +189,18 @@
         <div class="knoepfe">
           <button id="btn-falsch-lobby" class="btn papier">Zurück zur Lobby</button>
           <button id="btn-falsch-next" class="btn pink">Weiter</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="runde" class="quiz falsch" hidden>
+      <p id="runde-kind" class="zaehler"></p>
+      <div id="runde-box" class="r-box"></div>
+      <div class="quiz-fuss">
+        <p id="runde-status" class="hinweis" aria-live="polite"></p>
+        <div class="knoepfe">
+          <button id="btn-runde-lobby" class="btn papier">Zurück zur Lobby</button>
+          <button id="btn-runde-next" class="btn pink">Weiter</button>
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 /* 22.12.2026, Samet: „nicht im gleichen Format, manche Spiele haben oben diese Symbole, manche nicht“.
    Ein Aufbau für alle Spiele: Symbol und Spielname immer oben an derselben Stelle, darunter Titel, darunter der Inhalt. Letzte Datei, gilt vor allen anderen. */
 body[data-spiel="wer"] { --spiel: url("../bilder/wer.png"); } body[data-spiel="eo"] { --spiel: url("../bilder/eo.png"); } body[data-spiel="falsch"] { --spiel: url("../bilder/falsch.png"); }
-body[data-spiel="vorsatz"] { --spiel: url("../bilder/vorsatz.png"); } body[data-spiel="jahr"] { --spiel: url("../bilder/jahr.png"); }
+body[data-spiel="vorsatz"] { --spiel: url("../bilder/vorsatz.png"); } body[data-spiel="gleich"] { --spiel: url("../bilder/gleich.png"); } body[data-spiel="gleichf"] { --spiel: url("../bilder/gleichf.png"); } body[data-spiel="elfer"] { --spiel: url("../bilder/elfer.png"); } body[data-spiel="bieten"] { --spiel: url("../bilder/bieten.png"); } body[data-spiel="kartoffel"] { --spiel: url("../bilder/kartoffel.png"); } body[data-spiel="jahr"] { --spiel: url("../bilder/jahr.png"); }
 body[data-spiel="karte"] { --spiel: url("../bilder/karte.png"); } body[data-spiel="frei"] { --spiel: url("../bilder/frei.png"); } body[data-spiel="alle"] { --spiel: url("../bilder/alle.png"); }
 
 /* Die Zeile mit dem Symbol */

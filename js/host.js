@@ -21,6 +21,8 @@ import { makeThumb, fillHead } from './thumb.js';
 import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js';
 import { belebe } from './bewegung.js';
 import { grund } from './grund.js';
+import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
 import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js';
 import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
 import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer } from './fx.js';
@@ -405,6 +407,12 @@ function handleMessage(conn, msg) {
       if (castVorsatz(room, info.token, m).ok) { sfx.click(); persist(); broadcastStage(); render(); maybeAutoVorsatz(); }
       break;
     }
+    case 'runde': {
+      const m = cleanRunde(msg);
+      if (!m || room.phase !== 'runde' || !room.runde || m.round !== room.round || holdView) break;
+      if (castRunde(room, info.token, m).ok) { persist(); broadcastStage(); render(); maybeAutoRunde(); }
+      break;
+    }
     case 'meinung': {
       const m = cleanMeinung(msg);
       if (!m || !MODES.includes(m.mode)) break;
@@ -448,6 +456,7 @@ function control(msg, player) {
     case 'quiz': if (room.phase === 'frage') doQuizNext(); break;
     case 'falsch': if (room.phase === 'falsch') doFalschNext(); break;
     case 'vorsatz': if (room.phase === 'vorsatz') doVorsatzNext(); break;
+    case 'runde': doRundeNext(); break;
     case 'regeln': doRegelnFertig(); break;
     case 'rueck': if (room.phase === 'rueckblick') doRueckNext(); break;
     case 'round': if (room.phase === 'final' && room.mode !== 'alle') doNextRound(); else if (room.phase === 'rache' && room.revenge && room.revenge.step === 'reveal') doNextRound(); break;
@@ -624,11 +633,11 @@ function renderRegeln() {
   $('regeln-status').textContent = st.missing.length && st.missing.length <= 3 ? `Wir warten auf ${st.missing.join(' & ')}.` : `${st.got} von ${st.expected} haben es verstanden.`;
   $('btn-regeln').classList.toggle('noch-nicht', !st.all);
 }
-const MODE_NAMEN = { wer: 'Wer von uns?', falsch: 'Der Falsche', eo: 'Entweder-oder', karte: 'Gesichtertausch: Mit Auftrag', frei: 'Gesichtertausch: Frei', alle: 'Alle auf einen', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026' };
+const MODE_NAMEN = { wer: 'Wer von uns?', falsch: 'Der Falsche', eo: 'Entweder-oder', karte: 'Gesichtertausch: Mit Auftrag', frei: 'Gesichtertausch: Frei', alle: 'Alle auf einen', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026', ...RUNDEN_NAMEN };
 
 function losGehts(res) {
   if (!res.ok) { $('hint').textContent = res.why; if (embed) broadcast({ t: 'note', msg: res.why }); return; }
-  if (room.phase === 'frage') beginQuiz(); else if (room.phase === 'falsch') beginFalsch(); else if (room.phase === 'vorsatz') beginVorsatz(); else beginRound();
+  if (room.phase === 'frage') beginQuiz(); else if (room.phase === 'falsch') beginFalsch(); else if (room.phase === 'vorsatz') beginVorsatz(); else if (room.phase === 'runde') beginRunde(); else beginRound();
 }
 
 const QUIZ_NAMES = { wer: 'Wer von uns?', eo: 'Entweder-oder', jahr: 'Das war 2026' };
@@ -668,6 +677,41 @@ function doQuizNext() {
   if (lastQuestion(room)) { if (!zumRueckblick()) { doBackToLobby(); doStart(); } return; } // erst zurückschauen, dann „Nochmal!“
   nextPoll(room, Math.random, now);
   beginQuiz(false);
+}
+
+// ---------- Denken wir gleich?, Elfmeter, Bieten, Heiße Kartoffel ----------
+
+let rundeLock = 0;
+const rundeSicht = rundeAnsicht({ kind: $('runde-kind'), box: $('runde-box'), msg: $('runde-status') }, null);
+function beginRunde() {
+  clearConfetti();
+  const v = room.runde; if (v.until) v.until += 2600; // erst geht der Vorhang auf, dann läuft die Zeit
+  persist(); broadcastLobby(true); broadcastStage(); changeScene(RUNDEN_NAMEN[room.mode]);
+}
+function rundeWeiter() {
+  const vor = room.runde.step, res = rundeNext(room);
+  rundeLock = Date.now() + (res === 'zeigen' ? 2500 : 900);
+  if (res === 'lobby') { doBackToLobby(); doStart(); return; } // „Nochmal!“
+  if (vor !== res || res !== 'warten') { persist(); broadcastStage(); render(); }
+}
+function doRundeNext() { if (room && room.phase === 'runde' && room.runde && !holdView && Date.now() >= rundeLock && rundeKnopf({ ...room.runde, letzte: false, left: rundeLeft(room, Date.now()) })) rundeWeiter(); }
+/** Nach der halben Streitzeit darf man abkürzen: Der Knopf erscheint auf allen Handys. */
+let streitFrei = '';
+setInterval(() => {
+  if (!room || room.phase !== 'runde' || !room.runde || room.runde.step !== 'streit' || holdView) return;
+  const k = room.round + ':' + room.runde.n; if (streitFrei !== k && rundeLeft(room, Date.now()) <= STREIT_MS - STREIT_MIN_MS) { streitFrei = k; broadcastStage(); render(); }
+}, 250);
+/** Alle haben getippt: kurz warten, dann von selbst weiter. */
+function maybeAutoRunde() {
+  const key = () => (room && room.runde ? room.round + ':' + room.runde.n : ''), k = key();
+  if (!k || !rundeStatus(room, Date.now()).all) return;
+  setTimeout(() => { if (key() === k && !holdView && rundeStatus(room, Date.now()).all) rundeWeiter(); }, 900);
+}
+setInterval(() => { if (room && room.phase === 'runde' && room.runde && room.runde.until && !holdView && Date.now() >= room.runde.until) rundeWeiter(); }, 200);
+function renderRunde() {
+  const st = putzeRunde(rundeStage(room, null, Date.now()), room.round); if (!st) return;
+  rundeSicht.male(st, '');
+  const t = rundeKnopf(st), b = $('btn-runde-next'); b.hidden = !t; if (t) b.textContent = t; b.classList.toggle('noch-nicht', st.got < st.expected);
 }
 
 // ---------- Vorsätze-Raten ----------
@@ -1896,7 +1940,9 @@ function render() {
   const falsch = room.phase === 'falsch';
   const rueck = room.phase === 'rueckblick';
   $('view-room').classList.toggle('spielt', playing && !shuffling);
-  $('host-grid').hidden = onStage || final || quiz || rache || falsch || rueck || room.phase === 'vorsatz';
+  $('host-grid').hidden = onStage || final || quiz || rache || falsch || rueck || ['vorsatz', 'runde'].includes(room.phase);
+  $('runde').hidden = room.phase !== 'runde';
+  if (room.phase !== 'runde') rundeSicht.aus();
   $('vorsatz').hidden = room.phase !== 'vorsatz';
   if (room.phase !== 'vorsatz') leaveVorsatz();
   $('rueck').hidden = !rueck;
@@ -1906,7 +1952,7 @@ function render() {
   if (!rueck) leaveRueck();
   $('falsch').hidden = !falsch;
   if (!falsch) leaveFalsch();
-  if (!quiz && !falsch) sfx.heart(false);
+  if (!quiz && !falsch && room.phase !== 'runde') sfx.heart(false);
   // Jede abgegebene Stimme ist ein Licht. Sonst sind keine Lichter da.
   const doppeltLaeuft = quiz && room.poll && room.poll.strafe2 && room.poll.step === 'vote' && now < doppeltBis;
   if (!doppeltLaeuft && (!quiz || !room.poll || room.poll.step !== 'reveal') && !(falsch && room.falsch.step === 'reveal') && !(room.phase === 'vorsatz' && room.vorsatz.step === 'zeigen')) lichterWeg();
@@ -1928,6 +1974,7 @@ function render() {
   if (rueck) { renderRueck(); return; }
   if (falsch) { renderFalsch(); return; }
   if (room.phase === 'vorsatz') { renderVorsatz(); return; }
+  if (room.phase === 'runde') { renderRunde(); return; }
   if (quiz) { renderQuiz(); return; }
   if (rache) { renderRache(); return; }
   if (onStage) { renderStage(); return; }
@@ -2000,7 +2047,7 @@ function render() {
   // Einstellungen (nur in der Lobby zu sehen)
   $('options').hidden = playing;
   for (const btn of document.querySelectorAll('[data-opt]')) btn.setAttribute('aria-pressed', String(room[btn.dataset.opt] === btn.dataset.val));
-  const quizMode = QUIZ_MODES.includes(room.mode) || ['falsch', 'vorsatz'].includes(room.mode); // ohne Kamera: keine Clip-Einstellung
+  const quizMode = QUIZ_MODES.includes(room.mode) || ['falsch', 'vorsatz'].includes(room.mode) || !!RUNDEN_MODI[room.mode]; // ohne Kamera: keine Clip-Einstellung
   $('wahl-clips').hidden = quizMode;
   // Nur die gewählte Karte erklärt sich, dafür groß genug für 3 m Abstand.
   const gewaehlt = document.querySelector('[data-opt="mode"][aria-pressed="true"] span');
@@ -2037,7 +2084,7 @@ function render() {
     $('hint').textContent = !check.ok ? check.why : again && !sameCrew ? 'Neue Besetzung: Alle starten wieder bei 0 Punkten.' : 'Alle bereit. Los geht’s!';
     startBtn.hidden = false;
     startBtn.disabled = !check.ok;
-    startBtn.textContent = quizMode ? 'Erste Frage' : again ? `Runde ${room.round + 1} starten` : 'Start';
+    startBtn.textContent = RUNDEN_MODI[room.mode] ? 'Los geht’s' : quizMode ? 'Erste Frage' : again ? `Runde ${room.round + 1} starten` : 'Start';
     lobbyBtn.hidden = true;
     premiereBtn.hidden = true;
   }
@@ -2077,6 +2124,8 @@ $('btn-rueck-next').addEventListener('click', () => { unlockAudio(); doRueckNext
 $('btn-falsch-next').addEventListener('click', () => { unlockAudio(); doFalschNext(); });
 $('btn-vorsatz-next').addEventListener('click', () => { unlockAudio(); doVorsatzNext(); });
 $('btn-vorsatz-lobby').addEventListener('click', doBackToLobby);
+$('btn-runde-next').addEventListener('click', () => { unlockAudio(); doRundeNext(); });
+$('btn-runde-lobby').addEventListener('click', doBackToLobby);
 $('btn-falsch-lobby').addEventListener('click', doBackToLobby);
 $('stage-video').addEventListener('ended', () => { clipPlayed = true; maybeAutoClose(); });
 $('stage-video').addEventListener('error', () => { clipPlayed = true; $('stage-missing').hidden = false; $('stage-missing').textContent = 'Dieser Clip lässt sich hier nicht abspielen.'; });
@@ -2144,6 +2193,7 @@ setInterval(() => {
   if (pruneGhosts(room, Date.now()).length) persist();
   render(); broadcastLobby();
   if (room && room.phase === 'vorsatz') maybeAutoVorsatz();
+  if (room && room.phase === 'runde') maybeAutoRunde();
   maybeAutoClose(); // falls der letzte fehlende Wähler still offline ging
 }, 1000);
 
@@ -2164,7 +2214,7 @@ if (debug) {
     revenge: doRevenge,
     quizNext: doQuizNext,
     falschNext: doFalschNext,
-    vorsatzNext: doVorsatzNext,
+    vorsatzNext: doVorsatzNext, rundeNext: doRundeNext,
     rueckNext: doRueckNext,
     render,
   };
