@@ -1,0 +1,59 @@
+/* Spielauswahl mit Bildern, 23.12.2026. Vorlage: docs/elfmeter-spannung-2026-12-23/vorlage2.html */
+.sk-gruppe { margin: 1.5rem 0 0.7rem; font: 800 1.45rem/1.15 var(--display); letter-spacing: -0.02em; text-align: left; }
+.uebersicht .sk-gruppe { margin: 1.5rem 0 0.7rem; } .uebersicht .sk-gruppe:first-child { margin-top: 0.4rem; }
+.sk-gitter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.sk { position: relative; display: block; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 1.65rem; overflow: hidden; background: #2a1160; color: #fff6e5; font: inherit; text-align: left; box-shadow: 0 0.7rem 1.8rem rgba(0, 0, 0, 0.3); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s; }
+button.sk { cursor: pointer; -webkit-tap-highlight-color: transparent; } button.sk:active { transform: scale(0.97); }
+.sk.gross { grid-column: 1 / -1; aspect-ratio: 1 / 0.92; }
+.sk:not(.gross):not(.ohne) { aspect-ratio: 4 / 5.7; background: #1b0747; } .sk:not(.gross) img { height: auto; }
+.sk img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.sk::after { content: ""; position: absolute; inset: 44% 0 0; background: linear-gradient(transparent, rgba(27, 7, 71, 0.95) 74%); }
+.sk > span { position: absolute; z-index: 1; left: 0.95rem; right: 0.75rem; bottom: 0.85rem; }
+.sk b { display: block; font: 800 1.35rem/1.04 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
+.sk small { display: block; margin-top: 0.25rem; font-size: 0.98rem; font-weight: 500; line-height: 1.2; color: #f3e4fb; text-wrap: pretty; }
+.sk.gross b { font-size: 2.2rem; } .sk.gross small { font-size: 1.1rem; }
+.sk.ohne { background: radial-gradient(120% 90% at 15% 0, #d92b86, transparent 70%), linear-gradient(160deg, #7a2bc4, #2a1160); } .sk.ohne::after { content: none; }
+.sk.ohne:nth-child(even) { background: radial-gradient(120% 90% at 85% 0, #8a3fe0, transparent 70%), linear-gradient(200deg, #c22a80, #2a1160); }
+.sk.ohne:not(.gross) { aspect-ratio: 4 / 3.7; } .sk.ohne.gross { aspect-ratio: 1 / 0.48; }
+.sk[aria-pressed="true"] { box-shadow: 0 0 0 0.22rem #ff4f8b, 0 0 2.2rem rgba(255, 47, 116, 0.6); }
+.sk-bald { display: grid; gap: 0.15rem; margin: 0; padding: 0.5rem 1.1rem; border-radius: 1.65rem; background: rgba(255, 246, 229, 0.07); list-style: none; text-align: left; }
+.sk-bald li { padding: 0.55rem 0; } .sk-bald b, .sk-bald small { display: block; } .sk-bald b { font: 700 1.1rem/1.2 var(--display); } .sk-bald small { font-size: 0.98rem; line-height: 1.3; color: #d9ccf5; }
+
+/* Lobby, Schritt 2: Die Seite rollt, Code oben und Start unten bleiben stehen */
+#s-wait.nur-handys.waehlt { display: block; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; padding-bottom: calc(7.4rem + env(safe-area-inset-bottom)); scrollbar-width: none; }
+#s-wait.waehlt::-webkit-scrollbar { display: none; }
+#s-wait.waehlt > .screen-kopf { position: sticky; top: 0; z-index: 5; margin-inline: -1.2rem; padding: calc(0.9rem + env(safe-area-inset-top)) 1.2rem 0.8rem; background: linear-gradient(#2a0f5e 72%, transparent); }
+#s-wait.nur-handys.waehlt .screen-mitte { display: block; }
+#s-wait.nur-handys.waehlt:has(#lobby-steuer:not([hidden])) #wait-title { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin: 0.9rem 0 0; font-size: clamp(1.8rem, 8vw, 2.2rem); text-align: left; letter-spacing: -0.03em; }
+#s-wait.nur-handys.waehlt .lobby-steuer:not([hidden]) { display: block; }
+#s-wait.waehlt .sk-gruppe:first-child { margin-top: 0.7rem; }
+#s-wait.nur-handys.waehlt .screen-fuss { margin-top: 1.4rem; }
+#s-wait.waehlt #btn-meinungen { margin-top: 1.2rem; }
+.start-leiste { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; max-width: 30rem; margin: 0 auto; padding: 1.8rem 1.2rem calc(0.9rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #1d0a4a 42%); pointer-events: none; }
+.start-leiste .btn { pointer-events: auto; }
+.spiel-blatt:not([hidden]) + .start-leiste { background: linear-gradient(transparent, #2c1266 42%); }
+#s-wait.nur-handys #lobby-steuer .start-leiste #btn-ctl-start { position: static; display: grid; align-content: center; justify-items: center; height: 4.3rem; min-height: 0; padding: 0 1rem; line-height: 1.15; }
+#s-wait.nur-handys #lobby-steuer .start-leiste #btn-ctl-start:disabled { background: #4a2a86; color: #fff6e5; }
+#btn-ctl-start small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.98rem; font-weight: 600; opacity: 0.92; }
+
+/* Blatt: großes Bild, Name, drei Schritte. Der Start-Knopf bleibt an derselben Stelle. */
+.spiel-blatt { position: fixed; z-index: 30; inset: 0; max-width: 30rem; margin: 0 auto; display: grid; align-items: end; background: rgba(11, 3, 32, 0.72); }
+.spiel-blatt[hidden] { display: none; }
+.spiel-blatt > div { position: relative; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: calc(6.6rem + env(safe-area-inset-bottom)); border-radius: 2rem 2rem 0 0; background: #2c1266; box-shadow: 0 -1rem 4rem rgba(255, 47, 116, 0.25); animation: blatt-hoch 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.spiel-blatt img { display: block; width: 100%; height: min(20rem, 38dvh); object-fit: cover; object-position: 50% 10%; -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); }
+.spiel-blatt img[hidden] { display: none; } .spiel-blatt img[hidden] ~ h2 { padding-top: 1.5rem; padding-right: 7rem; }
+.spiel-blatt h2 { margin: 0; padding: 0 1.25rem; font: 800 2.1rem/1.05 var(--display); letter-spacing: -0.03em; text-align: left; }
+.spiel-blatt p { margin: 0.35rem 0 0; padding: 0 1.25rem; color: #e3d3f7; font-size: 1.05rem; text-align: left; }
+.spiel-blatt ol { display: grid; gap: 0.8rem; margin: 1.1rem 0 0; padding: 0 1.25rem; list-style: none; counter-reset: n; }
+.spiel-blatt li { counter-increment: n; display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.75rem; align-items: center; font-size: 1.1rem; font-weight: 500; line-height: 1.28; text-align: left; }
+.spiel-blatt li::before { content: counter(n); display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: #e02a80; font-weight: 800; }
+.blatt-zu { position: absolute; z-index: 2; top: 0.9rem; right: 0.9rem; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 99px; background: rgba(27, 7, 71, 0.8); color: #fff6e5; font: 700 1rem var(--text); cursor: pointer; }
+@keyframes blatt-hoch { from { transform: translateY(40%); opacity: 0; } }
+
+#s-wait.nur-handys.waehlt .namen { justify-content: flex-start; }
+@media (max-height: 700px) { .spiel-blatt img { height: 32dvh; object-position: 50% 22%; } .spiel-blatt h2 { font-size: 1.8rem; } .spiel-blatt ol { gap: 0.55rem; margin-top: 0.8rem; } .spiel-blatt li { font-size: 1.05rem; } }
+
+/* So geht’s: dasselbe Bild wie in der Auswahl */
+.play #s-regeln .regeln-bild.bild-gross { width: 100%; max-width: 21rem; height: min(13rem, 21dvh); object-fit: cover; object-position: 50% 22%; border-radius: 1.65rem; }
+.play #s-regeln .regeln-bild[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .spiel-blatt > div { animation: none; } .sk { transition: none; } }

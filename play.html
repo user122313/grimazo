@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/gleich.css" />
   <link rel="stylesheet" href="css/runde.css" />
   <link rel="stylesheet" href="css/drama.css" />
+  <link rel="stylesheet" href="css/auswahl.css" />
   <link rel="modulepreload" href="js/play.js" />
   <link rel="modulepreload" href="js/game.js" />
   <link rel="modulepreload" href="js/cards.js" />
@@ -111,11 +112,16 @@
         <button id="btn-zur-wahl" class="btn pink" type="button">Spiel aussuchen</button>
       </div>
       <div id="lobby-steuer" class="lobby-steuer" hidden>
-        <div id="mode-gruppen" class="spiel-gruppen" role="group" aria-label="Art von Spiel"></div>
-        <div id="mode-chips" class="spiel-karten" role="group" aria-label="Spiel aussuchen"></div>
-        <div class="punkte-zeile"><div id="mode-punkte" class="spiel-punkte" aria-hidden="true"></div><button id="btn-alle-spiele" type="button">Alle Spiele</button></div>
+        <div id="mode-chips" role="group" aria-label="Spiel aussuchen"></div>
         <p id="start-why" class="leise"></p>
-        <button id="btn-ctl-start" class="btn pink" type="button">Start</button>
+        <div id="spiel-blatt" class="spiel-blatt" role="dialog" aria-modal="true" aria-labelledby="blatt-name" hidden><div>
+          <button id="blatt-zu" class="blatt-zu" type="button">Zurück</button>
+          <img id="blatt-bild" alt="" width="720" height="900" hidden />
+          <h2 id="blatt-name"></h2>
+          <p>3 bis 8 Spieler</p>
+          <ol id="blatt-liste"></ol>
+        </div></div>
+        <div class="start-leiste"><button id="btn-ctl-start" class="btn pink" type="button">Los geht’s</button></div>
         <button id="btn-meinungen" type="button" hidden>Rückmeldungen teilen</button>
       </div>
     </div>

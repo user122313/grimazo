@@ -6,7 +6,7 @@ import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
 import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
 import { VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js';
 import { PlayerNet } from './net.js';
-import { GRUPPEN, BALD, zeigeUebersicht } from './spiele.js';
+import { GRUPPEN, baueKarten, bildVon } from './spiele.js';
 import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js';
 import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js';
 import { makeThumb, fillHead } from './thumb.js';
@@ -86,8 +86,8 @@ function show(id) {
   // Kamera-Bildschirme und die geheime Karte gehen sofort weg, alle anderen weich
   if (alt) wechsel(['s-mask', 's-selfie', 's-reveal'].includes(alt) ? null : $(alt), SCREENS.indexOf(alt) > SCREENS.indexOf(id));
   window.scrollTo(0, 0);
-  if (id !== 's-wait') delete $('mode-chips').dataset.zeigt; // beim Zurückkommen liegt gleich die richtige Karte vorn
-  if (id !== 's-wait') state.bald = state.modusSoll = null; // zurück in der Lobby gilt wieder das echte Spiel
+  if (id !== 's-wait') zeigeBlatt('');
+  if (id !== 's-wait') state.modusSoll = null; // zurück in der Lobby gilt wieder das echte Spiel
   grund(!['s-mask', 's-selfie', 's-reveal'].includes(id));
 }
 
@@ -175,7 +175,7 @@ function disconnect(message) {
   if (state.net) { state.net.stop(); state.net = null; }
   state.heir = null; clearTimeout(heirTimer); heirTimer = 0;
   dropShows(); clearConfetti();
-  state.joined = false; state.hasFace = false; state.assign = null; state.lobby = null;
+  state.joined = false; state.hasFace = false; state.assign = null; state.lobby = null; state.lobbySchritt = undefined; state.hatGewaehlt = false; state.modusSoll = null;
   state.stage = null; state.clip = null; state.redo = false;
   state.myThumb = null; state.pendingFace = null; state.consent = false;
   $('in-consent').checked = false; $('btn-consent').disabled = true;
@@ -1991,7 +1991,7 @@ function showRegeln() {
   const key = st.round + ':' + st.mode, neu = state.regelnShown !== key, da = st.mine || state.regelnOk === key;
   if (neu) {
     state.regelnShown = key;
-    $('regeln-bild').src = `bilder/${st.mode}.png`;
+    const rb = $('regeln-bild'), gross = bildVon(st.mode); rb.hidden = !gross; rb.classList.toggle('bild-gross', !!gross); if (gross) rb.src = gross;
     $('regeln-titel').textContent = MODE_LABELS[st.mode];
     $('regeln-liste').replaceChildren(...REGELN[st.mode].map((t, i) => {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
@@ -2278,8 +2278,7 @@ function hostJoinForm() {
   $('btn-join').textContent = hosting ? 'Raum öffnen' : 'Beitreten';
 }
 
-const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026', ...RUNDEN_NAMEN };
-const gruppeVon = (m) => GRUPPEN.findIndex(([, l]) => l.includes(m));
+const MODE_LABELS = { karte: 'Mit Auftrag', frei: 'Frei', alle: 'Alle auf einen', wer: 'Wer von uns?', eo: 'Entweder-oder', falsch: 'Der Falsche', vorsatz: 'Vorsätze-Raten', jahr: 'Das war 2026', ...RUNDEN_NAMEN, gleichf: 'Gleich? Fußball' };
 
 function joinLink() {
   if (state.joinUrl) return state.joinUrl;
@@ -2312,23 +2311,6 @@ function startWhy(lobby) {
   return '';
 }
 
-/** Was man auf der Karte liest: ein Satz, der das ganze Spiel erklärt. */
-const MODE_SATZ = {
-  wer: 'Eine Frage. Jeder wählt geheim einen von euch. Wer die meisten Stimmen hat, kriegt die Strafe.',
-  falsch: 'Alle sehen dasselbe Wort, nur einer sieht keins. Er blufft. Findet ihn!',
-  vorsatz: 'Jeder schreibt geheim, was er 2027 besser machen will. Von wem ist welcher Zettel?',
-  jahr: 'Wer hatte 2026 den peinlichsten Moment? Wer die meisten Stimmen hat, muss erzählen.',
-  eo: 'Zwei Seiten, du musst dich entscheiden. Wer in der Minderheit ist, muss sich erklären.',
-  karte: 'Du bekommst das Gesicht von einem Freund und einen Auftrag. Spiel ihn nach!',
-  frei: 'Du bekommst das Gesicht von einem Freund und machst ihn nach. Wer kann es am besten?',
-  gleich: 'Ein Bild, vier ähnliche Antworten. Tippt ihr alle dasselbe? Wenn nicht, wird gestritten.',
-  gleichf: 'Messi oder Ronaldo? Tippt dasselbe wie die anderen, sonst wird gestritten.',
-  elfer: 'Einer schießt, einer hält. Sag dem Tormann, wohin du schießt. Oder lüg ihn an.',
-  bieten: '„Ich nenne 6 Brasilianer!“ Wer bietet mehr? Und wer muss es dann beweisen?',
-  kartoffel: 'Romelu wer? Nachnamen sagen und weitergeben, bevor die Zeit aus ist.',
-  alle: 'Alle spielen dieselbe Person. Danach kommt ihre Rache.',
-};
-
 /** Lobby ohne großen Bildschirm, zwei Schritte: erst Freunde reinholen, dann das Spiel aussuchen. */
 function renderLobbyTools() {
   const lobby = state.lobby;
@@ -2341,6 +2323,8 @@ function renderLobbyTools() {
   // Der Code bleibt nach dem Weitertippen oben in der Ecke. Antippen zeigt QR-Code und Link wieder groß (Samet, 23.12.2026).
   const ecke = $('code-ecke'); ecke.hidden = !on || holen; ecke.previousElementSibling.hidden = !ecke.hidden && state.net && state.net.online;
   if (on && ecke.dataset.code !== state.code) { ecke.dataset.code = state.code; const b = document.createElement('b'); b.textContent = state.code; ecke.replaceChildren('Code ', b); ecke.setAttribute('aria-label', 'Raumcode ' + state.code.split('').join(' ') + ', Freunde einladen'); }
+  $('s-wait').classList.toggle('waehlt', on && !holen);
+  if (!on || holen) zeigeBlatt('');
   if (!on) return;
   const n = Array.isArray(lobby.players) ? lobby.players.length : 0, min = Number.isInteger(lobby.min) ? lobby.min : 3;
   $('wait-title').textContent = holen ? (n < 2 ? 'Hol deine Freunde rein' : n < min ? `Noch ${min - n === 1 ? 'einer fehlt' : (min - n) + ' fehlen'}` : n < 8 ? "Kommt noch wer?" : "Alle drin!") : 'Was spielen wir?';
@@ -2349,68 +2333,49 @@ function renderLobbyTools() {
   if (holen) drawPhoneQr(joinLink());
   $('btn-share').hidden = !navigator.share;
   const box = $('mode-chips');
-  if (!box.children.length) baueKarten(box);
-  if (state.baldBei !== lobby.mode) state.bald = null; // jemand hat ein echtes Spiel gewählt: Das gilt
+  if (!box.children.length) baueKarten(box, waehleKarte);
   if (state.modusSoll && (state.modusSoll === lobby.mode || Date.now() > state.modusBis)) state.modusSoll = null; // bis der Raum umgestellt ist, bleibt die gewählte Karte stehen
-  const zeigt = state.bald || state.modusSoll || lobby.mode;
-  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.choice === zeigt));
-  for (const p of $('mode-punkte').children) { p.classList.toggle('an', p.dataset.m === zeigt); p.hidden = gruppeVon(p.dataset.m) !== gruppeVon(zeigt); }
-  [...$('mode-gruppen').children].forEach((g, i) => g.setAttribute('aria-pressed', String(i === gruppeVon(zeigt))));
-  if (!$('lobby-steuer').hidden && box.dataset.zeigt !== zeigt && !kartenFinger) zeigeKarte(zeigt, box.dataset.zeigt ? 'smooth' : 'instant');
-  const why = state.bald ? 'Daran bauen wir gerade.' : startWhy(lobby);
+  const zeigt = state.modusSoll || lobby.mode, why = startWhy(lobby), name = document.createElement('small');
+  for (const b of box.querySelectorAll('.sk')) b.setAttribute('aria-pressed', String(b.dataset.choice === zeigt));
+  if (blattSpiel && blattSpiel !== zeigt) { zeigeBlatt(zeigt); toast(`Jemand hat auf „${MODE_LABELS[zeigt]}“ gewechselt.`); } // jemand anderes hat umgestellt: Das Blatt zeigt immer, was wirklich startet
   $('start-why').textContent = why;
+  name.textContent = MODE_LABELS[zeigt];
   $('btn-ctl-start').disabled = !!why;
-  $('btn-ctl-start').textContent = state.bald ? 'Bald verfügbar' : why || 'Los geht’s';
+  $('btn-ctl-start').replaceChildren(...(blattSpiel ? [] : [name]), why || 'Los geht’s');
 }
 
-let kartenFinger = false, kartenTimer = 0;
-function zeigeKarte(mode, behavior) {
-  const box = $('mode-chips'), b = [...box.children].find((x) => x.dataset.choice === mode);
-  if (!b || !box.clientWidth) return;
-  box.dataset.zeigt = mode;
-  box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: fxOn() ? behavior : 'instant' });
-}
-/** Eine Karte ist gewählt: echtes Spiel für alle umstellen, „Bald“-Karte nur hier ansehen. */
+/** Eine Karte antippen stellt das Spiel für alle um und zeigt, wie es geht. */
 function waehleKarte(val) {
-  const echt = state.modusSoll || state.lobby.mode, vorher = state.bald || echt;
-  state.bald = BALD[val] ? val : null; state.baldBei = state.lobby.mode;
-  if (val !== vorher) buzz(15);
-  if (!state.bald && echt !== val && sendCtl('mode', val)) { state.modusSoll = val; state.modusBis = Date.now() + 1500; setTimeout(renderLobbyTools, 1600); }
-  renderLobbyTools();
+  if (!state.lobby || state.lobby.phase !== 'lobby') return;
+  buzz(15); state.hatGewaehlt = true; if (state.meinungFuer) { state.meinungFuer = null; renderMeinung(); } // „Wie war’s?“ steht sonst vor dem Start-Knopf
+  if ((state.modusSoll || state.lobby.mode) !== val) {
+    if (!sendCtl('mode', val)) { toast('Gerade keine Verbindung. Gleich nochmal tippen.'); return; }
+    state.modusSoll = val; state.modusBis = Date.now() + 1500; setTimeout(renderLobbyTools, 1600); }
+  zeigeBlatt(val); renderLobbyTools();
 }
-function baueKarten(box) {
-  for (const [name, spiele] of GRUPPEN) {
-    const g = document.createElement('button'); g.type = 'button'; g.textContent = name;
-    g.addEventListener('click', () => { kartenFinger = false; zeigeKarte(spiele[0], 'smooth'); waehleKarte(spiele[0]); });
-    $('mode-gruppen').appendChild(g);
-  }
-  for (const val of GRUPPEN.flatMap(([, l]) => l)) {
-    const label = BALD[val] ? BALD[val][0] : MODE_LABELS[val];
-    const b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('b'), h = document.createElement('span');
-    b.type = 'button'; b.dataset.choice = val; b.className = 'spiel-karte';
-    im.src = `bilder/${val}.png`; im.alt = ''; t.textContent = label; h.textContent = BALD[val] ? BALD[val][1] : MODE_SATZ[val];
-    const f = document.createElement('i'); f.className = 'karten-bild'; f.append(im);
-    b.append(f, t, h);
-    if (BALD[val]) { const e = document.createElement('em'); e.textContent = 'Bald'; b.append(e); b.classList.add('bald'); }
-    b.addEventListener('click', () => { kartenFinger = false; zeigeKarte(val, 'smooth'); waehleKarte(val); });
-    const p = document.createElement('i'); p.dataset.m = val;
-    box.appendChild(b); $('mode-punkte').appendChild(p);
-  }
-  // Wischen wählt aus: Die Karte, die in der Mitte liegen bleibt, ist das Spiel (auf allen Handys)
-  const finger = () => { kartenFinger = true; };
-  box.addEventListener('touchstart', finger, { passive: true }); box.addEventListener('wheel', finger, { passive: true });
-  const ruht = () => {
-    if (!kartenFinger) return;
-    const m = box.scrollLeft + box.clientWidth / 2;
-    const b = [...box.children].reduce((x, y) => (Math.abs(y.offsetLeft + y.offsetWidth / 2 - m) < Math.abs(x.offsetLeft + x.offsetWidth / 2 - m) ? y : x));
-    kartenFinger = false; box.dataset.zeigt = b.dataset.choice;
-    if (state.lobby) waehleKarte(b.dataset.choice);
-  };
-  box.addEventListener('scroll', () => { clearTimeout(kartenTimer); kartenTimer = setTimeout(ruht, 160); }, { passive: true });
+let blattSpiel = '';
+/** Blatt von unten: Bild, Name, drei Schritte. Leer = zu. */
+function zeigeBlatt(id) {
+  const neu = blattSpiel !== id, vorher = blattSpiel; blattSpiel = id;
+  if (!neu) return;
+  const blatt = $('spiel-blatt'); blatt.hidden = !id;
+  for (const x of [$('mode-chips'), $('wait-names'), document.querySelector('#s-wait .screen-fuss')]) x.inert = !!id;
+  if (!id) { const k = document.querySelector(`#mode-chips [data-choice="${vorher}"]`); if (k && state.screen === 's-wait') k.focus({ preventScroll: true }); return; }
+  const src = bildVon(id), im = $('blatt-bild'); im.hidden = !src; if (src) im.src = src;
+  $('blatt-name').textContent = MODE_LABELS[id];
+  $('blatt-liste').replaceChildren(...REGELN[id].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  blatt.firstElementChild.scrollTop = 0; $('blatt-zu').focus({ preventScroll: true });
 }
-$('btn-alle-spiele').addEventListener('click', () => zeigeUebersicht((id) => { if (!state.lobby || state.lobby.phase !== 'lobby') return; kartenFinger = false; zeigeKarte(id, 'smooth'); waehleKarte(id); }));
+$('blatt-zu').addEventListener('click', () => { zeigeBlatt(''); renderLobbyTools(); });
+$('spiel-blatt').addEventListener('click', (e) => { if (e.target === e.currentTarget) { zeigeBlatt(''); renderLobbyTools(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && blattSpiel) { zeigeBlatt(''); renderLobbyTools(); } });
 $('code-ecke').addEventListener('click', () => { state.lobbySchritt = 'holen'; renderWait(); });
-$('btn-zur-wahl').addEventListener('click', () => { state.lobbySchritt = 'wahl'; renderWait(); });
+$('btn-zur-wahl').addEventListener('click', () => {
+  state.lobbySchritt = 'wahl';
+  const erstes = GRUPPEN[0][1][0][0]; // neuer Raum, noch nichts gewählt: vorgewählt ist die oberste Karte
+  if (state.hosting && !state.hatGewaehlt && state.lobby && state.lobby.mode === 'karte' && sendCtl('mode', erstes)) { state.modusSoll = erstes; state.modusBis = Date.now() + 1500; }
+  state.hatGewaehlt = true; renderWait(); $('s-wait').scrollTop = 0;
+});
 $('wait-names').addEventListener('click', (e) => { if (e.target.closest('.weg') || !$('s-wait').classList.contains('nur-handys')) return; state.lobbySchritt = state.lobbySchritt === 'holen' ? 'wahl' : 'holen'; renderWait(); });
 
 // Schutz vor Doppeltippen, je Knopf einzeln: Sonst ginge „Los geht’s“ gleich nach dem Wischen verloren. Spielwahl braucht keinen Schutz.

@@ -1,77 +1,48 @@
-// Alle Spiele an einer Stelle: Gruppen, Platzhalter und die Übersicht. Gleiche Ordnung in host.html.
-/** Karten zum Wischen in der Lobby. */
-export const GRUPPEN = [['Diskutieren', ['falsch', 'wer', 'gleich', 'eo', 'luege']], ['Fußball', ['elfer', 'bieten', 'kartoffel', 'gleichf']], ['Familie', ['vorsatz', 'jahr', 'kennt', 'noch']], ['Gesichter', ['karte', 'frei', 'alle']]];
-/** Spiele, die es noch nicht gibt. Sie lassen sich ansehen, aber nicht starten. */
-export const BALD = {
-  luege: ['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen. Merken sie, welche?'],
-  kennt: ['Wer kennt wen?', 'Du beantwortest geheim eine Frage über dich. Wer errät deine Antwort?'],
-  noch: ['Weißt du noch?', 'Eine Erinnerung von euch, ein Detail fehlt. Wer weiß es noch?'],
-};
-/** Die Übersicht: jede Gruppe mit einem Satz, jedes Spiel mit einem Satz. Erst was man spielen kann, dann was kommt. */
-const UEBERSICHT = [
-  ['Diskutieren', 'Bluffen, wählen, streiten.', [
-    ['falsch', 'Der Falsche', 'Einer kennt das Wort nicht. Findet ihn.'],
-    ['wer', 'Wer von uns?', 'Geheim wählen. Einer kriegt die Strafe.'],
-    ['gleich', 'Denken wir gleich?', 'Tippt dasselbe wie die anderen.'],
-    ['eo', 'Entweder-oder', 'Die Minderheit muss sich erklären.'],
-  ], [
-    ['luege', 'Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen.'],
-    ['auf', 'Aufgeflogen', 'Von wem stammt das Geständnis?'],
-    ['geheim', 'Geheimauftrag', 'Einer hat eine Mission. Merkt ihr es?'],
-  ]],
-  ['Fußball', 'Wissen, bluffen, angeben.', [
-    ['elfer', 'Elfmeter', 'Lüg den Tormann an.'],
-    ['bieten', 'Bieten', 'Wer verspricht zu viel?'],
-    ['kartoffel', 'Heiße Kartoffel', 'Nachname sagen und schnell weiter.'],
-    ['gleichf', 'Denken wir gleich?', 'Dasselbe Spiel, nur mit Fußball.'],
-  ], []],
-  ['Familie', 'Locker und lustig, für alle am Tisch.', [
-    ['vorsatz', 'Vorsätze-Raten', 'Von wem ist dieser Vorsatz?'],
-    ['jahr', 'Das war 2026', 'Wer gewählt wird, muss erzählen.'],
-  ], [
-    ['kennt', 'Wer kennt wen?', 'Errate, was der andere geantwortet hat.'],
-    ['noch', 'Weißt du noch?', 'Eine Erinnerung, ein Detail fehlt.'],
-  ]],
-  ['Gesichter', 'Du trägst das Gesicht von einem Freund.', [
-    ['karte', 'Mit Auftrag', 'Das Spiel sagt dir, was du spielst.'],
-    ['frei', 'Frei', 'Wer macht seinen Freund am besten nach?'],
-    ['alle', 'Alle auf einen', 'Alle spielen einen. Dann kommt seine Rache.'],
-  ], [
-    ['meme', 'Grimassen-Meme', 'Deine Grimasse, die Sprüche der anderen.'],
-  ]],
+// Alle Spiele an einer Stelle: Gruppen, Bilder, ein Satz je Spiel. Handy-Lobby und Startseite nutzen dieselben Karten.
+// Neuer Aufbau vom 23.12.2026 (Samet: „ja machma das neu online“, Entwurf docs/elfmeter-spannung-2026-12-23).
+/** [Gruppe, [[Spiel, Name, Satz], …]]. Bei drei Spielen ist das erste groß. */
+export const GRUPPEN = [
+  ['Zum Bluffen', [['elfer', 'Elfmeter', 'Lüg den Tormann an.'], ['falsch', 'Der Falsche', 'Einer kennt das Wort nicht.'], ['wer', 'Wer von uns?', 'Geheim wählen. Einer kriegt’s ab.']]],
+  ['Schnell und laut', [['kartoffel', 'Heiße Kartoffel', 'Nachname sagen, weitergeben.'], ['bieten', 'Bieten', 'Wer verspricht zu viel?']]],
+  ['Zum Streiten', [['eo', 'Entweder-oder', 'Die Minderheit muss sich erklären.'], ['gleich', 'Denken wir gleich?', 'Tippt dasselbe wie die anderen.'], ['gleichf', 'Gleich? Fußball', 'Messi oder Ronaldo?']]],
+  ['Zum Erzählen', [['vorsatz', 'Vorsätze-Raten', 'Von wem ist dieser Vorsatz?'], ['jahr', 'Das war 2026', 'Wer gewählt wird, erzählt.']]],
+  ['Gesichter tauschen', [['karte', 'Mit Auftrag', 'Du bist ein Freund, mit geheimem Auftrag.'], ['frei', 'Frei', 'Wer macht seinen Freund am besten nach?'], ['alle', 'Alle auf einen', 'Alle spielen einen. Dann Rache.']]],
 ];
-
-/** Namen aller Spiele, die noch kommen. */
-export const KOMMT = UEBERSICHT.flatMap(([, , , bald]) => bald.map(([, n]) => n));
+/** Spiele, die ein KI-Bild haben (bilder/spiele/<Spiel>.webp). Die anderen zeigen eine ruhige Farbkarte, bis ihr Bild da ist. */
+export const MIT_BILD = ['elfer', 'falsch', 'wer', 'kartoffel', 'bieten', 'eo', 'gleich', 'gleichf'];
+export const bildVon = (id) => (MIT_BILD.includes(id) ? `bilder/spiele/${id}.webp` : '');
+/** Spiele, die es noch nicht gibt. */
+const BALD = [['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen.'], ['Aufgeflogen', 'Von wem stammt das Geständnis?'], ['Geheimauftrag', 'Einer hat eine Mission. Merkt ihr es?'], ['Wer kennt wen?', 'Errate, was der andere geantwortet hat.'], ['Weißt du noch?', 'Eine Erinnerung, ein Detail fehlt.'], ['Grimassen-Meme', 'Deine Grimasse, die Sprüche der anderen.']];
+export const KOMMT = BALD.map(([n]) => n);
 
 const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text) e.textContent = text; return e; };
-let blatt = null, gewaehlt = null;
-function baue() {
-  blatt = el('dialog', 'uebersicht'); blatt.setAttribute('aria-labelledby', 'uebersicht-titel');
-  const kopf = el('header'), titel = el('h2', '', 'Alle Spiele'), zu = el('button', 'uebersicht-zu', 'Fertig'), rolle = el('div', 'uebersicht-rolle');
-  titel.id = 'uebersicht-titel'; zu.type = 'button'; zu.addEventListener('click', () => blatt.close());
-  kopf.append(titel, zu);
-  for (const [name, satz, da, bald] of UEBERSICHT) {
-    const teil = el('section'); teil.append(el('h3', '', name), el('p', '', satz));
-    const liste = el('ul'); teil.append(liste);
-    for (const [spiele, kommt] of [[da, false], [bald, true]]) {
-      if (kommt && spiele.length) liste.append(el('li', 'uebersicht-bald', 'Bald verfügbar'));
-      for (const [id, n, s] of spiele) {
-        const li = el('li'), z = el(gewaehlt && !kommt ? 'button' : 'div', 'uebersicht-spiel' + (kommt ? ' kommt' : '')), b = el('img');
-        b.src = `bilder/${id}.png`; b.alt = ''; b.width = b.height = 400;
-        const t = el('span'); t.append(el('b', '', n), el('small', '', s)); z.append(b, t);
-        if (z.tagName === 'BUTTON') { z.type = 'button'; z.addEventListener('click', () => { blatt.close(); gewaehlt(id); }); }
-        li.append(z); liste.append(li);
-      }
-    }
-    rolle.append(teil);
-  }
-  blatt.append(kopf, rolle); document.body.append(blatt);
-  blatt.addEventListener('click', (e) => { if (e.target === blatt) blatt.close(); });
+/** Füllt box mit allen Karten. Mit tipp(id) sind es Knöpfe, sonst nur zum Ansehen. */
+export function baueKarten(box, tipp) {
+  GRUPPEN.forEach(([gruppe, spiele], g) => {
+    const gitter = el('div', 'sk-gitter'); gitter.setAttribute('role', 'group'); gitter.setAttribute('aria-label', gruppe);
+    spiele.forEach(([id, name, satz], i) => {
+      const k = el(tipp ? 'button' : 'div', 'sk' + (spiele.length === 3 && !i ? ' gross' : '')), t = el('span'), src = bildVon(id);
+      k.dataset.choice = id;
+      if (src) { const im = el('img'); im.src = src; im.alt = ''; im.width = 720; im.height = 900; im.decoding = 'async'; if (g > 1) im.loading = 'lazy'; k.append(im); } else k.classList.add('ohne');
+      t.append(el('b', '', name), el('small', '', satz)); k.append(t);
+      if (tipp) { k.type = 'button'; k.setAttribute('aria-pressed', 'false'); k.addEventListener('click', () => tipp(id)); }
+      gitter.append(k);
+    });
+    box.append(el('h3', 'sk-gruppe', gruppe), gitter);
+  });
+  const liste = el('ul', 'sk-bald'); for (const [n, s] of BALD) { const li = el('li'); li.append(el('b', '', n), el('small', '', s)); liste.append(li); }
+  box.append(el('h3', 'sk-gruppe', 'Kommt bald'), liste);
 }
-/** Öffnet die Übersicht. Mit wahl(id) lassen sich die fertigen Spiele antippen. */
-export function zeigeUebersicht(wahl) {
-  gewaehlt = wahl || null;
-  if (!blatt) baue();
+
+let blatt = null;
+/** Startseite: alle Spiele ansehen. */
+export function zeigeUebersicht() {
+  if (!blatt) {
+    blatt = el('dialog', 'uebersicht'); blatt.setAttribute('aria-labelledby', 'uebersicht-titel');
+    const kopf = el('header'), titel = el('h2', '', 'Alle Spiele'), zu = el('button', 'uebersicht-zu', 'Fertig'), rolle = el('div', 'uebersicht-rolle');
+    titel.id = 'uebersicht-titel'; zu.type = 'button'; zu.addEventListener('click', () => blatt.close());
+    kopf.append(titel, zu); baueKarten(rolle); blatt.append(kopf, rolle); document.body.append(blatt);
+    blatt.addEventListener('click', (e) => { if (e.target === blatt) blatt.close(); });
+  }
   blatt.showModal(); blatt.querySelector('.uebersicht-rolle').scrollTop = 0;
 }
