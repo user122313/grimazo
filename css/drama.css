@@ -89,3 +89,5 @@ html:root:has(body.mit-grund.dunkelt)::after { opacity: 0.88; }
 .host .e-ende { flex-direction: column; } .host .e-ende img { height: 100%; object-fit: cover; object-position: 50% 20%; } .host .e-ende::before { inset: 20% 0 0; }
 .r-gleich.allein.danach .r-gruppen li:not(.solo), .r-gleich.allein.danach .r-foto { opacity: 0.85; }
 .e-ende .r-zahl { font: 900 clamp(3.4rem, 19vw, 7rem)/1 var(--display); letter-spacing: -0.04em; } .r-bieten .e-ende { justify-content: flex-end; }
+/* Die Szene darf sich nie verschieben lassen, auch nicht beim Antippen einer Ecke (23.12.2026) */
+.e-szene, .e-ende { overflow: hidden; overflow: clip; } .e-nacht { inset: -8%; }

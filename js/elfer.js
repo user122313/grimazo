@@ -17,6 +17,7 @@ export function elferBuehne(tippen, darf, leise) {
   const glanz = el('div', 'e-glanz'), oben = el('div', 'e-oben'), leben = el('ul', 'e-leben'), text = el('div'), urteil = el('div', 'e-urteil'), unten = el('div', 'e-unten');
   text.setAttribute('aria-live', 'polite');
   for (let i = 0; i < 14; i++) { const b = el('i', 'e-blitz'); b.style.cssText = `left:${4 + Math.random() * 92}%;top:${20 + Math.random() * 18}%;animation-delay:${-Math.random() * 3.4}s`; feld.append(b); }
+  e.addEventListener('scroll', () => { e.scrollTop = 0; e.scrollLeft = 0; });
   feld.append(...hand, el('div', 'e-nacht'), ball); kamera.append(feld); oben.append(leben, text); e.append(kamera, glanz, el('div', 'e-gefahr'), oben, urteil, unten);
 
   const sag = (h, p) => text.replaceChildren(...[el('h2', 'e-rein', h), p ? el('p', 'e-rein', p) : null].filter(Boolean));
@@ -46,6 +47,7 @@ export function elferBuehne(tippen, darf, leise) {
   function male(st, ich, neu, fristen) {
     const s = st.schuetze, t = st.tormann, ichS = ich && s === ich, ichT = ich && t === ich, d = (n) => (n === ich ? 'Du' : n);
     if (!neu) { if (st.step !== 'zeigen') malLeben(st, ich, [s, t]); rufe(st, ich); return; } // geht jemand, verschwindet auch seine Karte
+    e.scrollTop = 0; e.scrollLeft = 0;
     timer.forEach(clearTimeout); timer = [];
     if (runde !== String(st.round)) { runde = String(st.round); gewarnt = new Set(); }
     feld.querySelectorAll('.r-ecke').forEach((x) => x.remove());
