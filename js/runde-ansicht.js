@@ -1,12 +1,16 @@
 // Anzeige für „Denken wir gleich?“, Elfmeter, Bieten und Heiße Kartoffel. Handy und großer Bildschirm nutzen dieselbe Ansicht.
-import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js';
+import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, STRAFWAHL_MS, PAKET_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js';
+import { PAKET_NAMEN, paketeVon } from './pakete.js';
+import { druck } from './grund.js';
 import { FOTOS } from './rundenliste.js';
 import { sfx } from './sfx.js';
 import { buzz, confetti, fxOn, nebel, replay } from './fx.js';
 import { elferBuehne } from './elfer.js';
 import { BIETEN, KARTOFFEL, GLEICH_START, gleichTakt, gleichDauer, rundeSperre } from './drama.js';
 
-const FRIST = { tippen: TIPP_MS, nochmal: TIPP_MS, streit: STREIT_MS, schuss: ELFER_MS, sagen: SAGEN_MS, halten: ELFER_MS, bieten: BIETEN_MS, beweis: BEWEIS_MS };
+const FRIST = { paket: PAKET_MS, tippen: TIPP_MS, nochmal: TIPP_MS, streit: STREIT_MS, schuss: ELFER_MS, sagen: SAGEN_MS, halten: ELFER_MS, bieten: BIETEN_MS, beweis: BEWEIS_MS, strafwahl: STRAFWAHL_MS };
+/** Elfmeter hat eine eigene Bühne, solange geschossen wird. */
+const schiesst = (st) => st.art === 'elfer' && !['strafwahl', 'ende'].includes(st.step);
 const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
 const und = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || '');
 
@@ -16,11 +20,13 @@ export function putzeRunde(st, round) {
   const t = (v, n = 40) => (typeof v === 'string' ? v.slice(0, n) : ''), z = (v, lo = 0, hi = 999) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : lo);
   const namen = (l) => (Array.isArray(l) ? l.slice(0, 8).map((x) => t(x, 16)).filter(Boolean) : []), gr = (g) => (Array.isArray(g) ? g.slice(0, 4).map(namen) : []), r = st.result && typeof st.result === 'object' ? st.result : null;
   return { phase: 'runde', round, mode: st.mode, art: RUNDEN_MODI[st.mode], step: st.step, n: z(st.n), z: z(st.z, 0, 99), total: z(st.total, 1, 99), got: z(st.got), expected: z(st.expected), missing: namen(st.missing), strafe: t(st.strafe, 160), left: z(st.left, 0, 90000), letzte: st.letzte === true,
+    paket: PAKET_NAMEN[st.paket] ? st.paket : '', doppelt: st.doppelt === true, stimmen: Array.isArray(st.stimmen) ? st.stimmen.slice(0, 12).map((x) => z(x, 0, 8)) : [], frage: t(st.frage, 60), wurf: st.wurf === true, dreht: st.dreht === true,
+    ziele: Array.isArray(st.ziele) ? st.ziele.slice(0, 8).map((x) => ({ w: z(x && x.w, 0, 7), name: t(x && x.name, 16) })).filter((x) => x.name) : [],
     mine: Number.isInteger(st.mine) ? st.mine : null, bild: FOTOS.includes(st.bild) ? st.bild : FOTOS[0], wort: t(st.wort), antworten: Array.isArray(st.antworten) ? st.antworten.slice(0, 4).map((x) => t(x)) : [], g: st.g ? gr(st.g) : null,
     schuetze: t(st.schuetze, 16), tormann: t(st.tormann, 16), rolle: ['schuetze', 'tormann'].includes(st.rolle) ? st.rolle : 'fan', gebot: z(st.gebot, 0, 99), zahl: z(st.zahl, 0, 99), bieter: t(st.bieter, 16),
     start: z(st.start, 0, 3), sagt: [0, 1, 2].includes(st.sagt) ? st.sagt : 0, leben: Array.isArray(st.leben) ? st.leben.slice(0, 8).map((x) => ({ name: t(x && x.name, 16), k: z(x && x.k, 0, 3) })) : [], rufe: Array.isArray(st.rufe) ? st.rufe.slice(0, 8).map((x) => ({ name: t(x && x.name, 16), w: x && x.w === 1 ? 1 : 0 })) : [], dran: t(st.dran, 16), richter: t(st.richter, 16),
-    vor: t(st.vor), sperre: z(st.sperre, 0, 5000), geschafft: z(st.geschafft), nein: z(st.nein, 0, 8), gesagt: st.gesagt === true, davor: st.davor && typeof st.davor === 'object' ? { name: t(st.davor.name, 16), vor: t(st.davor.vor), nach: t(st.davor.nach) } : null,
-    result: r && { sofort: r.sofort === true, zweifler: t(r.zweifler, 16), los: namen(r.los), art: t(r.art), g: gr(r.g), raus: namen(r.raus), tor: r.tor === true, ecke: z(r.ecke, 0, 2), sagt: z(r.sagt, 0, 2), haelt: z(r.haelt, 0, 2), verlierer: t(r.verlierer, 16), rest: z(r.rest, 0, 3), ok: r.ok === true, bieter: t(r.bieter, 16), gebot: z(r.gebot, 0, 99), zahl: z(r.zahl, 0, 99), wer: t(r.wer, 16), vor: t(r.vor), nach: t(r.nach), geschafft: z(r.geschafft),
+    vor: t(st.vor), sperre: z(st.sperre, 0, 5000), geschafft: z(st.geschafft), nein: z(st.nein, 0, 8), gesagt: st.gesagt === true, davor: st.davor && typeof st.davor === 'object' ? { name: t(st.davor.name, 16), vor: t(st.davor.vor), nach: t(st.davor.nach), trenn: t(st.davor.trenn, 2) } : null,
+    result: r && { mal: r.mal === 2 ? 2 : 1, trenn: t(r.trenn, 2), sofort: r.sofort === true, zweifler: t(r.zweifler, 16), los: namen(r.los), art: t(r.art), g: gr(r.g), raus: namen(r.raus), tor: r.tor === true, ecke: z(r.ecke, 0, 2), sagt: z(r.sagt, 0, 2), haelt: z(r.haelt, 0, 2), verlierer: t(r.verlierer, 16), rest: z(r.rest, 0, 3), ok: r.ok === true, bieter: t(r.bieter, 16), gebot: z(r.gebot, 0, 99), zahl: z(r.zahl, 0, 99), wer: t(r.wer, 16), vor: t(r.vor), nach: t(r.nach), geschafft: z(r.geschafft),
       sieger: namen(r.sieger), letzte: namen(r.letzte), strafe: t(r.strafe, 160), table: Array.isArray(r.table) ? r.table.slice(0, 8).map((x) => ({ name: t(x && x.name, 16), points: z(x && x.points, -99, 999) })) : [] } };
 }
 
@@ -28,10 +34,13 @@ export function putzeRunde(st, round) {
 export function rundeKnopf(st) {
   if (st.step === 'zeigen') return st.letzte ? 'Ergebnis' : { gleich: 'Nächstes Wort', elfer: 'Nächster Elfmeter', bieten: 'Nächstes Thema', kartoffel: 'Nächste Kartoffel' }[st.art];
   if (st.step === 'streit' && st.left > STREIT_MS - STREIT_MIN_MS) return ''; // erst wird gestritten
-  return { tippen: 'Auflösen', streit: 'Nochmal tippen', nochmal: 'Auflösen', ende: 'Nochmal!' }[st.step] || '';
+  return { paket: 'Los geht’s', tippen: 'Auflösen', streit: 'Nochmal tippen', nochmal: 'Auflösen', ende: 'Nochmal!' }[st.step] || '';
 }
 
 function kopf(name, ich) { const k = el('span', 'r-kopf'), i = el('i', '', (name[0] || '?').toUpperCase()); i.setAttribute('aria-hidden', 'true'); k.append(i, el('b', '', name === ich ? 'Du' : name)); return k; }
+/** Eine der KI-Figuren groß im Spiel, nicht nur in der Auswahl (Samet: „ich feiere die extrem“). */
+const figur = (id, k = '') => { const f = el('figure', 'r-figur ' + k), im = el('img'); im.src = `bilder/spiele/${id}.webp`; im.alt = ''; f.append(im); return f; };
+const voll = (x) => x.vor + x.trenn + x.nach, bleib = (m) => `Dabeigeblieben: ${2 * m} Punkte. Gewechselt: ${m === 1 ? '1 Punkt' : m + ' Punkte'}.`;
 function foto(st, klein) { const f = el('figure', 'r-foto' + (klein ? ' klein' : '')), im = el('img'); im.src = `bilder/fotos/${st.bild}.jpg`; im.alt = ''; f.append(im, el('h2', '', st.wort)); return f; }
 function knopf(text, klasse, tun) { const b = el('button', klasse, text); b.type = 'button'; b.addEventListener('click', tun); return b; }
 function reihe(st, g, ich) {
@@ -74,9 +83,17 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
   function baue(st, ich) {
     const b = [], r = st.result, h = (t, k = '') => el('h2', 'r-titel ' + k, t), p = (t) => el('p', 'r-satz', t), geheim = (t) => el('p', 'r-satz verdeckt', t), dran = ich && st.dran === ich;
     if (st.step === 'ende' && st.art === 'elfer') return [elfer.ende(st, ich)];
+    if (st.step === 'strafwahl') {
+      const mich = r.verlierer === ich, k = senden && !mich ? knopf('Strafe steht!', 'btn pink r-breit', () => tippen(0)) : null; if (k) k.dataset.w = 0;
+      return [figur('strafe'), h(mich ? 'Du hast verloren!' : `Was muss ${r.verlierer} machen?`, 'gross'), p(mich ? 'Die anderen denken sich gerade deine Strafe aus.' : `Denkt euch zusammen etwas aus. Laut, damit ${r.verlierer} es hört.`), k, uhr(st)];
+    }
+    if (st.step === 'paket') {
+      const w = el('div', 'r-pakete'); paketeVon(st.art).forEach((a, i) => { const k = senden ? knopf('', 'r-antwort', () => tippen(i)) : el('div', 'r-antwort'); k.dataset.w = i; k.append(el('b', '', PAKET_NAMEN[a]), el('i', 'r-stimmen')); w.append(k); });
+      return [h('Welches Thema?'), w, uhr(st)];
+    }
     if (st.step === 'ende') {
       const ol = el('ol', 'r-tabelle'); r.table.forEach((x, i) => { const li = el('li', x.name === ich ? 'ich' : ''); li.append(el('em', '', String(i + 1)), kopf(x.name, ich), el('strong', '', String(x.points))); ol.append(li); });
-      b.push(h(!r.sieger.length ? 'Alle gleich gut!' : r.sieger.length > 2 ? `${r.sieger.length} von euch gewinnen!` : r.sieger.includes(ich) && r.sieger.length === 1 ? 'Du gewinnst!' : `${und(r.sieger)} ${r.sieger.length > 1 ? 'gewinnen' : 'gewinnt'}!`), ol);
+      b.push(figur(r.sieger.length ? 'sieger' : 'eo', 'klein'), h(!r.sieger.length ? 'Alle gleich gut!' : r.sieger.length > 2 ? `${r.sieger.length} von euch gewinnen!` : r.sieger.includes(ich) && r.sieger.length === 1 ? 'Du gewinnst!' : `${und(r.sieger)} ${r.sieger.length > 1 ? 'gewinnen' : 'gewinnt'}!`), ol);
       if (r.letzte.length) { const s = el('div', 'r-strafe'); s.append(el('b', '', 'Strafe für ' + (r.letzte[0] === ich ? 'dich' : r.letzte[0])), el('span', '', r.strafe)); b.push(s); }
       return b;
     }
@@ -98,52 +115,59 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
       if (st.step === 'beweis') {
         const z = el('div', 'r-zahl'), w = el('div', 'r-gebote'); z.dataset.zahl = '1';
         if (ich && st.richter === ich) w.append(knopf('Zählt!', 'r-antwort an', () => tu('zaehl', 1)), knopf('Doch nicht', 'r-antwort', () => tu('zaehl', -1)));
-        return [p(st.wort), h(st.bieter === ich ? `Nenn ${st.gebot}!` : `${st.bieter} muss ${st.gebot} nennen`, 'gross'), z, ich && st.richter === ich ? w : p(`${st.richter} zählt mit. Passt auf, ob alles stimmt.`), uhr(st)];
+        return [figur('bieten', 'klein'), p(st.wort), h(st.bieter === ich ? `Nenn ${st.gebot}!` : `${st.bieter} muss ${st.gebot} nennen`, 'gross'), z, ich && st.richter === ich ? w : p(`${st.richter} zählt mit. Passt auf, ob alles stimmt.`), uhr(st)];
       }
       const e = el('div', 'e-ende'), im = el('img'); im.src = `bilder/fotos/${st.bild}.jpg`; im.alt = '';
-      e.append(im, el('p', 'r-satz', st.wort), el('div', 'r-zahl', `${r.zahl} von ${r.gebot}`), h(r.ok ? 'Geschafft!' : 'Zu viel versprochen!', 'verdeckt'), geheim(r.ok ? `2 Punkte für ${r.bieter === ich ? 'dich' : r.bieter}.` : `Minus 1 für ${r.bieter === ich ? 'dich' : r.bieter}, plus 1 für ${r.zweifler === ich ? 'dich' : r.zweifler}.`)); return [e];
+      e.append(im, el('p', 'r-satz', st.wort), el('div', 'r-zahl', `${r.zahl} von ${r.gebot}`), h(r.ok ? 'Geschafft!' : 'Zu viel versprochen!', 'verdeckt'), geheim(r.ok ? `${2 * r.mal} Punkte für ${r.bieter === ich ? 'dich' : r.bieter}.` : `Minus ${r.mal} für ${r.bieter === ich ? 'dich' : r.bieter}, plus ${r.mal} für ${r.zweifler === ich ? 'dich' : r.zweifler}.`)); return [e];
     }
     if (st.step === 'heiss') {
-      const f = el('div', 'r-feuer'), im = el('img'); im.src = 'bilder/kartoffel.png'; im.alt = ''; f.append(im);
-      const zu = el('p', 'r-davor', st.davor ? `Richtig war: ${st.davor.vor} ${st.davor.nach}` : dran ? 'Laut sagen, dann schnell weiter.' : 'Hör genau zu: Stimmt der Nachname?');
+      const f = el('div', 'r-feuer'), im = el('img'); im.src = 'bilder/kartoffel-heiss.webp'; im.alt = ''; f.append(im);
+      const zu = el('p', 'r-davor', st.davor ? `Richtig war: ${voll(st.davor)}` : dran ? 'Laut sagen, dann schnell weiter.' : 'Hör genau zu: Stimmt das?');
+      // Jede vierte Kartoffel darf man werfen: Dann stehen statt „weiter“ die Namen da
+      const wirft = dran && st.wurf && st.ziele.length > 0, wurf = wirft ? el('div', 'r-ziele') : null; if (wirft) for (const x of st.ziele) wurf.append(knopf(x.name, 'r-antwort r-sperre', () => tu('weiter', x.w)));
       const nein = st.davor && st.davor.name !== ich && !dran && senden ? knopf('Stimmt nicht!', 'btn papier r-breit r-nein', () => tu('falsch')) : null;
-      const ja = dran ? knopf('Gesagt, weiter!', 'btn pink r-breit r-sperre', () => tu('weiter')) : null, wn = dran ? knopf('Weiß nicht (3 s)', 'btn papier r-breit r-sperre', () => tu('passe')) : null;
-      if (st.sperre) for (const x of [ja, wn]) if (x) { x.disabled = true; timer.push(setTimeout(() => { x.disabled = false; }, st.sperre)); }
-      return [f, h(`${st.vor} …`, 'gross'), dran ? p('Wie heißt er weiter?') : p(`${st.dran} hat die Kartoffel.`), ja, wn, zu, nein];
+      const ja = dran && !wirft ? knopf('Gesagt, weiter!', 'btn pink r-breit r-sperre', () => tu('weiter')) : null, wn = dran ? knopf('Weiß nicht (3 s)', 'btn papier r-breit r-sperre', () => tu('passe')) : null;
+      if (st.sperre) for (const x of [ja, wn, ...(wurf ? wurf.children : [])]) if (x) { x.disabled = true; timer.push(setTimeout(() => { x.disabled = false; }, st.sperre)); }
+      const ruf = wirft ? 'Sag es und wirf! Zu wem?' : st.dreht ? 'Andere Richtung!' : '';
+      return [wirft ? null : f, h(`${st.vor} …`, 'gross'), p(dran ? st.frage : `${st.dran} hat die Kartoffel${st.wurf ? ' und darf werfen!' : '.'}`), ruf ? el('p', 'r-ruf', ruf) : null, wurf, ja, wn, wirft ? null : zu, nein];
     }
     const e = el('div', 'e-ende'), im = el('img'); im.src = 'bilder/spiele/kartoffel.webp'; im.alt = '';
-    e.append(im, h(r.wer === ich ? 'Du hast sie!' : `${r.wer} hat sie!`, 'verdeckt'), geheim(`Es war ${r.vor} ${r.nach}.`), geheim(r.geschafft ? `${r.geschafft} Mal ging es gut.` : 'Gleich beim ersten Namen.')); return [e];
+    e.append(im, h(r.wer === ich ? 'Du hast sie!' : `${r.wer} hat sie!`, 'verdeckt'), geheim(`Gesucht war: ${voll(r)}`), geheim(r.geschafft ? `${r.geschafft} Mal ging es gut.` : 'Gleich beim ersten Mal.')); return [e];
   }
 
   function male(st, ich) {
     st0 = st; ich0 = ich;
     const key = [st.round, st.n, st.step, ich].join(':'), szene = [st.round, st.z, st.step].join(':'), neu = key !== gebaut, dran = ich && st.dran === ich;
-    teile.kind.textContent = RUNDEN_NAMEN[st.mode] + (st.step === 'ende' || st.art === 'elfer' ? '' : ` · ${st.z} von ${st.total}`);
+    teile.kind.textContent = RUNDEN_NAMEN[st.mode] + (['paket', 'ende'].includes(st.step) || st.art === 'elfer' ? '' : st.doppelt ? ' · zählt doppelt!' : ` · ${st.z} von ${st.total}`);
+    teile.kind.dataset.thema = st.art !== 'elfer' && !['paket', 'ende'].includes(st.step) && st.paket !== 'alles' ? PAKET_NAMEN[st.paket] || '' : ''; teile.kind.classList.toggle('doppelt', st.doppelt && st.step !== 'ende');
+    if (st.step !== 'heiss') druck(0);
     if (neu) {
       const frisch = szene !== zuletzt; weg(); gebaut = key; if (frisch) seit = Date.now(); offen = st.step !== 'zeigen' || !fxOn(); document.body.classList.toggle('moment', !offen); document.body.classList.toggle('dunkelt', !offen && st.art !== 'elfer');
       if (!offen) spaeter(() => { offen = true; document.body.classList.remove('moment'); male(st0, ich0); }, rundeSperre(st.art, st.result)); zuletzt = szene; gewaehlt = null;
       teile.box.className = `r-box r-${st.art} r-${st.step}` + (frisch ? ' frisch' : '') + (dran ? ' dran' : '') + (st.step === 'zeigen' && ['bieten', 'kartoffel'].includes(st.art) ? ' e-dunkel' : ''); 
-      if (st.art === 'elfer' && st.step !== 'ende') { if (elfer.e.parentNode !== teile.box) teile.box.replaceChildren(elfer.e); elfer.male(st, ich, true, FRIST); }
+      if (schiesst(st)) { if (elfer.e.parentNode !== teile.box) teile.box.replaceChildren(elfer.e); elfer.male(st, ich, true, FRIST); }
       else { teile.box.replaceChildren(...baue(st, ich).filter(Boolean)); if (st.art !== 'elfer') klang(st, ich, frisch, dran); }
     }
-    if (!neu && st.art === 'elfer' && st.step !== 'ende') elfer.male(st, ich, false, FRIST);
+    if (!neu && schiesst(st)) elfer.male(st, ich, false, FRIST);
     const mine = gewaehlt !== null ? gewaehlt : st.mine;
     for (const b of teile.box.querySelectorAll('[data-w]')) b.setAttribute('aria-pressed', String(+b.dataset.w === mine));
+    if (st.step === 'paket') teile.box.querySelectorAll('.r-stimmen').forEach((x, i) => { const n = '●'.repeat(st.stimmen[i] || 0); if (x.textContent !== n) x.textContent = n; });
     const z = teile.box.querySelector('[data-zahl]'); if (z) { const t = `${st.zahl} von ${st.gebot}`; if (z.textContent !== t) { if (z.textContent) { replay(z, 'fx-knall'); buzz(20); ton(() => sfx.spiel('hoch', { tempo: 0.75 + st.zahl * 0.09, vol: 1.4 })); } z.classList.toggle('eng', st.gebot - st.zahl <= 1); ton(() => sfx.heart(true, 0.95 + 0.7 * st.zahl / Math.max(1, st.gebot))); z.textContent = t; } }
     const nein = teile.box.querySelector('.r-nein'); if (nein) { nein.disabled = st.gesagt; nein.textContent = st.gesagt ? 'Du sagst nein. Wer noch?' : st.nein ? `Stimmt nicht! (${st.nein})` : 'Stimmt nicht!'; }
-    const wartet = st.missing.filter((n) => n !== ich), tippt = ['tippen', 'nochmal', 'halten'].includes(st.step);
+    const wartet = st.missing.filter((n) => n !== ich), tippt = ['paket', 'tippen', 'nochmal', 'halten', 'strafwahl'].includes(st.step);
     // Erste Runde: Die Strafe steht fest, bevor jemand verliert
     const droht = st.strafe && st.z === 1 && (st.step === 'tippen' ? mine !== null : ['bieten', 'heiss'].includes(st.step) && !dran && !st.davor);
     teile.msg.classList.toggle('lang', st.z === 1 && ['tippen', 'schuss', 'bieten', 'heiss'].includes(st.step));
     if (!offen) { teile.msg.textContent = '\u00a0'; return; }
-    teile.msg.textContent = droht ? `Wer verliert: ${st.strafe}` : tippt && (mine !== null || !ich || st.rolle === 'schuetze') && st.art !== 'bieten' ? (wartet.length ? `Wir warten auf ${und(wartet)}.` : 'Alle fertig!')
-      : { tippen: 'Tipp, woran die anderen denken.', nochmal: 'Und jetzt? Bleibst du dabei?', streit: 'Überrede die anderen! Nur die größte Gruppe bekommt Punkte.' }[st.step] || (st.step === 'zeigen' && st.art === 'gleich' ? { alle: st.result.sofort ? 'Sofort einig: 2 Punkte für jeden.' : 'Dabeigeblieben: 2 Punkte. Gewechselt: 1 Punkt.', mehr: 'Dabeigeblieben: 2 Punkte. Gewechselt: 1 Punkt.', offen: 'Kein Punkt für euch.', leer: 'Kein Punkt für euch.' }[st.result.art] : st.step === 'zeigen' ? '\u00a0' : '');
+    teile.msg.textContent = droht ? `Wer verliert: ${st.strafe}` : tippt && (mine !== null || !ich || (st.step === 'strafwahl' ? st.result.verlierer === ich : st.rolle === 'schuetze')) && st.art !== 'bieten' ? (wartet.length ? `Wir warten auf ${und(wartet)}.` : 'Alle fertig!')
+      : { strafwahl: 'Nichts posten und nichts, was weh tut.', paket: 'Die Mehrheit entscheidet. Bei Gleichstand das Los.', tippen: 'Tipp, woran die anderen denken.', nochmal: 'Und jetzt? Bleibst du dabei?', streit: 'Überrede die anderen! Nur die größte Gruppe bekommt Punkte.' }[st.step] || (st.step === 'zeigen' && st.art === 'gleich' ? { alle: st.result.sofort ? `Sofort einig: ${2 * st.result.mal} Punkte für jeden.` : bleib(st.result.mal), mehr: bleib(st.result.mal), offen: 'Kein Punkt für euch.', leer: 'Kein Punkt für euch.' }[st.result.art] : st.step === 'zeigen' ? '\u00a0' : '');
   }
 
   function klang(st, ich, frisch, dran) {
     const r = st.result, knall = (gut) => { auf(); if (ich && ((r.raus || []).includes(ich) || r.wer === ich || (r.ok === false && r.bieter === ich && st.art === 'bieten'))) teile.box.classList.add('getroffen'); /* das eigene Handy glüht */ buzz(gut ? [50, 40, 50, 40, 160] : [260]); if (gut && fxOn()) { confetti({ count: 45, x: 0.08, y: 0.55, power: 0.9 }); confetti({ count: 45, x: 0.92, y: 0.55, power: 0.9 }); } ton(() => nebel(1)); };
     if (st.step === 'heiss') { // je länger, desto schneller schlägt das Herz. Es verrät nicht, wann sie hochgeht.
-      const puls = () => { const t = 0.95 + Math.min(1, (Date.now() - seit) / 45000) * 0.95; teile.box.style.setProperty('--puls', (0.62 / t).toFixed(2) + 's'); ton(() => sfx.heart(true, t)); };
+      const puls = () => { const x = Math.min(1, (Date.now() - seit) / 45000), t = 0.95 + x * 0.95; druck(x); // der Hintergrund wird mit röter
+ teile.box.style.setProperty('--puls', (0.62 / t).toFixed(2) + 's'); ton(() => sfx.heart(true, t)); };
       puls(); if (fxOn()) for (let i = 1; i < 19; i++) spaeter(puls, i * 3000);
     } else if (st.step !== 'beweis') ton(() => sfx.heart(false));
     if (st.step === 'zeigen' && st.art === 'gleich') gleichZeigen(st, ich, r, knall);
@@ -186,5 +210,5 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
     spaeter(() => { if (li[0]) zeig(li[0]); zeig(titel); sieg(); }, t);
     if (s) spaeter(() => { zeig(s); ton(() => sfx.spiel('strafe')); if (r.letzte[0] === ich && r.los.length < 2) buzz([300, 100, 500]); if (r.los.length > 1) losen(s, r); }, t + 1900);
   }
-  return { male, aus() { weg(); document.body.classList.remove('moment', 'dunkelt'); if (gebaut) { sfx.heart(false); elfer.aus(); } gebaut = ''; zuletzt = ''; teile.box.replaceChildren(); } };
+  return { male, aus() { weg(); document.body.classList.remove('moment', 'dunkelt'); druck(0); if (gebaut) { sfx.heart(false); elfer.aus(); } gebaut = ''; zuletzt = ''; teile.box.replaceChildren(); } };
 }

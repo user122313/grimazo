@@ -116,3 +116,33 @@
 .r-tor.nach-mitte { --x: 0%; } .r-tor.nach-mitte.drin .r-ball { --y: -210%; }
 .host .r-ecke::before { font-size: 1.8rem; }
 @media (prefers-reduced-motion: reduce) { .r-tor.nach-mitte .r-ball { transform: translate(0, -200%) scale(0.62); } .r-tor.wand-mitte .mitte { opacity: 1; } }
+/* Themenwahl, Werfen, letzte Runde, Figuren, Strafe selbst ausdenken (24.12.2026) */
+.r-pakete { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; } .r-pakete .r-antwort { position: relative; min-height: 4.2rem; padding: 0.4rem 0.6rem; font-size: 1.1rem; } .r-pakete .r-antwort:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.r-stimmen { position: absolute; inset: auto 0 0.4rem; text-align: center; height: 1rem; font: 700 0.8rem/1rem var(--text); letter-spacing: 0.2em; color: #ffd0e2; }
+.r-ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; } .r-ziele .r-antwort { min-height: 4rem; background: linear-gradient(165deg, #ff5f92, #d9237a 75%); } .r-ziele .r-antwort:disabled { opacity: 0.45; } .r-ziele .r-antwort:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.r-ruf { font: 800 1.35rem/1.15 var(--display); color: #fff6e6; text-shadow: 0 0 1.6rem rgba(255, 47, 116, 0.9); }
+#runde-kind { flex-wrap: wrap; } #runde-kind.doppelt { color: #ffc4da; } #runde-kind[data-thema]:not([data-thema=""])::after { content: attr(data-thema); padding: 0.15rem 0.7rem; border-radius: 99px; background: rgba(255, 246, 229, 0.16); font-size: 0.92rem; }
+.r-figur { flex: 0 1 15rem; min-height: 5rem; overflow: hidden; border-radius: 2rem 2rem 0 0; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); } .r-figur img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; } .r-figur.klein { flex-basis: 10rem; }
+.play #s-runde:has(.r-strafwahl, .r-paket) #runde-msg { height: 2.7em; min-height: 0; margin: 0; line-height: 1.3; overflow: hidden; } .r-strafwahl .btn[aria-pressed="true"] { opacity: 0.6; }
+.host .r-pakete { grid-template-columns: repeat(3, 1fr); } .host .r-figur { flex: none; width: 40vh; height: 26vh; align-self: center; } .host .r-ziele { grid-template-columns: repeat(4, 1fr); }
+@media (max-height: 700px) { .r-pakete { gap: 0.5rem; } .r-pakete .r-antwort { min-height: 3.3rem; font-size: 1rem; border-radius: 1.2rem; } .r-ziele .r-antwort { min-height: 3.2rem; } .r-figur { flex-basis: 9rem; } .r-figur.klein { flex-basis: 5rem; } }
+/* Figur im leeren Platz (js/fuell.js) */
+.fuell { position: fixed; z-index: 0; left: 50%; width: min(100vw, 30rem); transform: translateX(-50%); overflow: hidden; pointer-events: none; opacity: 0; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); transition: opacity 0.35s; }
+.fuell.da { opacity: 0.92; } body.dbuehne-an .fuell, body.lichter-an .fuell, body.spannung .fuell, body.moment .fuell { opacity: 0; transition: none; } .fuell img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+@media (prefers-reduced-motion: reduce) { .fuell { transition: none; } }
+/* Endstand: Die Figur nimmt nur, was übrig bleibt, und zeigt ganze Gesichter. Kleine Namen mindestens 14 Punkt. */
+.play .r-ende .r-figur.klein, .play .r-beweis .r-figur.klein { flex: 0 1 11rem; min-height: 0; height: 11rem; width: auto; max-width: 100%; align-self: center; border-radius: 0; -webkit-mask-image: radial-gradient(closest-side, #000 68%, transparent); mask-image: radial-gradient(closest-side, #000 68%, transparent); } .play .r-ende .r-figur.klein img, .play .r-beweis .r-figur.klein img { width: 16rem; max-width: 100%; object-position: 50% 42%; }
+.play .r-ende { gap: 0.6rem; } .play .r-ende .r-figur.klein { margin-block: -0.4rem; } .play .r-ende:has(li:nth-child(5)) .r-figur.klein { flex-basis: 7rem; }
+.r-kopf { font-size: 0.84rem; } .reihum .mit-kopf span, .play .reihum li > :last-child { font-size: 0.88rem; }
+
+@media (max-height: 700px) { .play .r-ende .r-figur.klein { flex-basis: 5rem; } .play .r-ende:has(li:nth-child(5)) .r-figur.klein { display: none; } }
+.play .r-ende .r-figur.klein { flex: none; height: 6.6rem; margin-block: 0; } .play .r-ende .r-figur.klein img { object-position: 50% 44%; } .play .r-beweis .r-figur.klein img { object-position: 50% 12%; }
+.play .r-strafwahl .r-figur { flex: none; height: 13rem; }
+.r-ziele:has(:nth-child(5)) { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; } .r-ziele:has(:nth-child(5)) .r-antwort { min-height: 3.4rem; padding: 0.3rem; font-size: 0.98rem; } .r-ziele:has(:nth-child(5)) .r-antwort:last-child:nth-child(odd) { grid-column: auto; } .r-ziele:has(:nth-child(5)) .r-antwort:last-child:nth-child(7) { grid-column: 1 / -1; }
+.r-box:has(.r-ziele) { gap: 0.65rem; }
+@media (max-height: 700px) { .play .r-ende .r-figur.klein { height: 5rem; } .play .r-ende:has(li:nth-child(4)) .r-figur.klein { display: none; } .play .r-strafwahl .r-figur { height: 8.5rem; } .r-box:has(.r-ziele) { gap: 0.4rem; } .r-box:has(.r-ziele) .r-titel { font-size: 1.55rem; } .r-box:has(.r-ziele) .r-ruf { font-size: 1.1rem; } .r-ziele .r-antwort, .r-ziele:has(:nth-child(5)) .r-antwort { min-height: 2.8rem; } .r-box:has(.r-ziele) .r-breit { min-height: 2.9rem; padding-block: 0.4rem; } }
+@media (max-height: 700px) { .r-box.r-paket { gap: 0.4rem; } .r-paket .r-titel { font-size: 1.5rem; } }
+.r-beweis .r-gebote, .r-beweis .r-wahl { margin-bottom: 0.15rem; } .r-gebote { margin-bottom: 0.15rem; }
+@media (max-height: 700px) { .play .r-beweis .r-figur.klein { flex: none; height: 7rem; } .r-box:has(.r-davor) { gap: 0.5rem; } .r-davor { font-size: 0.9rem; line-height: 1.25; } .r-box:has(.r-davor) .r-feuer { height: 5.5rem; } .r-box:has(.r-davor) .r-feuer img { max-height: 5.5rem; width: auto; } }
+/* Neue Bilder: Kopf des Siegers und Gesicht des Verlierers müssen im Ausschnitt sein */
+.play .r-ende .r-figur.klein img[src*="sieger"] { object-position: 50% 6%; } .play .r-strafwahl .r-figur img[src*="strafe"] { object-position: 50% 58%; }

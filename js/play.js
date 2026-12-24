@@ -6,7 +6,7 @@ import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
 import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
 import { VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js';
 import { PlayerNet } from './net.js';
-import { GRUPPEN, baueKarten, bildVon } from './spiele.js';
+import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js';
 import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js';
 import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js';
 import { makeThumb, fillHead } from './thumb.js';
@@ -17,7 +17,8 @@ import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
 import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js';
 import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js';
 import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js';
-import { grund } from './grund.js';
+import { grund, stimmung } from './grund.js';
+import { fuellen } from './fuell.js';
 
 const STORE_KEY = 'grimazo.player.v1';
 const SELFIE_MAX_SIDE = 800;
@@ -2336,7 +2337,7 @@ function renderLobbyTools() {
   if (!box.children.length) baueKarten(box, waehleKarte);
   if (state.modusSoll && (state.modusSoll === lobby.mode || Date.now() > state.modusBis)) state.modusSoll = null; // bis der Raum umgestellt ist, bleibt die gewählte Karte stehen
   const zeigt = state.modusSoll || lobby.mode, why = startWhy(lobby), name = document.createElement('small');
-  for (const b of box.querySelectorAll('.sk')) b.setAttribute('aria-pressed', String(b.dataset.choice === zeigt));
+  for (const b of box.querySelectorAll('.sk')) b.setAttribute('aria-pressed', String(b.dataset.choice === karteVon(zeigt)));
   if (blattSpiel && blattSpiel !== zeigt) { zeigeBlatt(zeigt); toast(`Jemand hat auf „${MODE_LABELS[zeigt]}“ gewechselt.`); } // jemand anderes hat umgestellt: Das Blatt zeigt immer, was wirklich startet
   $('start-why').textContent = why;
   name.textContent = MODE_LABELS[zeigt];
@@ -2360,9 +2361,11 @@ function zeigeBlatt(id) {
   if (!neu) return;
   const blatt = $('spiel-blatt'); blatt.hidden = !id;
   for (const x of [$('mode-chips'), $('wait-names'), document.querySelector('#s-wait .screen-fuss')]) x.inert = !!id;
-  if (!id) { const k = document.querySelector(`#mode-chips [data-choice="${vorher}"]`); if (k && state.screen === 's-wait') k.focus({ preventScroll: true }); return; }
+  if (!id) { const k = document.querySelector(`#mode-chips [data-choice="${karteVon(vorher)}"]`); if (k && state.screen === 's-wait') k.focus({ preventScroll: true }); return; }
   const src = bildVon(id), im = $('blatt-bild'); im.hidden = !src; if (src) im.src = src;
-  $('blatt-name').textContent = MODE_LABELS[id];
+  const arten = ARTEN[karteVon(id)], wahl = $('blatt-arten'); wahl.hidden = !arten;
+  if (arten) wahl.replaceChildren(...arten.map(([a, n]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.art = a; b.textContent = n; b.setAttribute('aria-pressed', String(a === id)); b.addEventListener('click', () => waehleKarte(a)); return b; }));
+  $('blatt-name').textContent = arten ? 'Gesichter tauschen' : MODE_LABELS[id];
   $('blatt-liste').replaceChildren(...REGELN[id].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
   blatt.firstElementChild.scrollTop = 0; $('blatt-zu').focus({ preventScroll: true });
 }
@@ -2440,10 +2443,12 @@ function leitungFor(st, lobby) {
   return null;
 }
 
+fuellen();
 function renderLeitung() {
   const lobby = state.lobby;
   const spiel = (state.stage && state.stage.mode) || (lobby && lobby.mode); // Symbol und Name oben, in jedem Spiel gleich
   if (MODE_LABELS[spiel] && document.body.dataset.spiel !== spiel) { document.body.dataset.spiel = spiel; for (const z of document.querySelectorAll('.spiel-zeile')) z.textContent = MODE_LABELS[spiel]; }
+  stimmung(lobby && lobby.phase !== 'lobby' ? spiel : blattSpiel); // die Farbe passt zum Gefühl des Spiels
   const on = !!(state.joined && lobby && lobby.tv === false && lobby.phase !== 'lobby');
   const bar = $('leitung');
   bar.hidden = !on;

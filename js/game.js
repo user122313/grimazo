@@ -43,21 +43,57 @@ export const QUIZ_QUESTIONS = 10;  // danach ist die Runde vorbei
 // 22.12.2026: Das Gericht (schuldig/Freispruch) ist raus. Die Strafe steht schon vor der Wahl fest und trifft, wen die meisten wählen.
 export const VOTE_MS = 25000;      // 22.12.2026: vorher 15 s, Frage und Strafe lesen dauert schon 6 bis 9 s. So lange darf man wählen, wer danach nichts hat, ist Feigling
 export const BETS = [0, 1, 2, 3];  // Angst-Wette: so viele Stimmen glaube ich zu bekommen (3 = drei oder mehr)
-/** Strafen: peinlich, filmbar, harmlos. Kein Schmerz, kein Essen, nichts posten, nichts über Aussehen oder Familie. */
-export const STRAFEN = [
-  'Mach jetzt die hässlichste Grimasse. Das Foto ist bis morgen dein Sperrbildschirm.',
-  'Jeder roastet dich mit einem Satz. Du darfst nur „Danke“ sagen.',
-  'Halte eine Minute lang eine Rede, warum du verloren hast. Wer lacht, muss mitreden.',
-  'Die Runde gibt dir einen neuen Namen. So heißt du bis zum Ende des Abends.',
-  'Zeig allen deine Bildschirmzeit von dieser Woche.',
-  'Spiel laut das Lied, das du zuletzt am öftesten gehört hast. Beim Refrain singst du mit.',
-  'Bis zur nächsten Auflösung endet jeder deiner Sätze mit „und ich habe verloren“.',
-  'Die Runde stellt dich in eine Pose. So bleibst du bis zur nächsten Auflösung.',
-  'Fenster auf und raus rufen: „Ich habe bei GRIMAZO verloren!“ Nach 22 Uhr nur flüstern.',
-  'Beim nächsten Treffen bringst du die Snacks mit. Alle haben es gehört.',
-  'Lauf einmal durchs Zimmer wie auf einem Laufsteg. Die Runde vergibt Punkte.',
-  'Du darfst erst wieder sitzen, wenn der Nächste verliert.',
+/** Strafen: peinlich, filmbar, harmlos. Kein Schmerz, kein Essen, nichts posten, keine Nachrichten, nichts über Aussehen oder Familie.
+ *  Nur was Samet in der Umfrage vom 24.12.2026 behalten hat. Drei Stufen (Samet: „noch viel krasser“): Je länger das Spiel läuft, desto mehr steht auf dem Spiel. */
+export const STRAFEN_STUFEN = [
+  [ // zum Aufwärmen
+    'Mach jetzt die hässlichste Grimasse. Das Foto ist bis morgen dein Sperrbildschirm.',
+    'Die Runde stellt dich in eine Pose. So bleibst du bis zur nächsten Auflösung.',
+    'Du darfst erst wieder sitzen, wenn der Nächste verliert.',
+    'Bis zur nächsten Auflösung darfst du nur flüstern.',
+    'Du bekommst einen Schatten. Einer macht dir zehn Minuten lang alles nach.',
+    'Die Runde sucht dir den schlechtesten Platz im Raum. Dort sitzt du bis zum Ende.',
+  ],
+  [ // jetzt wird es peinlich
+    'Die Runde gibt dir einen neuen Namen. So heißt du bis zum Ende des Abends.',
+    'Fenster auf und raus rufen: „Ich habe bei GRIMAZO verloren!“ Nach 22 Uhr nur flüstern.',
+    'Jeder stellt dir eine Frage. Du antwortest ehrlich. Einmal darfst du passen.',
+    'Spiel deinen peinlichsten Moment vom letzten Jahr nach. Mit Ton.',
+    'Mach einen aus der Runde nach, bis alle erraten, wer es ist.',
+    'Die Runde verbietet dir ein Wort. Sagst du es heute noch, gibt es die nächste Strafe.',
+    'Jeder darf heute einmal „Stopp“ rufen. Dann frierst du ein, bis er „Weiter“ sagt.',
+    'Die Runde sucht einen TikTok-Trend aus. Du drehst ihn jetzt. Hochladen nur, wenn du willst.',
+  ],
+  [ // richtig krass
+    'Geh vor die Tür. Die Runde denkt sich deine Strafe aus, solange du weg bist.',
+    'Die Runde macht jetzt ein Foto von dir. Es ist eine Woche lang dein Sperrbildschirm.',
+    'Die Runde macht dir eine neue Frisur, ohne Schere. Sie bleibt bis zum Ende des Abends.',
+    'Die Runde sucht deinen Klingelton aus. Er bleibt eine Woche.',
+    'Du räumst heute alles auf. Allein. Die anderen geben Anweisungen.',
+    'Die Runde stellt dir einen Wecker für den nächsten freien Tag, 7 Uhr. Er bleibt an.',
+    'Alle speichern dich eine Woche lang unter dem Namen, den die Runde aussucht.',
+    'Die Runde sucht dein Profilbild aus deiner Galerie. Es bleibt bis morgen. Einmal darfst du nein sagen.',
+  ],
 ];
+export const STRAFEN = STRAFEN_STUFEN.flat();
+/** Samets Lieblinge aus den zwei Umfragen vom 24.12.2026. Sie kommen doppelt so oft dran. */
+export const STRAFEN_BESTE = [
+  'Alle speichern dich eine Woche lang unter dem Namen, den die Runde aussucht.',
+  'Die Runde verbietet dir ein Wort. Sagst du es heute noch, gibt es die nächste Strafe.',
+  'Du bekommst einen Schatten. Einer macht dir zehn Minuten lang alles nach.',
+  'Jeder darf heute einmal „Stopp“ rufen. Dann frierst du ein, bis er „Weiter“ sagt.',
+  'Die Runde gibt dir einen neuen Namen. So heißt du bis zum Ende des Abends.',
+  'Fenster auf und raus rufen: „Ich habe bei GRIMAZO verloren!“ Nach 22 Uhr nur flüstern.',
+  'Jeder stellt dir eine Frage. Du antwortest ehrlich. Einmal darfst du passen.',
+  'Mach einen aus der Runde nach, bis alle erraten, wer es ist.',
+  'Geh vor die Tür. Die Runde denkt sich deine Strafe aus, solange du weg bist.',
+  'Die Runde macht jetzt ein Foto von dir. Es ist eine Woche lang dein Sperrbildschirm.',
+  'Die Runde macht dir eine neue Frisur, ohne Schere. Sie bleibt bis zum Ende des Abends.',
+  'Du räumst heute alles auf. Allein. Die anderen geben Anweisungen.',
+  'Die Runde stellt dir einen Wecker für den nächsten freien Tag, 7 Uhr. Er bleibt an.',
+];
+/** Stufe in „Wer von uns?“: Frage 1 bis 3, 4 bis 7, 8 bis 10. */
+export const strafStufe = (n) => (n < 4 ? 0 : n < 8 ? 1 : 2);
 /** Wer in einer Pose stehen bleiben muss, kann nichts anderes machen: diese Strafe kommt nie in die doppelte. */
 const NICHT_DOPPELT = STRAFEN.filter((s) => s.includes('in eine Pose'));
 /** Doppelte Strafe: einmal pro Spiel „Wer von uns?“, zufällig in einer dieser Fragen. */
@@ -293,9 +329,9 @@ export const REGELN = {
   falsch: ['Alle sehen dasselbe Wort, z. B. „Pizza“. Nur einer sieht keins.', 'Reihum sagt jeder ein Wort dazu, z. B. „Käse“. Der Falsche blufft.', 'Dann streitet ihr: Wer hat nur so getan?'],
   gleich: ['Ein Bild und ein Wort kommen, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
   gleichf: ['Ein Fußball-Wort kommt, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
-  elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Wer das Duell verliert, verliert ein Leben. Wer zuerst keins mehr hat, bekommt die Strafe.'],
-  bieten: ['Ein Thema kommt, z. B. „Spieler aus Brasilien“.', 'Reihum bietet ihr höher: „Ich nenne 6!“', 'Glaubst du es nicht? „Beweis es!“ Dann hat er 30 Sekunden, ein Dritter zählt.'],
-  kartoffel: ['Da steht ein Vorname, z. B. „Romelu“.', 'Sag den Nachnamen und gib die Kartoffel weiter.', 'Wer sie hat, wenn die Zeit aus ist, verliert. Wann, weiß keiner.'],
+  elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Das Duell kostet ein Leben. Wer zuerst keins mehr hat, verliert. Seine Strafe denkt ihr euch selbst aus.'],
+  bieten: ['Ihr wählt ein Paket, z. B. Essen. Dann kommt ein Thema wie „Pizzasorten“.', 'Reihum bietet ihr höher: „Ich nenne 6!“', 'Glaubst du es nicht? „Beweis es!“ Dann hat er 30 Sekunden, ein Dritter zählt.'],
+  kartoffel: ['Da steht ein Anfang, z. B. „Salz und …“.', 'Sag laut, was fehlt, und gib die Kartoffel weiter. Manchmal darfst du sie werfen.','Wer sie hat, wenn die Zeit aus ist, verliert. Wann, weiß keiner.'],
   karte: ['Du bekommst das Gesicht von einem Freund und einen geheimen Auftrag.', 'Du spielst ihn 15 Sekunden lang nach.', 'Alle schauen die Clips und geben Punkte.'],
   frei: ['Du bekommst das Gesicht von einem Freund.', 'Du machst ihn 15 Sekunden lang nach, wie du willst.', 'Alle schauen die Clips und geben Punkte.'],
   alle: ['Einer von euch wird ausgelost. Ihr alle bekommt sein Gesicht.', 'Jeder macht ihn 15 Sekunden lang nach.', 'Er bewertet euch. Danach kommt seine Rache.'],
@@ -459,13 +495,17 @@ export function nextPoll(room, rng = Math.random, now = null) {
     room.poll.bets = {};
     room.poll.jokers = {};
     // Alle sehen beim Wählen, worum es geht. Nie zweimal hintereinander dieselbe Strafe.
-    const zieh = (list) => list[Math.floor(rng() * list.length) % list.length];
+    const zieh = (l) => { const list = [...l, ...l.filter((s) => STRAFEN_BESTE.includes(s))]; return list[Math.floor(rng() * list.length) % list.length]; };
     const doppelt = room.poll.n === room.doppeltBei;
-    const frei = (mode === 'jahr' ? ERZAEHLEN : STRAFEN).filter((s) => s !== room.letzteStrafe && !(doppelt && NICHT_DOPPELT.includes(s)));
+    const alle = (mode === 'jahr' ? ERZAEHLEN : STRAFEN_STUFEN[strafStufe(room.poll.n)]).filter((s) => s !== room.letzteStrafe && !(doppelt && NICHT_DOPPELT.includes(s)));
+    // Erst alle anderen, dann wieder von vorne: So kommt keine Strafe zweimal, solange noch neue da sind.
+    const neu = alle.filter((s) => !(room.strafenWeg || []).includes(s)), frei = neu.length >= (doppelt ? 2 : 1) ? neu : alle;
+    if (frei === alle) room.strafenWeg = (room.strafenWeg || []).filter((s) => !alle.includes(s));
     room.poll.strafe = zieh(frei);
     // Doppelte Strafe: Beide stehen ab Beginn der Frage da (Regel: Die Strafe steht vor der Wahl fest).
     if (doppelt) room.poll.strafe2 = zieh(frei.filter((s) => s !== room.poll.strafe));
     room.letzteStrafe = room.poll.strafe2 || room.poll.strafe;
+    room.strafenWeg = [...(room.strafenWeg || []), room.poll.strafe, room.poll.strafe2].filter(Boolean);
     if (Number.isFinite(now)) room.poll.voteUntil = now + VOTE_MS + (doppelt ? DOPPELT_MS : 0);
     // Erste Frage: jetzt würfeln, wann sie kommt. Gesagt wird es keinem.
     if (!room.doppeltBei) room.doppeltBei = DOPPELT_VON + Math.floor(rng() * (DOPPELT_BIS - DOPPELT_VON + 1)) % (DOPPELT_BIS - DOPPELT_VON + 1);

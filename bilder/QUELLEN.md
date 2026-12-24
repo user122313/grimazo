@@ -15,3 +15,5 @@ Fotos, alle CC0 oder gemeinfrei, zugeschnitten und eingefärbt:
 - feuer: „Fire Flames“, Free Nature Stock, CC0, https://stocksnap.io/photo/fire-flames-PT4IKUXTIA
 - burger: „File:Hamburger tasty.jpg“, Tiven2240, CC0, https://commons.wikimedia.org/wiki/File:Hamburger_tasty.jpg
 - kaffee: „File:Black coffee cup (Unsplash).jpg“, Fæ, CC0, https://commons.wikimedia.org/wiki/File:Black_coffee_cup_(Unsplash).jpg
+
+KI-Bilder vom 24.12.2026: spiele/jahr, spiele/sieger, spiele/strafe über ChatGPT (Codex), spiele/karte und spiele/vorsatz über ElevenLabs (gratis, vor dem Geldverdienen ersetzen).

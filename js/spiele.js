@@ -2,14 +2,20 @@
 // Neuer Aufbau vom 23.12.2026 (Samet: „ja machma das neu online“, Entwurf docs/elfmeter-spannung-2026-12-23).
 /** [Gruppe, [[Spiel, Name, Satz], …]]. Bei drei Spielen ist das erste groß. */
 export const GRUPPEN = [
-  ['Zum Bluffen', [['elfer', 'Elfmeter', 'Lüg den Tormann an.'], ['falsch', 'Der Falsche', 'Einer kennt das Wort nicht.'], ['wer', 'Wer von uns?', 'Geheim wählen. Einer kriegt’s ab.']]],
-  ['Schnell und laut', [['kartoffel', 'Heiße Kartoffel', 'Nachname sagen, weitergeben.'], ['bieten', 'Bieten', 'Wer verspricht zu viel?']]],
-  ['Zum Streiten', [['eo', 'Entweder-oder', 'Die Minderheit muss sich erklären.'], ['gleich', 'Denken wir gleich?', 'Tippt dasselbe wie die anderen.'], ['gleichf', 'Gleich? Fußball', 'Messi oder Ronaldo?']]],
-  ['Zum Erzählen', [['vorsatz', 'Vorsätze-Raten', 'Von wem ist dieser Vorsatz?'], ['jahr', 'Das war 2026', 'Wer gewählt wird, erzählt.']]],
-  ['Gesichter tauschen', [['karte', 'Mit Auftrag', 'Du bist ein Freund, mit geheimem Auftrag.'], ['frei', 'Frei', 'Wer macht seinen Freund am besten nach?'], ['alle', 'Alle auf einen', 'Alle spielen einen. Dann Rache.']]],
+  // Geordnet nach dem Gefühl, nicht nach der Technik (24.12.2026)
+  ['Lügen', [['elfer', 'Elfmeter', 'Lüg den Tormann an.'], ['falsch', 'Der Falsche', 'Einer kennt das Wort nicht.']]],
+  ['Adrenalin', [['kartoffel', 'Heiße Kartoffel', 'Sag es, bevor sie hochgeht.'], ['bieten', 'Bieten', 'Wer verspricht zu viel?']]],
+  ['Streiten', [['wer', 'Wer von uns?', 'Geheim wählen. Einer kriegt’s ab.'], ['eo', 'Entweder-oder', 'Die Minderheit muss sich erklären.'], ['gleich', 'Denken wir gleich?', 'Tippt dasselbe wie die anderen.']]],
+  ['Gesichter tauschen', [['karte', 'Gesichter tauschen', 'Du bist ein Freund. Drei Arten zu spielen.']]],
+  ...(silvester() ? [['Nur rund um Silvester', [['vorsatz', 'Vorsätze-Raten', 'Von wem ist dieser Vorsatz?'], ['jahr', 'Das war 2026', 'Wer gewählt wird, erzählt.']]]] : []),
 ];
+/** Zwei Spiele gibt es nur vom 1. Dezember bis 10. Jänner. */
+export function silvester(d = new Date()) { return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10); }
+/** Eine Karte, mehrere Arten: Die Auswahl steht im Blatt darunter. */
+export const ARTEN = { karte: [['karte', 'Mit Auftrag'], ['frei', 'Frei'], ['alle', 'Alle auf einen']] };
+export const karteVon = (id) => (ARTEN.karte.some(([a]) => a === id) ? 'karte' : id === 'gleichf' ? 'gleich' : id);
 /** Spiele, die ein KI-Bild haben (bilder/spiele/<Spiel>.webp). Die anderen zeigen eine ruhige Farbkarte, bis ihr Bild da ist. */
-export const MIT_BILD = ['elfer', 'falsch', 'wer', 'kartoffel', 'bieten', 'eo', 'gleich', 'gleichf'];
+export const MIT_BILD = ['elfer', 'falsch', 'wer', 'kartoffel', 'bieten', 'eo', 'gleich', 'gleichf', 'karte', 'vorsatz', 'jahr'];
 export const bildVon = (id) => (MIT_BILD.includes(id) ? `bilder/spiele/${id}.webp` : '');
 /** Spiele, die es noch nicht gibt. */
 const BALD = [['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen.'], ['Aufgeflogen', 'Von wem stammt das Geständnis?'], ['Geheimauftrag', 'Einer hat eine Mission. Merkt ihr es?'], ['Wer kennt wen?', 'Errate, was der andere geantwortet hat.'], ['Weißt du noch?', 'Eine Erinnerung, ein Detail fehlt.'], ['Grimassen-Meme', 'Deine Grimasse, die Sprüche der anderen.']];
@@ -21,7 +27,7 @@ export function baueKarten(box, tipp) {
   GRUPPEN.forEach(([gruppe, spiele], g) => {
     const gitter = el('div', 'sk-gitter'); gitter.setAttribute('role', 'group'); gitter.setAttribute('aria-label', gruppe);
     spiele.forEach(([id, name, satz], i) => {
-      const k = el(tipp ? 'button' : 'div', 'sk' + (spiele.length === 3 && !i ? ' gross' : '')), t = el('span'), src = bildVon(id);
+      const k = el(tipp ? 'button' : 'div', 'sk' + ((spiele.length === 3 && !i) || spiele.length === 1 ? ' gross' : '')), t = el('span'), src = bildVon(id);
       k.dataset.choice = id;
       if (src) { const im = el('img'); im.src = src; im.alt = ''; im.width = 720; im.height = 900; im.decoding = 'async'; if (g > 1) im.loading = 'lazy'; k.append(im); } else k.classList.add('ohne');
       t.append(el('b', '', name), el('small', '', satz)); k.append(t);

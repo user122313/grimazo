@@ -1,14 +1,14 @@
 // Vorsätze-Raten (22.12.2026): Jeder schreibt geheim Vorsätze für 2027, die Gruppe rät, von wem sie sind.
 // Reine Spiellogik ohne Bildschirm. Der Reiz: Der Stoff kommt aus der Gruppe (Playbook-Regel 5), und wer dran ist,
 // muss ein Pokerface machen. Die Texte bleiben auf den Handys der Runde und sind nach dem Spiel weg.
-import { findPlayer, playerById, isOnline, shuffle, STRAFEN } from './game.js';
+import { findPlayer, playerById, isOnline, shuffle, STRAFEN_STUFEN } from './game.js';
 
 export const VORSATZ_MAX = 80;
 export const RATE_MS = 40000;
 /** Jeder schreibt zwei. Gespielt werden höchstens acht, zufällig gezogen: So kann keiner den letzten Zettel ausrechnen. */
 export const ZETTEL = 2, RUNDEN = 8;
-/** Nur Strafen, die auch ganz am Ende noch gehen. */
-export const endstrafen = () => STRAFEN.filter((s) => !/nächsten Auflösung|der Nächste verliert/.test(s));
+/** Am Schluss nur peinliche und krasse Strafen, und nur solche, die ganz am Ende noch gehen. */
+export const endstrafen = () => STRAFEN_STUFEN.slice(1).flat().filter((s) => !/nächsten Auflösung|der Nächste verliert/.test(s));
 
 /** Für alle, denen nichts einfällt. Nur Anfänge oder harmlose Beispiele. */
 export const IDEEN = [

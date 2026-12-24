@@ -20,7 +20,7 @@ import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js';
 import { makeThumb, fillHead } from './thumb.js';
 import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js';
 import { belebe } from './bewegung.js';
-import { grund } from './grund.js';
+import { grund, stimmung } from './grund.js';
 import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js';
 import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
 import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js';
@@ -605,6 +605,7 @@ function dropPlayer(token, why) {
  * Solange der Vorhang zufährt, bleibt die alte Ansicht stehen. Ohne Effekte wechselt die Ansicht sofort.
  */
 function changeScene(text) {
+  if (!embed) stimmung(room && room.phase !== 'lobby' ? room.mode : '');
   if (!fxOn()) { render(); return; }
   holdView = true;
   sfx.curtain();
