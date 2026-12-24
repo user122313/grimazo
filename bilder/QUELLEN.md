@@ -17,3 +17,5 @@ Fotos, alle CC0 oder gemeinfrei, zugeschnitten und eingefärbt:
 - kaffee: „File:Black coffee cup (Unsplash).jpg“, Fæ, CC0, https://commons.wikimedia.org/wiki/File:Black_coffee_cup_(Unsplash).jpg
 
 KI-Bilder vom 24.12.2026: spiele/jahr, spiele/sieger, spiele/strafe über ChatGPT (Codex), spiele/karte und spiele/vorsatz über ElevenLabs (gratis, vor dem Geldverdienen ersetzen).
+
+KI-Bilder vom 25.12.2026 über ChatGPT (Codex): alle in szenen/, dazu spiele/gleichstand, warten, erwischt, geschafft. Die Fotos in fotos/ zeigt das Spiel nicht mehr.

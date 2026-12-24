@@ -114,7 +114,7 @@ export function elferBuehne(tippen, darf, leise) {
   }
   function ende(st, ich) {
     const r = st.result, v = r.letzte[0], weg = !v && r.sieger.length, b = el('div', 'e-ende');
-    b.append(bild(`bilder/spiele/${v ? 'strafe' : weg ? 'sieger' : 'eo'}.webp`, ''), el('h2', 'e-wumm', v ? (v === ich ? 'Du hast verloren!' : `${v} hat verloren!`) : weg ? 'Schluss!' : 'Unentschieden!'), el('p', '', v ? r.strafe : weg ? 'Der Verlierer ist weg. Keine Strafe.' : 'Keiner hat ein Leben mehr als die anderen.'));
+    b.append(bild(`bilder/spiele/${v ? 'strafe' : weg ? 'sieger' : 'gleichstand'}.webp`, ''), el('h2', 'e-wumm', v ? (v === ich ? 'Du hast verloren!' : `${v} hat verloren!`) : weg ? 'Schluss!' : 'Unentschieden!'), el('p', '', v ? r.strafe : weg ? 'Der Verlierer ist weg. Keine Strafe.' : 'Keiner hat ein Leben mehr als die anderen.'));
     malLeben(st, ich, v ? [v] : []); b.append(leben.cloneNode(true)); buzz(v === ich ? [200, 80, 300, 80, 500] : 90);
     ton(() => { sfx.heart(false); sfx.stadion(0); sfx.spiel('strafe'); sfx.spiel('buh', { delay: 0.6 }); });
     return b;

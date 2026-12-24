@@ -1,6 +1,6 @@
 // Anzeige für „Denken wir gleich?“, Elfmeter, Bieten und Heiße Kartoffel. Handy und großer Bildschirm nutzen dieselbe Ansicht.
 import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, STRAFWAHL_MS, PAKET_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js';
-import { PAKET_NAMEN, paketeVon } from './pakete.js';
+import { BIETEN_PAKETE, PAKET_NAMEN, paketeVon } from './pakete.js';
 import { druck } from './grund.js';
 import { FOTOS } from './rundenliste.js';
 import { sfx } from './sfx.js';
@@ -41,7 +41,11 @@ function kopf(name, ich) { const k = el('span', 'r-kopf'), i = el('i', '', (name
 /** Eine der KI-Figuren groß im Spiel, nicht nur in der Auswahl (Samet: „ich feiere die extrem“). */
 const figur = (id, k = '') => { const f = el('figure', 'r-figur ' + k), im = el('img'); im.src = `bilder/spiele/${id}.webp`; im.alt = ''; f.append(im); return f; };
 const voll = (x) => x.vor + x.trenn + x.nach, bleib = (m) => `Dabeigeblieben: ${2 * m} Punkte. Gewechselt: ${m === 1 ? '1 Punkt' : m + ' Punkte'}.`;
-function foto(st, klein) { const f = el('figure', 'r-foto' + (klein ? ' klein' : '')), im = el('img'); im.src = `bilder/fotos/${st.bild}.jpg`; im.alt = ''; f.append(im, el('h2', '', st.wort)); return f; }
+// Eigene Szenen mit unseren drei Figuren statt fremder Fotos (Samet, 25.12.2026). Beim Bieten zählt das Thema, sonst das Wort.
+const SZENE = { pizza: 'essen', burger: 'essen', fruehstueck: 'essen', kaffee: 'essen', kino: 'filme', bett: 'alltag', ball: 'fussball', tor: 'fussball', stadion: 'fussball', pokal: 'fussball', strand: 'strand', winter: 'winter', nacht: 'nacht', feuer: 'feuer' };
+const THEMA = new Map(Object.entries(BIETEN_PAKETE).flatMap(([k, l]) => l.map(([, w]) => [w, k])));
+const szene = (st) => `bilder/szenen/${(st.art === 'bieten' && THEMA.get(st.wort)) || SZENE[st.bild] || 'alltag'}.webp`;
+function foto(st, klein) { const f = el('figure', 'r-foto' + (klein ? ' klein' : '')), im = el('img'); im.src = szene(st); im.alt = ''; f.append(im, el('h2', '', st.wort)); return f; }
 function knopf(text, klasse, tun) { const b = el('button', klasse, text); b.type = 'button'; b.addEventListener('click', tun); return b; }
 function reihe(st, g, ich) {
   const ul = el('ul', 'r-gruppen');
@@ -93,7 +97,7 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
     }
     if (st.step === 'ende') {
       const ol = el('ol', 'r-tabelle'); r.table.forEach((x, i) => { const li = el('li', x.name === ich ? 'ich' : ''); li.append(el('em', '', String(i + 1)), kopf(x.name, ich), el('strong', '', String(x.points))); ol.append(li); });
-      b.push(figur(r.sieger.length ? 'sieger' : 'eo', 'klein'), h(!r.sieger.length ? 'Alle gleich gut!' : r.sieger.length > 2 ? `${r.sieger.length} von euch gewinnen!` : r.sieger.includes(ich) && r.sieger.length === 1 ? 'Du gewinnst!' : `${und(r.sieger)} ${r.sieger.length > 1 ? 'gewinnen' : 'gewinnt'}!`), ol);
+      b.push(figur(r.sieger.length ? 'sieger' : 'gleichstand', 'klein'), h(!r.sieger.length ? 'Alle gleich gut!' : r.sieger.length > 2 ? `${r.sieger.length} von euch gewinnen!` : r.sieger.includes(ich) && r.sieger.length === 1 ? 'Du gewinnst!' : `${und(r.sieger)} ${r.sieger.length > 1 ? 'gewinnen' : 'gewinnt'}!`), ol);
       if (r.letzte.length) { const s = el('div', 'r-strafe'); s.append(el('b', '', 'Strafe für ' + (r.letzte[0] === ich ? 'dich' : r.letzte[0])), el('span', '', r.strafe)); b.push(s); }
       return b;
     }
@@ -117,8 +121,9 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
         if (ich && st.richter === ich) w.append(knopf('Zählt!', 'r-antwort an', () => tu('zaehl', 1)), knopf('Doch nicht', 'r-antwort', () => tu('zaehl', -1)));
         return [figur('bieten', 'klein'), p(st.wort), h(st.bieter === ich ? `Nenn ${st.gebot}!` : `${st.bieter} muss ${st.gebot} nennen`, 'gross'), z, ich && st.richter === ich ? w : p(`${st.richter} zählt mit. Passt auf, ob alles stimmt.`), uhr(st)];
       }
-      const e = el('div', 'e-ende'), im = el('img'); im.src = `bilder/fotos/${st.bild}.jpg`; im.alt = '';
-      e.append(im, el('p', 'r-satz', st.wort), el('div', 'r-zahl', `${r.zahl} von ${r.gebot}`), h(r.ok ? 'Geschafft!' : 'Zu viel versprochen!', 'verdeckt'), geheim(r.ok ? `${2 * r.mal} Punkte für ${r.bieter === ich ? 'dich' : r.bieter}.` : `Minus ${r.mal} für ${r.bieter === ich ? 'dich' : r.bieter}, plus ${r.mal} für ${r.zweifler === ich ? 'dich' : r.zweifler}.`)); return [e];
+      const e = el('div', 'e-ende'), im = el('img'); im.src = szene(st); im.alt = '';
+      const da = el('img', 'verdeckt'); da.src = `bilder/spiele/${r.ok ? 'geschafft' : 'erwischt'}.webp`; da.alt = '';
+      e.append(im, da, el('p', 'r-satz', st.wort), el('div', 'r-zahl', `${r.zahl} von ${r.gebot}`), h(r.ok ? 'Geschafft!' : 'Zu viel versprochen!', 'verdeckt'), geheim(r.ok ? `${2 * r.mal} Punkte für ${r.bieter === ich ? 'dich' : r.bieter}.` : `Minus ${r.mal} für ${r.bieter === ich ? 'dich' : r.bieter}, plus ${r.mal} für ${r.zweifler === ich ? 'dich' : r.zweifler}.`)); return [e];
     }
     if (st.step === 'heiss') {
       const f = el('div', 'r-feuer'), im = el('img'); im.src = 'bilder/kartoffel-heiss.webp'; im.alt = ''; f.append(im);

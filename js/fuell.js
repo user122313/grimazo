@@ -4,7 +4,7 @@ const BILD = { wer: 'wer', jahr: 'jahr', eo: 'eo', falsch: 'falsch', vorsatz: 'v
 let e = null, geplant = 0;
 function messen() {
   geplant = 0;
-  const s = WO.map((id) => document.getElementById(id)).find((x) => x && !x.hidden), b = BILD[document.body.dataset.spiel], leiste = document.getElementById('leitung');
+  const s = WO.map((id) => document.getElementById(id)).find((x) => x && !x.hidden), b = BILD[document.body.dataset.spiel] && (s?.id === 's-falsch' && document.getElementById('falsch-titel').textContent.startsWith('Erwischt') ? 'erwischt' : s?.querySelector('.wahl-liste:not([hidden]) [aria-pressed="true"]') ? 'warten' : BILD[document.body.dataset.spiel]), leiste = document.getElementById('leitung');
   let oben = 0; if (s && b) for (const x of s.querySelectorAll('.screen-mitte > *')) { const q = x.getBoundingClientRect(); if (q.height && (x.textContent.trim() || x.querySelector('img'))) oben = Math.max(oben, q.bottom); }
   const unten = leiste && !leiste.hidden ? leiste.getBoundingClientRect().top + 18 : innerHeight, frei = unten - oben - LUFT, da = !!s && !!b && oben > 0 && frei >= MIN;
   if (!e) { if (!da) return; e = document.createElement('div'); e.className = 'fuell'; e.setAttribute('aria-hidden', 'true'); e.append(new Image()); document.body.append(e); }
