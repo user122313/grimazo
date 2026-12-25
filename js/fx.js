@@ -2,9 +2,9 @@
 // Alles hier ist nur Anzeige. Der Spielstand ändert sich dadurch nie, und ohne Effekte läuft das Spiel genauso.
 // Wer im Gerät „Bewegung reduzieren“ eingestellt hat oder die Effekte am Host ausschaltet, bekommt ruhige Bilder.
 
-import { THEMES } from './game.js';
+import { THEMES } from './game.js?v=d3826eec';
 
-const COLORS = ['#ff2f74', '#ff8fb3', '#8a3dff', '#b58cff', '#fff6e5']; // GRIMAZO: Pink, Lila, Creme (Samet, 22.12.2026)
+const COLORS = ['#f01a30', '#17c95a', '#1473ff', '#ffd21f', '#10cfc0', '#ffffff']; // Farben der Spiele (Look 1, Samet, 25.12.2026)
 const MAX_PARTS = 420;
 const MAX_FLOATERS = 36;
 

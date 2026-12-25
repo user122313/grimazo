@@ -1,24 +1,24 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
-import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js';
-import { RUNDEN_NAMEN } from './runde.js';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
-import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
-import { VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js';
-import { PlayerNet } from './net.js';
-import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js';
-import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js';
-import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js';
-import { makeThumb, fillHead } from './thumb.js';
-import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js';
-import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
-import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js';
-import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js';
-import { grund, stimmung } from './grund.js';
-import { fuellen } from './fuell.js';
+import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=d3826eec';
+import { RUNDEN_NAMEN } from './runde.js?v=d3826eec';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=d3826eec';
+import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=d3826eec';
+import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=d3826eec';
+import { PlayerNet } from './net.js?v=d3826eec';
+import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=d3826eec';
+import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=d3826eec';
+import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=d3826eec';
+import { makeThumb, fillHead } from './thumb.js?v=d3826eec';
+import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=d3826eec';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=d3826eec';
+import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=d3826eec';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=d3826eec';
+import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=d3826eec';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=d3826eec';
+import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=d3826eec';
+import { grund, stimmung } from './grund.js?v=d3826eec';
+import { fuellen } from './fuell.js?v=d3826eec';
 
 const STORE_KEY = 'grimazo.player.v1';
 const SELFIE_MAX_SIDE = 800;
@@ -90,6 +90,7 @@ function show(id) {
   if (id !== 's-wait') zeigeBlatt('');
   if (id !== 's-wait') state.modusSoll = null; // zurück in der Lobby gilt wieder das echte Spiel
   grund(!['s-mask', 's-selfie', 's-reveal'].includes(id));
+  bunt();
 }
 
 function banner(text) {
@@ -98,6 +99,9 @@ function banner(text) {
   el.textContent = text || '';
 }
 
+/** Im Spiel ist die ganze Fläche in der Spielfarbe. Ausnahme: Elfmeter hat sein Stadion, Kamera und Lobby bleiben dunkel. */
+function bunt() { document.body.classList.toggle('bunt', ['s-quiz', 's-regeln', 's-falsch', 's-vorsatz', 's-rueck', 's-vote', 's-final', 's-judge', 's-rache', 's-sent', 's-reveal', 's-runde'].includes(state.screen) && !(state.screen === 's-runde' && document.documentElement.dataset.spiel === 'elfer')); }
+document.addEventListener('grimazo-farbe', () => bunt());
 function setPills(status) {
   const text = status === 'online' ? 'verbunden' : 'verbinde …';
   for (const el of document.querySelectorAll('.screen-kopf .pille')) { el.dataset.state = status; el.textContent = text; }
@@ -145,10 +149,13 @@ function route() {
     if (state.screen !== 's-mask' && state.screen !== 's-reveal') showReveal();
     return;
   }
-  if (state.hasFace) return showWait();
-  if (state.lobby && state.lobby.phase !== 'lobby') return showWait(); // Runde läuft ohne mich
-  show(state.consent ? 's-selfie' : 's-consent');
+  // Wer gerade sein Selfie macht, bleibt dort. Sonst geht es immer direkt in den Raum, ein Selfie braucht nur „Gesichter tauschen“.
+  if (selfieFehlt() && ['s-consent', 's-selfie'].includes(state.screen)) return;
+  showWait();
 }
+/** Braucht das gewählte Spiel mein Gesicht, und ich habe noch keins geschickt? */
+function selfieFehlt() { return !state.hasFace && !!state.lobby && state.lobby.phase === 'lobby' && GESICHT_MODES.includes(state.modusSoll || state.lobby.mode); }
+function zumSelfie() { selfieReset(''); show(state.consent ? 's-selfie' : 's-consent'); }
 
 // ---------- Verbindung ----------
 
@@ -446,14 +453,14 @@ $('btn-consent').addEventListener('click', () => {
   show('s-selfie');
   warmUpVision();
 });
-$('btn-leave-1').addEventListener('click', leave);
+$('btn-leave-1').addEventListener('click', showWait); // ohne Selfie geht jedes andere Spiel trotzdem
 $('btn-leave-2').addEventListener('click', leave);
 
 // ---------- Schritt 3: Selfie ----------
 
 let faceLib = null;
 function loadFaceLib() {
-  if (!faceLib) faceLib = Promise.all([import('./face-store.js'), import('./landmarker.js')]).then(([store, lm]) => ({ ...store, ...lm }));
+  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=d3826eec'), import('./landmarker.js?v=d3826eec')]).then(([store, lm]) => ({ ...store, ...lm }));
   faceLib.catch(() => { faceLib = null; });
   return faceLib;
 }
@@ -597,11 +604,11 @@ function renderWait() {
   fillHead($('me-head'), state.myThumb, state.name);
   const lobby = state.lobby;
   const playing = lobby && lobby.phase !== 'lobby';
-  $('wait-title').textContent = state.hasFace ? `Du bist drin, ${state.name}` : 'Die Runde läuft schon';
+  $('wait-title').textContent = state.hasFace || !playing ? `Du bist drin, ${state.name}` : 'Die Runde läuft schon';
   $('wait-text').textContent = playing
     ? (state.hasFace ? 'Die Runde läuft. Gleich bekommst du dein Gesicht.' : 'Du bist beim nächsten Mal dabei. Warte kurz.')
-    : tv() ? 'Schau auf den großen Bildschirm. Gleich geht es los.' : 'Alle drin und mit Selfie? Dann tippt einer auf Start.';
-  $('btn-redo').hidden = !!playing;
+    : tv() ? 'Schau auf den großen Bildschirm. Gleich geht es los.' : 'Alle drin? Dann tippt einer auf Start.';
+  $('btn-redo').hidden = !!playing || (!state.hasFace && !(tv() && selfieFehlt())); $('btn-redo').textContent = state.hasFace ? 'Selfie neu machen' : 'Selfie machen'; $('btn-redo').classList.toggle('flach', state.hasFace); $('btn-leave-2').textContent = state.hasFace ? 'Verlassen und Foto löschen' : 'Raum verlassen';
   renderLobbyTools();
   if (!state.stage) lichterStimmen(lobby && Array.isArray(lobby.players) ? lobby.players.length : 0, true); // jeder Spieler ist ein Licht
   liste($('wait-names'), lobby && Array.isArray(lobby.players) ? lobby.players.slice(0, 12) : [], (p) => cleanName(p.name), (li, p) => {
@@ -623,7 +630,7 @@ function renderWait() {
   });
 }
 
-$('btn-redo').addEventListener('click', () => { selfieReset(''); show(state.consent ? 's-selfie' : 's-consent'); });
+$('btn-redo').addEventListener('click', zumSelfie);
 
 // ---------- Schritt 5 und 6: Enthüllung und Maske ----------
 
@@ -635,7 +642,7 @@ function dropTargetFace() {
 
 async function getMask() {
   if (!state.mask) {
-    const { LiveMask } = await import('./mask-view.js');
+    const { LiveMask } = await import('./mask-view.js?v=d3826eec');
     state.mask = new LiveMask({ canvas: $('mask-canvas'), video: $('cam'), onStats: onMaskStats });
     // Handy während der Aufnahme gedreht: Der Clip hätte das falsche Format. Aufnahme verwerfen und Bescheid sagen.
     state.mask.onResize = () => {
@@ -755,7 +762,7 @@ $('btn-swap').addEventListener('click', () => {
 
 let recLib = null;
 function loadRecLib() {
-  if (!recLib) recLib = import('./recorder.js');
+  if (!recLib) recLib = import('./recorder.js?v=d3826eec');
   recLib.catch(() => { recLib = null; });
   return recLib;
 }
@@ -2320,7 +2327,7 @@ function renderLobbyTools() {
   const holen = on && state.lobbySchritt === 'holen';
   $('s-wait').classList.toggle('nur-handys', on);
   $('raum-code').hidden = $('gast-box').hidden = !holen;
-  $('lobby-steuer').hidden = !on || holen || !state.hasFace;
+  $('lobby-steuer').hidden = !on || holen;
   // Der Code bleibt nach dem Weitertippen oben in der Ecke. Antippen zeigt QR-Code und Link wieder groß (Samet, 23.12.2026).
   const ecke = $('code-ecke'); ecke.hidden = !on || holen; ecke.previousElementSibling.hidden = !ecke.hidden && state.net && state.net.online;
   if (on && ecke.dataset.code !== state.code) { ecke.dataset.code = state.code; const b = document.createElement('b'); b.textContent = state.code; ecke.replaceChildren('Code ', b); ecke.setAttribute('aria-label', 'Raumcode ' + state.code.split('').join(' ') + ', Freunde einladen'); }
@@ -2341,8 +2348,8 @@ function renderLobbyTools() {
   if (blattSpiel && blattSpiel !== zeigt) { zeigeBlatt(zeigt); toast(`Jemand hat auf „${MODE_LABELS[zeigt]}“ gewechselt.`); } // jemand anderes hat umgestellt: Das Blatt zeigt immer, was wirklich startet
   $('start-why').textContent = why;
   name.textContent = MODE_LABELS[zeigt];
-  $('btn-ctl-start').disabled = !!why;
-  $('btn-ctl-start').replaceChildren(...(blattSpiel ? [] : [name]), why || 'Los geht’s');
+  const meins = selfieFehlt(); $('btn-ctl-start').disabled = !!why && !meins;
+  $('btn-ctl-start').replaceChildren(...(blattSpiel ? [] : [name]), meins ? 'Erst dein Selfie' : why || 'Los geht’s');
 }
 
 /** Eine Karte antippen stellt das Spiel für alle um und zeigt, wie es geht. */
@@ -2493,7 +2500,7 @@ function phoneCountdown() {
 
 $('ctl-main').addEventListener('click', (e) => { const a = e.currentTarget.dataset.a, st = state.stage; if (st && st.phase === 'vorsatz' && st.step === 'schreiben' && st.got < st.expected && !confirm('Es schreiben noch nicht alle. Trotzdem weiter?')) return; if (a) sendCtl(a); });
 $('ctl-lobby').addEventListener('click', () => { const st = state.stage, aus = st && (st.phase === 'final' || (st.phase === 'rueckblick' && st.i >= st.karten.length) || (['vorsatz', 'runde'].includes(st.phase) && st.step === 'ende')); if (aus || confirm('Zurück zur Lobby? Die Runde ist dann vorbei.')) sendCtl('lobby'); });
-$('btn-ctl-start').addEventListener('click', () => sendCtl('start'));
+$('btn-ctl-start').addEventListener('click', () => { if (selfieFehlt()) zumSelfie(); else sendCtl('start'); });
 $('btn-letin').addEventListener('click', () => { sendCtl('letin'); state.takeoverName = ''; renderTakeover(); });
 $('btn-deny').addEventListener('click', () => { sendCtl('deny'); state.takeoverName = ''; renderTakeover(); });
 $('btn-share').addEventListener('click', () => { navigator.share({ title: 'GRIMAZO', text: `Komm in meinen GRIMAZO-Raum: ${state.code}`, url: joinLink() }).catch(() => {}); });
@@ -2531,7 +2538,7 @@ document.addEventListener('visibilitychange', () => {
   if (params.has('neu') && !fromUrl) { state.hosting = true; if (savedRoom && saved.host !== savedRoom) state.code = ''; }
   if (state.hosting && state.code && saved.host === state.code) startHostFrame(); // der Raum steht noch im Speicher dieses Tabs
   $('in-code').value = state.code;
-  $('in-name').value = state.name;
+  if (!$('in-name').value.trim()) $('in-name').value = state.name; // schon Getipptes bleibt
   saveStore();
   selfieReset('');
   show('s-join');
@@ -2574,7 +2581,7 @@ if (debug) {
     },
     /** Selfie mit einer gemalten Figur, die die echte Gesichtserkennung findet (echte 478 Punkte). */
     async drawnSelfie(variant = 0) {
-      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js'), loadFaceLib()]);
+      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=d3826eec'), loadFaceLib()]);
       const c = document.createElement('canvas'); c.width = 480; c.height = 640;
       fakeLib.drawFace(c, fakeLib.VARIANTS[variant % fakeLib.VARIANTS.length]);
       const face = await lib.createFace(c, state.name, 0.85);
@@ -2585,7 +2592,7 @@ if (debug) {
     },
     /** Kamera-Attrappe für diesen Tab: eine gemalte Figur, die sich bewegt. Danach laufen Maske und Aufnahme wie am Handy. */
     async fakeCamera(variant = 1, opts) {
-      const fakeLib = await import('./debug-fake.js');
+      const fakeLib = await import('./debug-fake.js?v=d3826eec');
       fakeLib.installFakeCamera(variant, opts);
       return true;
     },

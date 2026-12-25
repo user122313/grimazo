@@ -1,7 +1,7 @@
 // Bieten: Samets Regel ist 2 gegen 2. Einer sagt an, sein Partner muss liefern. „Jeder für sich“ geht ab zwei Leuten.
-import { el, kn, zeig, ton, spaeter, szene, bild, figur, zweiTeams, TEAM, strafsatz, kasten, uhr, endstand, buzzer } from './kern.js';
-import { BIETEN_PAKETE } from '../pakete.js';
-import { misch, zieher } from './regeln.js';
+import { el, kn, zeig, ton, spaeter, szene, bild, figur, zweiTeams, TEAM, strafsatz, kasten, uhr, endstand, buzzer } from './kern.js?v=d3826eec';
+import { BIETEN_PAKETE } from '../pakete.js?v=d3826eec';
+import { misch, zieher } from './regeln.js?v=d3826eec';
 
 const zieh = zieher(); const MAX = 20;
 export function bieten(o) {

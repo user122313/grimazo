@@ -1,13 +1,13 @@
 // Elfmeter als Bühne: Das ganze Handy ist das Stadion (Samet, 23.12.2026: „noch viel geiler“, „viel dramatischer“).
 // Nur Anzeige. Die Regeln stehen in runde.js. Ecken: 0 links, 1 rechts, 2 Mitte.
-import { ELFER } from './drama.js';
-import { fxOn, buzz, confetti, nebel } from './fx.js';
-import { sfx } from './sfx.js';
+import { ELFER } from './drama.js?v=d3826eec';
+import { fxOn, buzz, confetti, nebel } from './fx.js?v=d3826eec';
+import { sfx } from './sfx.js?v=d3826eec';
 
 const ORT = [25, 75, 50], ECKEN = [['Links', 0], ['Mitte', 2], ['Rechts', 1]], RICHTUNG = ['Nach links!', 'Nach rechts!', 'In die Mitte!'];
 const HERZ = 'M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13Z';
 const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
-const bild = (src, klasse) => { const i = el('img', klasse); i.src = (window.DATEN && window.DATEN[src]) || src; i.alt = ''; return i; }, PFAD = document.documentElement.dataset.bilder || 'bilder/elfer/';
+const bild = (src, klasse) => { const i = el('img', klasse); i.src = (window.DATEN && window.DATEN[src]) || src; i.alt = ''; return i; }, PFAD = document.documentElement.dataset.bilder || 'bilder/eins/';
 const genitiv = (n) => n + (/[sxzß]$/i.test(n) ? '’' : 's');
 
 export function elferBuehne(tippen, darf, leise) {
@@ -114,10 +114,12 @@ export function elferBuehne(tippen, darf, leise) {
   }
   function ende(st, ich) {
     const r = st.result, v = r.letzte[0], weg = !v && r.sieger.length, b = el('div', 'e-ende');
-    b.append(bild(`bilder/spiele/${v ? 'strafe' : weg ? 'sieger' : 'gleichstand'}.webp`, ''), el('h2', 'e-wumm', v ? (v === ich ? 'Du hast verloren!' : `${v} hat verloren!`) : weg ? 'Schluss!' : 'Unentschieden!'), el('p', '', v ? r.strafe : weg ? 'Der Verlierer ist weg. Keine Strafe.' : 'Keiner hat ein Leben mehr als die anderen.'));
+    b.append(bild(`bilder/eins/${v ? 'strafe' : weg ? 'sieger' : 'gleichstand'}.webp`, ''), el('h2', 'e-wumm', v ? (v === ich ? 'Du hast verloren!' : `${v} hat verloren!`) : weg ? 'Schluss!' : 'Unentschieden!'), el('p', '', v ? r.strafe : weg ? 'Der Verlierer ist weg. Keine Strafe.' : 'Keiner hat ein Leben mehr als die anderen.'));
     malLeben(st, ich, v ? [v] : []); b.append(leben.cloneNode(true)); buzz(v === ich ? [200, 80, 300, 80, 500] : 90);
     ton(() => { sfx.heart(false); sfx.stadion(0); sfx.spiel('strafe'); sfx.spiel('buh', { delay: 0.6 }); });
     return b;
   }
-  return { e, male, ende, aus() { timer.forEach(clearTimeout); timer = []; sfx.stadion(0); szeneZ = ''; } };
+  /** Vor dem Entfernen der Bühne alle Animationen beenden: Sonst stürzt Edge/Chrome 159 beim Wechsel zur Strafe ab (gefunden 25.12.2026). */
+  const raeumen = () => { try { e.getAnimations({ subtree: true }).forEach((a) => a.cancel()); } catch { /* alte Browser */ } };
+  return { e, male, ende, raeumen, aus() { timer.forEach(clearTimeout); timer = []; sfx.stadion(0); szeneZ = ''; raeumen(); } };
 }

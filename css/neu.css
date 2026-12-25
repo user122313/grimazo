@@ -1,0 +1,27 @@
+/* Look 1 für den Modus mit eigenen Handys und den Fernseher (Samet, 25.12.2026): Auswahl fast schwarz, jedes Spiel eine Farbe.
+   Steht als letzte Datei. Die anderen Dateien sind mit docs/start-2026-12-25/neufaerben.py umgefärbt: Pink = --ak, Lila = dunkles Grau. */
+:root{--ak:#ffffff;--at:#151517}
+:root[data-spiel=elfer]{--ak:#17c95a}:root[data-spiel=falsch]{--ak:#1473ff;--at:#fff}:root[data-spiel=kartoffel]{--ak:#ffd21f}:root[data-spiel=bieten]{--ak:#10cfc0}:root[data-spiel=wer]{--ak:#b4ea2f}:root[data-spiel=eo]{--ak:#6c4dff;--at:#fff}:root[data-spiel=gleich]{--ak:#25b4ff}:root[data-spiel=vorsatz]{--ak:#c9d4ff}:root[data-spiel=jahr]{--ak:#a63af0;--at:#fff}:root[data-spiel=karte]{--ak:#f2f2ee}:root[data-spiel=schaetzen]{--ak:#f01a30;--at:#fff}
+:root:not([data-theme]),:root[data-theme=nacht]{--nacht:#151517;--nacht-2:#28282d;--tinte:#0c0c0e;--papier:#fff;--pink:var(--ak);--gelb:#ffd21f;--minze:#17c95a;--leise:#b9b9c4;--aus:#5d5d66;--blass:#4a4a52;--muster:none;--display:Outfit,system-ui,sans-serif;--text:Outfit,system-ui,sans-serif}
+:root:not([data-theme]) body.mit-grund:not(.drama),[data-theme=nacht] body.mit-grund:not(.drama){background:#151517 radial-gradient(80vmax 60vmax at 50% 105%,color-mix(in srgb,var(--ak) 26%,transparent),transparent) fixed}
+
+/* Im Spiel: ganze Fläche in der Spielfarbe, der Inhalt sitzt auf einer schwarzen Karte (wie im Modus mit einem Handy) */
+html:root[data-spiel] body.bunt:not(.drama){background:var(--ak)}
+html[data-spiel] body.bunt:not(.drama) .screen-kopf .logo{color:var(--at);text-shadow:none}html[data-spiel] body.bunt:not(.drama) .screen-kopf .logo path{fill:var(--at)}
+html[data-spiel] body.bunt:not(.drama) .screen:not([hidden])>.screen-mitte{background:#0e0e10;border-radius:1.8rem;padding:1.1rem .95rem}
+html[data-spiel] body.bunt:not(.drama) .screen-fuss p{color:var(--at)}
+html[data-spiel] body.bunt:not(.drama) .leitung{background:none}html[data-spiel] body.bunt:not(.drama) .leitung .btn{background:#0e0e10;color:#fff;border:0;box-shadow:none}html[data-spiel] body.bunt:not(.drama) .leitung .btn:disabled{opacity:.55}
+body.lichter-an .screen-kopf .logo{color:#fff!important}body.lichter-an .screen-kopf .logo path{fill:#fff!important}
+/* Lesbar auf hellen Spielfarben */
+#blatt-liste li::before,.regeln-liste li::before{color:var(--at)!important}.blatt-arten button[aria-pressed=true]{color:var(--at)}.namen li.bereit i{color:#151517}
+#quiz-kind::before,#falsch-kind::before,#vorsatz-kind::before,#regeln-kind::before,#vote-count::before,#stage-count::before,.spiel-zeile::before{background-size:cover;background-position:50% 12%;border-radius:50%}
+html[data-spiel] body.bunt:not(.drama) .screen-kopf .pille{background:#0e0e10;color:#fff}
+[aria-pressed=true] i,.gewaehlt>i{color:#151517!important}.r-kopf img,.r-symbol,.r-zeile::before{border-radius:50%;object-fit:cover}
+#runde-kind::before{width:2.1rem;height:2.1rem;margin:0;background-size:cover;background-position:50% 12%;border-radius:50%}
+body.mit-grund #s-wait.screen .screen-fuss #btn-redo:not(.flach){color:var(--at)}
+.r-ziele .r-antwort{overflow-wrap:normal;letter-spacing:-.02em}.r-ziele .r-antwort:disabled{opacity:.75}
+@media(max-height:700px){html[data-spiel] body.bunt:not(.drama) .screen:not([hidden])>.screen-mitte{padding:.6rem .7rem;border-radius:1.4rem}.play #s-regeln .regeln-bild.bild-gross{height:5rem}#s-regeln .regeln-liste li{padding-block:.45rem;font-size:.95rem}#s-regeln .regeln-liste{gap:.4rem}.r-ziele:has(:nth-child(5)) .r-antwort{font-size:.86rem;padding:.2rem}#s-runde #runde-msg{font-size:.9rem;line-height:1.2}#runde-kind{min-height:2.1rem}}
+/* Fernseher und Laptop */
+.host .auswahl-gross{background:#28282d;color:#fff;box-shadow:none}.host .auswahl-gross img{border-radius:1.2rem}.host .modus-karte .modus-bild,.host .modus-karte[aria-pressed=true] .modus-bild{object-fit:cover;object-position:50% 12%;border-radius:50%}.host h2{text-wrap:balance}
+@media(max-height:700px){#s-quiz.gewaehlt .wette:not([hidden])~#quiz-msg{display:none}}
+.play .r-strafwahl .r-figur{height:10rem}@media(max-height:700px){.play .r-strafwahl .r-figur{height:6.5rem}}

@@ -3,13 +3,13 @@
 /* 1. Der Hintergrund steht nie still: zwei weiche Lichtnebel ziehen langsam, bei jeder Stimme leuchten sie auf (js/fx.js nebel) */
 html::before, html::after { content: ""; position: fixed; inset: -30%; z-index: -2; pointer-events: none; opacity: 0; }
 :root:not([data-theme])::before, [data-theme="nacht"]::before, :root:not([data-theme])::after, [data-theme="nacht"]::after { opacity: 0.55; }
-html::before { background: radial-gradient(ellipse 34% 40% at 32% 62%, rgba(124, 61, 232, 0.62), transparent 70%), radial-gradient(ellipse 24% 26% at 66% 36%, rgba(124, 61, 232, 0.35), transparent 70%); animation: nebel-a 19s ease-in-out infinite alternate; }
-html::after { background: radial-gradient(ellipse 30% 32% at 70% 66%, rgba(255, 47, 116, 0.42), transparent 70%), radial-gradient(ellipse 22% 24% at 34% 30%, rgba(255, 47, 116, 0.24), transparent 70%); animation: nebel-b 23s ease-in-out infinite alternate; }
+html::before { background: radial-gradient(ellipse 34% 40% at 32% 62%, color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 62%, transparent), transparent 70%), radial-gradient(ellipse 24% 26% at 66% 36%, color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 35%, transparent), transparent 70%); animation: nebel-a 19s ease-in-out infinite alternate; }
+html::after { background: radial-gradient(ellipse 30% 32% at 70% 66%, color-mix(in srgb, var(--ak) 42%, transparent), transparent 70%), radial-gradient(ellipse 22% 24% at 34% 30%, color-mix(in srgb, var(--ak) 24%, transparent), transparent 70%); animation: nebel-b 23s ease-in-out infinite alternate; }
 @keyframes nebel-a { from { transform: translate3d(-9%, 5%, 0) scale(1); } to { transform: translate3d(11%, -8%, 0) scale(1.18); } }
 @keyframes nebel-b { from { transform: translate3d(8%, -5%, 0) scale(1.12); } to { transform: translate3d(-11%, 7%, 0) scale(1); } }
 
 /* 2. Spielwechsel: weiches Licht statt harter Farbflächen */
-.vorhang-band.a { inset: 0; height: auto; transform: none; background: radial-gradient(ellipse 46% 40% at 50% 50%, rgba(255, 47, 116, 0.72), transparent 72%), radial-gradient(ellipse 80% 75% at 50% 50%, rgba(110, 40, 220, 0.75), transparent 75%), #0d0620; }
+.vorhang-band.a { inset: 0; height: auto; transform: none; background: radial-gradient(ellipse 46% 40% at 50% 50%, color-mix(in srgb, var(--ak) 72%, transparent), transparent 72%), radial-gradient(ellipse 80% 75% at 50% 50%, color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 75%, transparent), transparent 75%), rgb(12, 12, 15); }
 .vorhang-band.b { display: none; }
 .vorhang.laeuft .vorhang-band.a { animation: vorhang-licht 1.3s ease-in-out both; }
 .vorhang.laeuft .vorhang-text { animation: vorhang-weich 1.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -49,7 +49,7 @@ html::after { background: radial-gradient(ellipse 30% 32% at 70% 66%, rgba(255, 
 .eo-seiten .eo-namen .head-foto { width: auto; height: min(5.6rem, 11vh); aspect-ratio: 100 / 118; }
 .eo-seiten .eo-namen li { font-size: 1.5rem; }
 .eo-seiten.a-gross .a, .eo-seiten.b-gross .b { flex-grow: 1.9; }
-.eo-seiten.a-gross .a { box-shadow: 0 0 5rem rgba(255, 47, 116, 0.45); } .eo-seiten.b-gross .b { box-shadow: 0 0 5rem rgba(124, 75, 232, 0.6); }
+.eo-seiten.a-gross .a { box-shadow: 0 0 5rem color-mix(in srgb, var(--ak) 45%, transparent); } .eo-seiten.b-gross .b { box-shadow: 0 0 5rem color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 60%, transparent); }
 .eo-seiten.a-gross .b, .eo-seiten.b-gross .a { filter: brightness(0.6); }
 .eo-seiten.spannt .a { animation: eo-zerren 0.45s ease-in-out infinite alternate; }
 @keyframes eo-zerren { from { flex-grow: 0.88; } to { flex-grow: 1.14; } }
@@ -61,14 +61,14 @@ html::after { background: radial-gradient(ellipse 30% 32% at 70% 66%, rgba(255, 
 .falsch-reihe.pruefung .falsch-kopf { position: relative; transition: opacity 0.4s, filter 0.4s, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 .falsch-reihe.pruefung .falsch-kopf small { min-height: 1.2em; font-size: 1.3rem; color: var(--leise); }
 .falsch-reihe.pruefung .prueft { transform: scale(1.16); }
-.falsch-reihe.pruefung .prueft .head-foto { box-shadow: 0 0 0 0.3rem #fff, 0 0 3.5rem rgba(255, 47, 116, 0.75); }
+.falsch-reihe.pruefung .prueft .head-foto { box-shadow: 0 0 0 0.3rem #fff, 0 0 3.5rem color-mix(in srgb, var(--ak) 75%, transparent); }
 .falsch-reihe.pruefung .frei { opacity: 0.42; filter: saturate(0.4); transform: scale(0.92); }
 .falsch-reihe.pruefung .war-es { transform: scale(1.22); margin-inline: 1.6rem; }
-.falsch-reihe.pruefung .war-es .head-foto { box-shadow: 0 0 0 0.35rem #ff2f74, 0 0 4.5rem rgba(255, 47, 116, 0.8); }
+.falsch-reihe.pruefung .war-es .head-foto { box-shadow: 0 0 0 0.35rem var(--ak), 0 0 4.5rem color-mix(in srgb, var(--ak) 80%, transparent); }
 .falsch-inhalt.schritt-reveal { gap: 2.2rem; }
 .falsch-inhalt:not(.aufgeloest) .falsch-stimmen { visibility: hidden; }
 .falsch:has(.aufgeloest) #falsch-titel { font-size: clamp(2.8rem, 5vw, 5rem); opacity: 1; }
-.wort-karte { border: 0; border-radius: 1.8rem; background: linear-gradient(160deg, #3a1d86, #1d0c4a); box-shadow: 0 0 2.4rem rgba(124, 75, 232, 0.35); }
+.wort-karte { border: 0; border-radius: 1.8rem; background: linear-gradient(160deg, rgb(51, 51, 54), rgb(27, 27, 30)); box-shadow: 0 0 2.4rem color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 35%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { html::before, html::after, .eo-zahl, .eo-seiten.spannt .a { animation: none; } .quiz.ist-eo .eo-seite, .modus-bild { transition: none; } }
 /* Mit angekündigter Strafe ist weniger Platz: Köpfe kleiner, Zeit neben den Köpfen, Knöpfe bleiben im Bild */
@@ -83,25 +83,25 @@ html::after { background: radial-gradient(ellipse 30% 32% at 70% 66%, rgba(255, 
 .host .balken-reihe .head-foto { width: min(4.4rem, 8vh); height: auto; aspect-ratio: 100 / 118; }
 
 /* 7. Gesichtertausch: Premiere und Finale so groß und ruhig wie die Fragespiele */
-.host .aufgabe { background: linear-gradient(160deg, rgba(76, 40, 168, 0.85), rgba(38, 16, 92, 0.85)); color: var(--papier); border-radius: 1.8rem; box-shadow: none; transform: none; }
+.host .aufgabe { background: linear-gradient(160deg, color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 85%, transparent), rgba(33, 33, 36, 0.85)); color: var(--papier); border-radius: 1.8rem; box-shadow: none; transform: none; }
 .host .aufgabe-titel { color: var(--leise); }
 .host .buehne { width: 100%; max-width: 104rem; margin-inline: auto; }
 .host .buehne-seite h2 { font-size: clamp(3.4rem, 5.6vw, 6rem); text-wrap: balance; }
-.host .kino { border: 0; outline: 0; border-radius: 2.4rem; transform: none; box-shadow: 0 0 5rem rgba(255, 47, 116, 0.4); }
+.host .kino { border: 0; outline: 0; border-radius: 2.4rem; transform: none; box-shadow: 0 0 5rem color-mix(in srgb, var(--ak) 40%, transparent); }
 .host .ergebnis { border-radius: 1.8rem; }
 .host .ergebnis .prozent { font-size: clamp(5rem, 8vw, 8.5rem); text-shadow: none; }
 .host .tabelle li { border-radius: 1.6rem; }
 .host .podest-block { border-radius: 1.8rem 1.8rem 0 0; box-shadow: none; }
 .host .podest-krone { display: none; }
-.host .podest-platz.p1 .podest-block { background: linear-gradient(180deg, #ff5b8f, #ff2f74); color: #fff; }
-.host .podest-platz.p2 .podest-block { background: linear-gradient(180deg, #8b5cf0, #6a35d8); color: #fff; }
-.host .podest-platz.p3 .podest-block { background: linear-gradient(180deg, #5a35b0, #3f2191); color: #fff; }
-.host .podest-platz.p1 .head-foto { width: 13rem; height: 15.4rem; box-shadow: 0 0 5rem rgba(255, 47, 116, 0.75); }
+.host .podest-platz.p1 .podest-block { background: linear-gradient(180deg, var(--ak), var(--ak)); color: var(--at); }
+.host .podest-platz.p2 .podest-block { background: linear-gradient(180deg, color-mix(in srgb, var(--ak) 72%, #000), color-mix(in srgb, var(--ak) 72%, #000)); color: var(--at); }
+.host .podest-platz.p3 .podest-block { background: linear-gradient(180deg, color-mix(in srgb, var(--ak) 72%, #000), rgb(55, 55, 58)); color: var(--at); }
+.host .podest-platz.p1 .head-foto { width: 13rem; height: 15.4rem; box-shadow: 0 0 5rem color-mix(in srgb, var(--ak) 75%, transparent); }
 .host .podest-platz.p1 { width: 14rem; }
 
 /* 8. Nach der Prüfung Seite für Seite */
 /* Knopf: Glas, solange noch jemand wählt; pink, sobald es weitergehen kann. Während der Auflösung ist er weg. */
-.host .btn.noch-nicht { background: rgba(255, 246, 229, 0.08); color: var(--papier); box-shadow: none; }
+.host .btn.noch-nicht { background: rgba(255,255,255,0.08); color: var(--papier); box-shadow: none; }
 .host .btn.noch-nicht::before, .host .btn.noch-nicht::after { display: none; }
 .host #btn-quiz-next:not(.noch-nicht), .host #btn-falsch-next:not(.noch-nicht) { animation: bereit 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes bereit { 0% { transform: scale(1); } 40% { transform: scale(1.09); } }
@@ -110,21 +110,21 @@ html::after { background: radial-gradient(ellipse 30% 32% at 70% 66%, rgba(255, 
 .host-top-right { align-items: center; transition: opacity 0.4s; }
 .host-room:has(#host-grid[hidden]) .host-top-right { opacity: 0; }
 body.maus .host-room .host-top-right, .host-room .host-top-right:focus-within, .host-room:has(#net-state:is([data-state="reconnecting"], [data-state="error"], [data-state="notfound"])) .host-top-right { opacity: 1; }
-.screen p.droht, .host .droht { border: 0; border-radius: 1.6rem; box-shadow: 0 0 2.6rem rgba(255, 47, 116, 0.28); }
+.screen p.droht, .host .droht { border: 0; border-radius: 1.6rem; box-shadow: 0 0 2.6rem color-mix(in srgb, var(--ak) 28%, transparent); }
 .balken-bar, .balken-bar i { border-radius: 99px; }
 .falsch .falsch-stimmen li, .falsch-stimmen li { border: 0; border-radius: 1.6rem; }
 .falsch-inhalt.schritt-reveal { padding-top: 1.6rem; }
 /* Strafe: das Gesicht groß, der Satz kommt aus der Unschärfe */
-.host .strafe-koepfe .head-foto { width: min(17rem, 32vh); height: auto; aspect-ratio: 100 / 118; font-size: 7rem; box-shadow: 0 0 6rem rgba(255, 47, 116, 0.55); }
+.host .strafe-koepfe .head-foto { width: min(17rem, 32vh); height: auto; aspect-ratio: 100 / 118; font-size: 7rem; box-shadow: 0 0 6rem color-mix(in srgb, var(--ak) 55%, transparent); }
 .host .strafe-koepfe:has(.head-foto:nth-child(3)) .head-foto { width: min(11rem, 21vh); font-size: 4.6rem; }
 .host .strafe-text { font-size: clamp(2.4rem, 4.4vw, 4.4rem); }
 .strafe-text.fx-knall { animation: aus-unschaerfe 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes aus-unschaerfe { from { opacity: 0; filter: blur(22px); transform: scale(1.12); } }
 .host .quiz.zeigt .balken-reihe:first-child .balken-name { font-size: 2.4rem; }
 /* Entweder-oder: Wer sich erklären muss, steht im Licht */
-.eo-seiten.a-gross .b, .eo-seiten.b-gross .a { filter: none; box-shadow: inset 0 0 0 100vmax rgba(10, 4, 30, 0.42); }
+.eo-seiten.a-gross .b, .eo-seiten.b-gross .a { filter: none; box-shadow: inset 0 0 0 100vmax rgba(12, 12, 15, 0.42); }
 .eo-seiten.a-gross .b .eo-text, .eo-seiten.b-gross .a .eo-text, .eo-seiten.a-gross .b .eo-zahl, .eo-seiten.b-gross .a .eo-zahl { opacity: 0.6; }
-.eo-seiten.a-gross .b .head-foto, .eo-seiten.b-gross .a .head-foto { height: min(7.4rem, 14vh); box-shadow: 0 0 3rem rgba(255, 47, 116, 0.8); }
+.eo-seiten.a-gross .b .head-foto, .eo-seiten.b-gross .a .head-foto { height: min(7.4rem, 14vh); box-shadow: 0 0 3rem color-mix(in srgb, var(--ak) 80%, transparent); }
 /* Der Falsche, danach: Gesichter und ihre Strafen groß, das Wort klein */
 .falsch:has(.schritt-ende) #falsch-titel { font-size: clamp(1.8rem, 2.8vw, 2.8rem); color: var(--leise); }
 .falsch .strafen-liste.mit-kopf { display: flex; justify-content: center; gap: 1.6rem; width: 100%; }
@@ -136,13 +136,13 @@ body.maus .host-room .host-top-right, .host-room .host-top-right:focus-within, .
 .host .tabelle .head-foto { width: 3.6rem; height: auto; aspect-ratio: 100 / 118; font-size: 1.7rem; border-width: 0.15rem; }
 /* Handy */
 .wahl-liste .mit-kopf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 7.4rem; padding: 0.8rem; }
-.wahl-liste .mit-kopf i { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: linear-gradient(150deg, #ff5b8f, #7c3de8); color: #fff; font: 800 1.7rem/1 var(--display); }
+.wahl-liste .mit-kopf i { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: linear-gradient(150deg, var(--ak), color-mix(in srgb, var(--ak) 72%, #000)); color: var(--at); font: 800 1.7rem/1 var(--display); }
 .wahl-liste .mit-kopf:nth-child(odd):last-child { grid-column: 1 / -1; }
-.wahl-liste .mit-kopf[aria-pressed="true"] i { background: #fff; color: #e0245f; }
+.wahl-liste .mit-kopf[aria-pressed="true"] i { background: #fff; color: var(--ak); }
 #s-quiz .joker { width: auto; align-self: center; min-height: 2.75rem; padding: 0.4rem 1.1rem; font-size: 1rem; background: transparent; box-shadow: none; }
 #s-quiz:has(#quiz-wette:not([hidden])) #quiz-kurz { visibility: hidden; }
 #s-falsch:has(#falsch-choices:not([hidden])) .wort-karte { min-height: 4rem; padding: 0.7rem 1rem; }
-#s-quiz .strafe-karte { min-height: 44vh; display: grid; align-content: center; gap: 0.8rem; padding: 1.6rem; border: 0; border-radius: 2rem; transform: none; text-align: center; background: linear-gradient(165deg, #ff4d86, #b32ad0 75%, #6a35d8); box-shadow: 0 0 4rem rgba(255, 47, 116, 0.45); }
+#s-quiz .strafe-karte { min-height: 44vh; display: grid; align-content: center; gap: 0.8rem; padding: 1.6rem; border: 0; border-radius: 2rem; transform: none; text-align: center; background: linear-gradient(165deg, var(--ak), color-mix(in srgb, var(--ak) 72%, #000) 75%, color-mix(in srgb, var(--ak) 72%, #000)); box-shadow: 0 0 4rem color-mix(in srgb, var(--ak) 45%, transparent); }
 #s-quiz .strafe-karte.sicher { min-height: 30vh; background: var(--glas); box-shadow: none; }
 #s-quiz .strafe-karte h3 { font-size: 2.6rem; }
 #s-quiz .strafe-karte p { font-size: 1.6rem; text-wrap: balance; }
@@ -151,7 +151,7 @@ body.maus .host-room .host-top-right, .host-room .host-top-right:focus-within, .
 #s-quiz.zeigt #quiz-kurz, #s-falsch.zeigt .screen-fuss p { visibility: hidden; }
 #s-quiz.spannt.zeigt #quiz-msg { margin: 14vh auto 0; text-align: center; font: 800 3rem/1.1 var(--display); color: var(--papier); }
 .wahl-liste .paket-knopf:nth-child(odd):last-child { grid-column: 1 / -1; }
-#s-falsch .strafe-karte { border: 0; border-radius: 2rem; transform: none; text-align: center; padding: 1.8rem 1.4rem; background: linear-gradient(165deg, #ff4d86, #b32ad0 75%, #6a35d8); box-shadow: 0 0 4rem rgba(255, 47, 116, 0.4); }
+#s-falsch .strafe-karte { border: 0; border-radius: 2rem; transform: none; text-align: center; padding: 1.8rem 1.4rem; background: linear-gradient(165deg, var(--ak), color-mix(in srgb, var(--ak) 72%, #000) 75%, color-mix(in srgb, var(--ak) 72%, #000)); box-shadow: 0 0 4rem color-mix(in srgb, var(--ak) 40%, transparent); }
 #s-falsch .strafe-karte.sicher { background: var(--glas); box-shadow: none; }
 #s-falsch .strafe-karte p { font-size: 1.5rem; text-wrap: balance; }
 /* Aufforderung am Handy ist nach der Auflösung das Wichtigste, nicht das Kleingedruckte */
@@ -176,7 +176,7 @@ body.maus .host-room .host-top-right, .host-room .host-top-right:focus-within, .
 body.lichter-an .quiz.doppelt > *, body.lichter-an #s-quiz.doppelt .screen-mitte, body.lichter-an #s-quiz.doppelt .screen-fuss { opacity: 0; visibility: hidden; }
 .droht.zwei { display: grid; gap: 0.35rem; }
 .droht.zwei[hidden] { display: none; }
-.screen p.droht.zwei, .host .droht.zwei { background: linear-gradient(150deg, rgba(255, 47, 116, 0.34), rgba(124, 61, 232, 0.4)); box-shadow: 0 0 3.4rem rgba(255, 47, 116, 0.5); }
+.screen p.droht.zwei, .host .droht.zwei { background: linear-gradient(150deg, color-mix(in srgb, var(--ak) 34%, transparent), color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 40%, transparent)); box-shadow: 0 0 3.4rem color-mix(in srgb, var(--ak) 50%, transparent); }
 .host .droht.zwei { width: min(100%, 78rem); grid-template-columns: 1fr 1fr; gap: 0.4rem 2rem; padding: 0.9rem 1.8rem 1.1rem; font-size: clamp(1.25rem, min(1.8vw, 2.9vh), 1.7rem); text-wrap: balance; }
 .host .droht.zwei b { grid-column: 1 / -1; font: 800 clamp(1.6rem, 3.4vh, 2.3rem)/1.1 var(--display); }
 .host .quiz.doppelt .quiz-koepfe .head-foto { width: min(7.4rem, 12vh); }
@@ -186,7 +186,7 @@ body.lichter-an .quiz.doppelt > *, body.lichter-an #s-quiz.doppelt .screen-mitte
 .strafe-text.zwei, #s-quiz .strafe-karte p.zwei { display: grid; gap: 1.1rem; }
 .host .strafe-text.zwei { grid-template-columns: 1fr 1fr; gap: 2.6rem; max-width: 96rem; align-items: start; font-size: clamp(1.6rem, min(3vw, 5vh), 3.2rem); }
 #s-quiz .strafe-karte p.zwei { font-size: 1.35rem; }
-.knapp-zeile { margin: 0; font: 700 1.25rem/1.2 var(--display); color: #ff8fb3; text-align: center; }
+.knapp-zeile { margin: 0; font: 700 1.25rem/1.2 var(--display); color: color-mix(in srgb, var(--ak) 70%, #fff); text-align: center; }
 .host .knapp-zeile { font-size: clamp(1.6rem, min(2.4vw, 3.8vh), 2.4rem); }
 .rueck-karten { display: grid; place-items: center; width: 100%; }
 .host .rueck-karten { flex: 1 1 0; min-height: 0; }
@@ -196,27 +196,27 @@ body.lichter-an .quiz.doppelt > *, body.lichter-an #s-quiz.doppelt .screen-mitte
 .rueck-gross { font-family: var(--display); font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: var(--papier); overflow-wrap: anywhere; }
 .rueck-text { font-weight: 700; line-height: 1.25; color: var(--papier); }
 .host .rueck-titel { font-size: clamp(1.6rem, 2.4vw, 2.6rem); }
-.host .rueck-gross { font-size: clamp(2.4rem, min(120vw / var(--ganz, 8), 19vh), 12rem); text-shadow: 0 0 4rem rgba(255, 47, 116, 0.55); }
+.host .rueck-gross { font-size: clamp(2.4rem, min(120vw / var(--ganz, 8), 19vh), 12rem); text-shadow: 0 0 4rem color-mix(in srgb, var(--ak) 55%, transparent); }
 .host .rueck-text { max-width: 46ch; font-size: clamp(1.5rem, min(2.5vw, 4vh), 2.6rem); }
 .rueck-koepfe { display: flex; justify-content: center; gap: 1.2rem; }
-.host .rueck-koepfe .head-foto { width: min(13rem, 20vh, 10vw); height: auto; aspect-ratio: 100 / 118; font-size: 5rem; box-shadow: 0 0 4.5rem rgba(255, 47, 116, 0.5); }
+.host .rueck-koepfe .head-foto { width: min(13rem, 20vh, 10vw); height: auto; aspect-ratio: 100 / 118; font-size: 5rem; box-shadow: 0 0 4.5rem color-mix(in srgb, var(--ak) 50%, transparent); }
 /* Am Ende alles nebeneinander, die wichtigste Karte leuchtet */
 .host .rueck.alle .rueck-karten { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: min(1.4rem, 2vh); }
-.host .rueck.alle .rueck-karte { flex: 1 1 24rem; max-width: 34rem; align-self: stretch; align-content: center; gap: 0.6rem; padding: min(1.6rem, 2.2vh) 1.5rem; border-radius: 2rem; background: rgba(124, 75, 232, 0.24); animation-delay: calc(var(--i) * 0.12s); }
-.host .rueck.alle .rueck-karte:last-child { background: linear-gradient(160deg, #ff4d86, #b32ad0 75%, #6a35d8); box-shadow: 0 0 4rem rgba(255, 47, 116, 0.4); }
+.host .rueck.alle .rueck-karte { flex: 1 1 24rem; max-width: 34rem; align-self: stretch; align-content: center; gap: 0.6rem; padding: min(1.6rem, 2.2vh) 1.5rem; border-radius: 2rem; background: color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 24%, transparent); animation-delay: calc(var(--i) * 0.12s); }
+.host .rueck.alle .rueck-karte:last-child { background: linear-gradient(160deg, var(--ak), color-mix(in srgb, var(--ak) 72%, #000) 75%, color-mix(in srgb, var(--ak) 72%, #000)); box-shadow: 0 0 4rem color-mix(in srgb, var(--ak) 40%, transparent); }
 .host .rueck.alle .rueck-karte:last-child .rueck-titel { color: #fff; }
 .host .rueck.alle .rueck-titel { font-size: clamp(1.1rem, 2.4vh, 1.5rem); }
 .host .rueck.alle .rueck-gross { font-size: clamp(2rem, min(3.6vw, 6vh), 3.8rem); text-shadow: none; }
 .host .rueck.alle .rueck-text { font-size: clamp(1.05rem, 2.4vh, 1.5rem); }
 .host .rueck.alle .rueck-koepfe .head-foto { width: min(4.6rem, 8vh); font-size: 2rem; box-shadow: none; }
 /* Handy: Name so groß wie möglich, ohne großen Bildschirm ist das hier die Bühne */
-#s-rueck .rueck-gross { font-size: clamp(2.4rem, 138vw / var(--n, 8), 9rem); text-shadow: 0 0 3rem rgba(255, 47, 116, 0.6); }
+#s-rueck .rueck-gross { font-size: clamp(2.4rem, 138vw / var(--n, 8), 9rem); text-shadow: 0 0 3rem color-mix(in srgb, var(--ak) 60%, transparent); }
 #s-rueck .rueck-titel { font-size: 1.3rem; } #s-rueck .rueck-text { font-size: 1.5rem; }
 #s-rueck .screen-mitte { justify-content: center; }
 #s-rueck #rueck-kind { text-align: center; }
 #s-rueck.alle .rueck-karten { gap: 0.8rem; }
 #s-rueck.alle .rueck-karte { width: 100%; gap: 0.35rem; padding: 1rem; border-radius: 1.6rem; background: var(--glas); animation-delay: calc(var(--i) * 0.1s); }
-#s-rueck.alle .rueck-karte:first-child { padding: 1.5rem 1rem; background: linear-gradient(165deg, #ff4d86, #b32ad0 75%, #6a35d8); }
+#s-rueck.alle .rueck-karte:first-child { padding: 1.5rem 1rem; background: linear-gradient(165deg, var(--ak), color-mix(in srgb, var(--ak) 72%, #000) 75%, color-mix(in srgb, var(--ak) 72%, #000)); }
 #s-rueck.alle .rueck-karte:first-child .rueck-titel { color: #fff; }
 #s-rueck.alle .rueck-gross { font-size: 1.9rem; text-shadow: none; } #s-rueck.alle .rueck-karte:first-child .rueck-gross { font-size: 2.9rem; }
 #s-rueck.alle .rueck-titel { font-size: 1rem; } #s-rueck.alle .rueck-text { font-size: 1.05rem; }

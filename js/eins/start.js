@@ -1,19 +1,22 @@
-// Ein Handy für alle: Spielauswahl und der gleiche Einstieg für jedes Spiel: Wer? Wie? Worüber? So geht’s.
-import { B, el, kn, zeig, ton, spielbild, setHeim } from './kern.js';
-import { SCHAETZ_THEMEN } from './inhalt.js';
-import { PACKS, PACK_NAMES } from '../questions.js';
-import { EDITIONS, EDITION_NAMES } from '../words.js';
-import { BIETEN_PAKETE, KARTOFFEL_PAKETE, PAKET_NAMEN } from '../pakete.js';
-import { silvester } from '../spiele.js';
-import { raten } from './raten.js';
-import { bieten } from './bieten.js';
-import { falsch } from './falsch.js';
-import { kartoffel } from './kartoffel.js';
-import { wer, eo, gleich } from './waehlen.js';
-import { vorsatz } from './vorsatz.js';
-import { elfer } from './elfer.js';
-import { profi, vereine, top5 } from './fussball.js';
-import { PROFI_THEMEN } from './fussballinhalt.js';
+// Startseite von GRIMAZO: Spiel antippen, „Los geht’s“, fertig (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
+// Alles Weitere ist freiwillig: Namen, Art, Runden und Themen liegen hinter kleinen Knöpfen auf dem Spielblatt.
+import { B, el, kn, zeig, ton, spielbild, setHeim } from './kern.js?v=d3826eec';
+import { SCHAETZ_THEMEN } from './inhalt.js?v=d3826eec';
+import { PACKS, PACK_NAMES } from '../questions.js?v=d3826eec';
+import { EDITIONS, EDITION_NAMES } from '../words.js?v=d3826eec';
+import { BIETEN_PAKETE, KARTOFFEL_PAKETE, PAKET_NAMEN } from '../pakete.js?v=d3826eec';
+import { silvester } from '../spiele.js?v=d3826eec';
+import { normalizeCode } from '../game.js?v=d3826eec';
+import '../frisch.js?v=d3826eec';
+import { raten } from './raten.js?v=d3826eec';
+import { bieten } from './bieten.js?v=d3826eec';
+import { falsch } from './falsch.js?v=d3826eec';
+import { kartoffel } from './kartoffel.js?v=d3826eec';
+import { wer, eo, gleich } from './waehlen.js?v=d3826eec';
+import { vorsatz } from './vorsatz.js?v=d3826eec';
+import { elfer } from './elfer.js?v=d3826eec';
+import { profi, vereine, top5 } from './fussball.js?v=d3826eec';
+import { PROFI_THEMEN } from './fussballinhalt.js?v=d3826eec';
 
 const MAX = 10, fest = silvester(), nur = (keys, namen) => Object.fromEntries(keys.map((k) => [k, namen[k]]));
 const ohneFeier = (l) => l.filter((k) => fest || k !== 'feiern');
@@ -62,9 +65,12 @@ export const SPIELE = [
 ];
 const FILTER = [['Alle', () => true], ['Fußball', (g) => g.gruppe === 'Fußball' || g.id === 'elfer'], ['Zu zweit', (g) => g.min === 2], ['Teams', (g) => (g.arten || []).some((a) => a[0] === 'teams' || a[0] === 'mitte')], ['Große Runde', (g) => g.id !== 'elfer' && g.id !== 'bieten']];
 
-let namen = [], filter = 0; const wahl = {}, gelesen = new Set();
-try { namen = JSON.parse(sessionStorage.getItem('namen') || '[]').filter((x) => typeof x === 'string').slice(0, MAX); } catch { /* neu anfangen */ }
-const merken = () => { try { sessionStorage.setItem('namen', JSON.stringify(namen)); } catch { /* egal */ } };
+let namen = [], zahl = 4, filter = 0; const wahl = {};
+// Namen bleiben nur auf diesem Handy, damit es beim nächsten Mal sofort losgeht.
+try { const d = JSON.parse(localStorage.getItem('grimazo-runde') || '{}'); namen = (d.namen || []).filter((x) => typeof x === 'string').slice(0, MAX); zahl = Math.min(MAX, Math.max(2, Number(d.zahl) || 4)); } catch { /* neu anfangen */ }
+const merken = () => { try { localStorage.setItem('grimazo-runde', JSON.stringify({ namen, zahl })); } catch { /* egal */ } };
+/** Wer keinen Namen eingibt, spielt als „Spieler 1“, „Spieler 2“ und so weiter. */
+const dabei = () => { const l = namen.slice(0, zahl); for (let i = 1; l.length < zahl; i++) if (!l.includes(`Spieler ${i}`)) l.push(`Spieler ${l.length + 1}`); return l; };
 
 function start() {
   delete document.body.dataset.spiel;
@@ -75,38 +81,61 @@ function start() {
       const b = kn('', 'spiel' + (i ? '' : ' gross'), () => { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch { /* geht auch ohne */ } oeffne(s); }), t = el('span'); b.dataset.spiel = s.id;
       t.append(el('b', '', s.name), el('small', '', s.satz)); if (!i) t.append(el('em', '', 'Spielen')); b.append(spielbild(s.id), el('i', '', `${s.min}–${MAX}`), t); return b;
     }));
-    const c = el('div', 'eigene'); c.append(el('b', '', 'Gesichter tauschen'), el('small', '', 'Dafür braucht jeder sein eigenes Handy.')); if (!window.DATEN) c.append(Object.assign(el('a', '', 'Raum öffnen'), { href: 'play.html?neu=1' })); g.append(c);
+    if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Ein Raum für alle, auch zum Gesichter tauschen.'), kn('Raum öffnen oder beitreten', '', raum)); g.append(c); }
   };
-  zeig([el('h1', '', 'Ein Handy reicht'), f, g], [], { zurueck: window.DATEN ? false : () => { location.href = 'index.html'; }, klasse: 'heim' }); mal();
+  zeig([el('h1', '', 'Ein Handy reicht'), f, g], [], { zurueck: false, klasse: 'heim', rechts: window.DATEN ? null : ['Code eingeben', raum] }); mal();
 }
 setHeim(start);
 // Das Licht wandert zum Finger (GRIMAZO-Zeichen seit Film 23)
 addEventListener('pointerdown', (e) => { document.body.style.setProperty('--lx', e.clientX + 'px'); document.body.style.setProperty('--ly', e.clientY + 'px'); }, { passive: true });
 
-function oeffne(s) { document.body.dataset.spiel = s.id; const w = (wahl[s.id] = wahl[s.id] || { art: s.arten ? s.arten[0][0] : '', runden: s.runden ? s.runden[s.id === 'elfer' ? 0 : 1] : 0, themen: {} }); if (namen.length < s.min || !s.arten) leute(s, w); else nachLeuten(s, w); }
-const nachLeuten = (s, w) => (s.arten ? art(s, w) : regeln(s, w, () => leute(s, w)));
+/** Raum mit eigenen Handys: Code eintippen oder selbst einen öffnen. */
+function raum() {
+  const f = el('form', 'zeile codefeld'), i = el('input'), ok = el('button', 'p', 'Rein'), h = el('p', 'hinweis', 'Der Code steht auf dem Handy, das den Raum geöffnet hat.');
+  i.placeholder = 'CODE'; i.maxLength = 4; i.autocomplete = 'off'; i.autocapitalize = 'characters'; i.spellcheck = false; i.setAttribute('aria-label', 'Raumcode'); i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; f.append(i, ok);
+  f.onsubmit = (e) => { e.preventDefault(); const c = normalizeCode(i.value); if (c) location.href = 'play.html?r=' + c; else { h.textContent = 'Der Code hat vier Buchstaben.'; i.focus(); } };
+  zeig([el('h1', '', 'Jeder mit seinem Handy'), el('p', '', 'Du hast einen Code?'), f, h], [kn('Neuen Raum öffnen', 'p', () => { location.href = 'play.html?neu=1'; }), kn('Am Fernseher oder Laptop zeigen', 'leise', () => { location.href = 'host.html?neu=1'; })], { zurueck: start });
+}
+
+function oeffne(s) {
+  document.body.dataset.spiel = s.id; if (zahl < s.min) zahl = s.min;
+  wahl[s.id] = wahl[s.id] || { art: s.arten ? s.arten[0][0] : '', runden: s.runden ? s.runden[s.id === 'elfer' ? 0 : 1] : 0, themen: {} }; blatt(s, wahl[s.id]);
+}
+const passt = (s, w) => { if (s.arten && !(zahl >= s.arten.find((a) => a[0] === w.art)[3])) w.art = s.arten.find((a) => zahl >= a[3])[0]; };
+const gewaehlt = (s, w) => { const T = s.themen ? s.themen(w.art) : {}, k = Object.keys(T), an = w.themen[k.join()]; return { T, k, an: an ? [...an] : k }; };
+
+/** Das Spielblatt: Regeln, wie viele, los. Mehr muss niemand einstellen. */
+function blatt(s, w) {
+  passt(s, w); const l = el('ol', 'regeln kurz'); s.regeln.forEach((x) => l.append(el('li', '', x)));
+  const z = el('div', 'wieviele'), t = el('button', 'wer'), minus = kn('−', 'rund', () => { zahl--; mal(); }), plus = kn('+', 'rund', () => { zahl++; mal(); }), e = s.arten ? kn('', 'leise einst', () => art(s, w)) : null;
+  t.type = 'button'; t.onclick = () => { ton('tipp', 0.5); leute(s, w); }; minus.setAttribute('aria-label', 'Einer weniger'); plus.setAttribute('aria-label', 'Einer mehr'); z.append(minus, t, plus);
+  const mal = () => {
+    merken(); passt(s, w); minus.disabled = zahl <= s.min; plus.disabled = zahl >= MAX; const echte = namen.slice(0, zahl); t.replaceChildren(el('b', '', `${zahl} Spieler`), el('small', '', echte.length ? echte.join(', ') : 'Namen eingeben'));
+    if (e) { const { T, k, an } = gewaehlt(s, w), a = s.arten.length > 1 ? s.arten.find((x) => x[0] === w.art)[1].replace('Teams, ', 'Teams: ') + ' · ' : ''; e.replaceChildren(el('span', '', `${a}${w.runden} ${s.einheit || (w.runden === 1 ? 'Runde' : 'Runden')}${k.length && an.length < k.length ? ' · ' + (an.length === 1 ? T[an[0]] : an.length + ' Themen') : ''}`), el('u', '', 'Ändern')); }
+  };
+  zeig([el('h1', '', s.name), l, z, e], [kn('Los geht’s', 'p', () => { const { an } = gewaehlt(s, w); s.los({ namen: dabei(), art: w.art, runden: w.runden, themen: an }); })], { zurueck: start, bild: s.id, klasse: 'blatt' }); mal();
+}
 
 function leute(s, w) {
-  const f = el('form', 'zeile'), i = el('input'), plus = el('button', 'p', 'Dazu'), g = el('div', 'namen'), h = el('p', ''), weiter = kn('Weiter', 'p', () => nachLeuten(s, w));
-  i.placeholder = 'Name'; i.maxLength = 12; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Name'); plus.classList.add('dazu'); f.append(i, plus);
+  const f = el('form', 'zeile'), i = el('input'), plus = el('button', 'p', 'Dazu'), g = el('div', 'namen'), h = el('p', ''), zu = () => blatt(s, w);
+  i.placeholder = 'Name'; i.maxLength = 12; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', 'Name'); plus.classList.add('dazu'); f.append(i, plus);
   const mal = () => {
-    merken(); g.replaceChildren(...namen.map((n) => { const b = kn(n + '  ×', '', () => { namen = namen.filter((x) => x !== n); mal(); }); b.setAttribute('aria-label', n + ' entfernen'); return b; }));
-    const fehlt = s.min - namen.length; weiter.disabled = fehlt > 0; plus.disabled = namen.length >= MAX; h.textContent = fehlt > 0 ? `Noch ${fehlt} ${fehlt === 1 ? 'Name' : 'Namen'}. Ab ${s.min} geht’s los.` : `${namen.length} spielen mit. Antippen nimmt einen Namen weg.`;
+    merken(); g.replaceChildren(...namen.map((n) => { const b = kn(n + '  ×', '', () => { namen = namen.filter((x) => x !== n); zahl = Math.max(s.min, zahl - 1); mal(); }); b.setAttribute('aria-label', n + ' entfernen'); return b; }));
+    plus.disabled = namen.length >= MAX; const rest = zahl - namen.length; h.textContent = !namen.length ? 'Geht auch ohne: Dann seid ihr Spieler 1, 2, 3 …' : rest > 0 ? `${rest} noch ohne Namen.` : `${zahl} spielen mit. Antippen nimmt einen Namen weg.`;
   };
-  f.onsubmit = (e) => { e.preventDefault(); const n = i.value.trim(); if (n && namen.length < MAX && !namen.some((x) => x.toLowerCase() === n.toLowerCase())) { namen.push(n); ton('tipp', 0.5); } i.value = ''; i.focus(); mal(); };
-  zeig([el('p', '', s.name), el('h1', '', 'Wer spielt mit?'), f, g, h], [weiter], { zurueck: start, bild: s.id }); mal();
+  f.onsubmit = (e) => { e.preventDefault(); const n = i.value.trim(); if (n && namen.length < MAX && !namen.some((x) => x.toLowerCase() === n.toLowerCase())) { namen.push(n); zahl = Math.max(zahl, namen.length); ton('tipp', 0.5); } i.value = ''; i.focus(); mal(); };
+  zeig([el('p', '', s.name), el('h1', '', 'Wer spielt mit?'), f, g, h], [kn('Fertig', 'p', zu)], { zurueck: zu, bild: s.id }); mal();
 }
 function art(s, w) {
-  const g = el('div', 'arten'), r = el('div', 'zeile'), da = (a) => namen.length >= a[3]; if (!da(s.arten.find((a) => a[0] === w.art))) w.art = s.arten.find(da)[0];
-  const weiter = kn('Weiter', 'p', () => (s.themen ? themen(s, w) : regeln(s, w, () => art(s, w))));
+  const g = el('div', 'arten'), r = el('div', 'zeile'), da = (a) => zahl >= a[3], zu = () => blatt(s, w); passt(s, w);
   const mal = () => {
     g.replaceChildren(...s.arten.map((a) => { const b = kn('', 'ch art' + (w.art === a[0] ? ' an' : ''), () => { w.art = a[0]; mal(); }); b.append(el('b', '', a[1]), el('small', '', da(a) ? a[2] : `Erst ab ${a[3]} Leuten.`)); b.setAttribute('aria-pressed', w.art === a[0]); b.disabled = !da(a); return b; }));
     r.replaceChildren(...s.runden.map((n) => { const b = kn(`${n} ${s.einheit || (n === 1 ? 'Runde' : 'Runden')}`, 'ch' + (w.runden === n ? ' an' : ''), () => { w.runden = n; mal(); }); b.setAttribute('aria-pressed', w.runden === n); return b; }));
   };
-  zeig([el('p', '', s.name), el('h1', '', s.arten.length > 1 ? 'Wie spielt ihr?' : 'Wie viele Runden?'), s.arten.length > 1 ? g : null, r, kn(`${namen.length} spielen mit. Leute ändern`, 'leise', () => leute(s, w))], [weiter], { zurueck: start, bild: s.id }); mal();
+  zeig([el('p', '', s.name), el('h1', '', s.arten.length > 1 ? 'Wie spielt ihr?' : 'Wie viele Runden?'), s.arten.length > 1 ? g : null, r], [s.themen ? kn(s.frage.replace('?', ' auswählen').replace(/^(Worüber schätzt ihr|Wie hart soll es werden|Worum bietet ihr) auswählen$/, 'Themen auswählen').replace(/^Welche /, ''), '', () => themen(s, w)) : null, kn('Fertig', 'p', zu)], { zurueck: zu, bild: s.id }); mal();
 }
 function themen(s, w) {
-  const T = s.themen(w.art), alleK = Object.keys(T), key = alleK.join(); let an = w.themen[key] || new Set(alleK); const g = el('div', 'namen'), weiter = kn('Weiter', 'p', () => { w.themen[key] = an; w.jetzt = [...an]; regeln(s, w, () => themen(s, w)); });
+  const T = s.themen(w.art), alleK = Object.keys(T), key = alleK.join(); let an = w.themen[key] || new Set(alleK); const g = el('div', 'namen'), zu = () => { w.themen[key] = an.size ? an : new Set(alleK); blatt(s, w); }, weiter = kn('Fertig', 'p', zu);
   const mal = () => {
     const alle = an.size === alleK.length, b0 = kn('Alles', 'ch' + (alle ? ' an' : ''), () => { an = new Set(alle ? [] : alleK); mal(); });
     g.replaceChildren(b0, ...alleK.map((k) => kn(T[k], 'ch' + (!alle && an.has(k) ? ' an' : ''), () => { if (alle) an = new Set([k]); else if (an.has(k)) an.delete(k); else an.add(k); mal(); })));
@@ -114,9 +143,6 @@ function themen(s, w) {
   };
   zeig([el('p', '', s.name), el('h1', '', s.frage), g], [weiter], { zurueck: () => art(s, w), bild: s.id }); mal();
 }
-function regeln(s, w, zurueck) {
-  const los = () => { gelesen.add(s.id); s.los({ namen: namen.slice(), art: w.art, runden: w.runden, themen: w.jetzt || [] }); }; if (gelesen.has(s.id)) return los();
-  const l = el('ol', 'regeln'); s.regeln.forEach((x) => l.append(el('li', '', x))); const f = el('div', 'bild'); f.append(spielbild(s.id));
-  zeig([f, el('h1', '', s.name), l], [kn('Los geht’s', 'p', los)], { zurueck });
-}
-if (B) start();
+// Alte Links und QR-Codes mit ?r=CODE führen weiter direkt in den Raum.
+const code = window.DATEN ? '' : normalizeCode(new URLSearchParams(location.search).get('r'));
+if (code) location.replace('play.html?r=' + code); else if (B) start();

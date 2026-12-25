@@ -3,7 +3,7 @@
 // Alles hier ist nur Anzeige, wie in fx.js. Ohne Effekte oder mit „Bewegung reduzieren“ passiert nichts,
 // der Text darunter steht immer sofort da. Bewusst ohne ctx.filter: das kann Safari am iPhone nicht verlässlich.
 
-import { fxOn } from './fx.js';
+import { fxOn } from './fx.js?v=d3826eec';
 
 const TAU = Math.PI * 2;
 const klemm = (x) => Math.max(0, Math.min(1, x));
@@ -50,12 +50,16 @@ function fleck(stufen) {
   q.fillStyle = v; q.fillRect(0, 0, 64, 64);
   return k;
 }
+/** Die Lichter leuchten in der Farbe des Spiels. */
+function ton() { const m = /^#(\w\w)(\w\w)(\w\w)$/.exec(getComputedStyle(document.documentElement).getPropertyValue('--ak').trim()); return m ? m.slice(1).map((x) => parseInt(x, 16)).join(',') : '255,255,255'; }
+document.addEventListener('grimazo-farbe', () => { if (tupfer) tupferBauen(); });
 function tupferBauen() {
+  const c = ton(), h = c.split(',').map((x) => Math.round(+x * 0.45 + 140)).join(',');
   tupfer = {
-    schein: fleck([[0, 'rgba(255,47,116,.4)'], [0.4, 'rgba(230,30,120,.12)'], [1, 'rgba(120,30,200,0)']]),
-    saum: fleck([[0, 'rgba(255,47,116,.55)'], [0.3, 'rgba(255,47,116,.3)'], [0.65, 'rgba(190,34,160,.08)'], [1, 'rgba(120,30,200,0)']]),
-    glut: fleck([[0, 'rgba(255,96,148,.9)'], [0.4, 'rgba(255,70,130,.42)'], [1, 'rgba(255,47,116,0)']]),
-    hell: fleck([[0, 'rgba(255,170,202,.9)'], [0.55, 'rgba(255,110,160,.45)'], [1, 'rgba(255,70,130,0)']]),
+    schein: fleck([[0, `rgba(${c},.4)`], [0.4, `rgba(${c},.12)`], [1, `rgba(${c},0)`]]),
+    saum: fleck([[0, `rgba(${c},.55)`], [0.3, `rgba(${c},.3)`], [0.65, `rgba(${c},.08)`], [1, `rgba(${c},0)`]]),
+    glut: fleck([[0, `rgba(${c},.9)`], [0.4, `rgba(${c},.42)`], [1, `rgba(${c},0)`]]),
+    hell: fleck([[0, `rgba(${h},.9)`], [0.55, `rgba(${h},.45)`], [1, `rgba(${h},0)`]]),
   };
 }
 
@@ -145,12 +149,12 @@ export function lichterWeg() {
 /** Hochkant-Bild zum Teilen (1080 × 1920): Name aus Licht, Stimmen, Frage, Adresse. Nur Text, keine Gesichter. */
 export async function lichterBild({ name, stimmen: zahl, gesamt, frage, zeile = '', adresse = 'grimazo.com' }) {
   if (!tupfer) tupferBauen();
-  try { await document.fonts.load('800 200px Gabarito'); } catch {}
+  try { await document.fonts.load('800 200px Outfit'); } catch {}
   const W = 1080, H = 1920, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  g.fillStyle = '#07040f'; g.fillRect(0, 0, W, H);
-  for (const [x, y, r, c] of [[1000, 260, 900, '110,44,235'], [80, 1700, 1000, '110,44,235'], [540, 960, 760, '255,47,116']]) {
+  g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, W, H);
+  for (const [x, y, r, c] of [[540, 760, 1100, ton()]]) {
     const v = g.createRadialGradient(x, y, 0, x, y, r);
     v.addColorStop(0, `rgba(${c},.42)`); v.addColorStop(0.5, `rgba(${c},.12)`); v.addColorStop(1, `rgba(${c},0)`);
     g.fillStyle = v; g.fillRect(0, 0, W, H);
@@ -160,24 +164,24 @@ export async function lichterBild({ name, stimmen: zahl, gesamt, frage, zeile = 
   band(g, bogen(560, 1000, 500, 390, 3.5), 1.9, 1.9, 17, 1);
   band(g, bogen(520, 940, 480, 400, 0.5), 1.7, 1.7, 13, 1);
   const zeilen = (text, gr, breit) => {
-    g.font = `800 ${gr}px Gabarito, system-ui, sans-serif`;
+    g.font = `800 ${gr}px Outfit, system-ui, sans-serif`;
     const out = ['']; for (const w of text.split(' ')) { const t = (out.at(-1) + ' ' + w).trim(); if (g.measureText(t).width > breit && out.at(-1)) out.push(w); else out[out.length - 1] = t; }
     return out;
   };
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillStyle = '#fff6e5';
+  g.fillStyle = '#ffffff';
   zeilen(frage, 74, 900).slice(0, 4).forEach((z, i) => g.fillText(z, W / 2, 250 + i * 86));
   const text = name.toUpperCase();
-  g.font = '800 100px Gabarito, system-ui, sans-serif';
+  g.font = '800 100px Outfit, system-ui, sans-serif';
   const gr = Math.min(430, (880 / g.measureText(text).width) * 100);
-  g.font = `800 ${gr}px Gabarito, system-ui, sans-serif`;
-  g.shadowColor = 'rgba(255,47,116,.95)'; g.shadowBlur = 70;
+  g.font = `800 ${gr}px Outfit, system-ui, sans-serif`;
+  g.shadowColor = `rgba(${ton()},.95)`; g.shadowBlur = 70;
   g.fillText(text, W / 2, 960 + gr * 0.35); g.fillText(text, W / 2, 960 + gr * 0.35);
   g.shadowBlur = 0;
-  g.font = '800 78px Gabarito, system-ui, sans-serif'; g.fillStyle = '#ff8fb3';
+  g.font = '800 78px Outfit, system-ui, sans-serif'; g.fillStyle = `rgb(${ton()})`;
   g.fillText(zeile || `${zahl} von ${gesamt} Stimmen`, W / 2, 1470);
-  g.fillStyle = '#fff6e5'; g.font = '800 92px Gabarito, system-ui, sans-serif'; g.fillText('GRIMAZO', W / 2, 1690);
-  g.fillStyle = '#cbb0ff'; g.font = '600 50px Gabarito, system-ui, sans-serif'; g.fillText(adresse, W / 2, 1765);
+  g.fillStyle = '#ffffff'; g.font = '800 92px Outfit, system-ui, sans-serif'; g.fillText('GRIMAZO', W / 2, 1690);
+  g.fillStyle = '#c4c4ce'; g.font = '600 50px Outfit, system-ui, sans-serif'; g.fillText(adresse, W / 2, 1765);
   return new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }
 
@@ -188,7 +192,7 @@ function satz(s, W, H) {
   // Lange Namen und Gleichstand („BEN & CEM“) brechen um, damit die Schrift groß bleibt
   const teile = s.text.split(' & ');
   s.zeilen = teile.length > 1 ? teile.map((x, i) => (i < teile.length - 1 ? x + ' &' : x)).slice(0, 4) : s.text.split('\n'); // eigener Umbruch: „Doppelte\nStrafe“ bleibt auch am Handy groß
-  const schrift = (gr) => { g.font = `800 ${gr}px Gabarito, system-ui, sans-serif`; };
+  const schrift = (gr) => { g.font = `800 ${gr}px Outfit, system-ui, sans-serif`; };
   schrift(100);
   const max = Math.max(...s.zeilen.map((z) => g.measureText(z).width));
   s.gr = Math.min((breit / max) * 100, (H * 0.62) / s.zeilen.length, W * 0.4, 340);
@@ -199,7 +203,7 @@ function satz(s, W, H) {
   s.maske.width = Math.round(W * vorn.d); s.maske.height = Math.round(H * vorn.d);
 }
 function schreibText(s, g, W, H) {
-  g.font = `800 ${s.gr}px Gabarito, system-ui, sans-serif`;
+  g.font = `800 ${s.gr}px Outfit, system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   s.zeilen.forEach((z, i) => g.fillText(z, W / 2, H * 0.46 - s.hoehe / 2 + s.gr * (0.92 * i + 0.81)));
 }
@@ -218,7 +222,7 @@ function malSchreiben(s, jetzt) {
   if (t >= ende) { g.clearRect(0, 0, W, H); return false; }
   const weg = weich(klemm((t - steht - HALTEN) / WEG));
   g.globalAlpha = 0.94 * klemm(t / 0.22) * (1 - weg);
-  g.fillStyle = '#07040f';
+  g.fillStyle = '#0c0c0e';
   g.fillRect(0, 0, W, H);
   // Schein hinter dem Namen, am stärksten in dem Moment, in dem er fertig ist
   const puls = t > steht ? Math.exp(-(t - steht) * 3) : klemm((t - FLUG) / STRICH) * 0.45;
@@ -248,7 +252,7 @@ function malSchreiben(s, jetzt) {
     if (!da) m.clearRect(0, 0, W, H);
   }
   const frisch = t < steht ? 1 : Math.exp(-(t - steht) * 5);
-  m.fillStyle = `rgb(255,${Math.round(mix(246, 190, frisch))},${Math.round(mix(229, 208, frisch))})`;
+  m.fillStyle = '#ffffff';
   schreibText(s, m, W, H);
   g.globalAlpha = 1 - weg;
   const z = 1 + 0.05 * (t > steht ? Math.exp(-(t - steht) * 7) : 0) - 0.06 * weg; // kleiner Schlag beim Landen

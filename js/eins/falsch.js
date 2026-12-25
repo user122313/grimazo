@@ -1,8 +1,8 @@
 // Der Falsche: Handy geht herum, einer (oder zwei) kennt das Wort nicht.
-import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, strafsatz, kasten, endstand, gib } from './kern.js';
-import { WORDS, EDITION_NAMES } from '../words.js';
-import { streitMs } from '../game.js';
-import { misch, zieher } from './regeln.js';
+import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, strafsatz, kasten, endstand, gib } from './kern.js?v=d3826eec';
+import { WORDS, EDITION_NAMES } from '../words.js?v=d3826eec';
+import { streitMs } from '../game.js?v=d3826eec';
+import { misch, zieher } from './regeln.js?v=d3826eec';
 
 const zieh = zieher();
 export function falsch(o) {

@@ -1,10 +1,10 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js';
-import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js';
-import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js';
-import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js';
-import { EDITIONS, WORDS } from './words.js';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=d3826eec';
+import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=d3826eec';
+import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=d3826eec';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=d3826eec';
+import { EDITIONS, WORDS } from './words.js?v=d3826eec';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;
@@ -101,6 +101,9 @@ export const DOPPELT_VON = 4, DOPPELT_BIS = 8;
 export const DOPPELT_MS = 5000;    // so viel mehr Zeit zum Wählen: erst der Lichtmoment, dann zwei Strafen lesen
 /** So stark zählt die Stimme des Opfers in „Alle gegen einen“. */
 export const JUDGE_WEIGHT = 2;
+/** Nur diese Spiele brauchen ein Selfie. Alle anderen starten ohne (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“). */
+export const GESICHT_MODES = ['karte', 'frei', 'alle'];
+const brauchtGesicht = (room) => GESICHT_MODES.includes(modeOf(room));
 const modeOf = (room) => (MODES.includes(room.mode) ? room.mode : 'karte');
 /** Clips bei der Premiere auch am Handy zeigen: ohne Ton (alle sitzen zusammen), mit Ton (jeder woanders) oder gar nicht. */
 export const PHONE_CLIPS = ['stumm', 'ton', 'aus'];
@@ -286,7 +289,7 @@ export function canStart(room, now) {
   if (room.phase !== 'lobby') return { ok: false, why: 'Die Runde läuft schon.' };
   if (n < MIN_PLAYERS) return { ok: false, why: `Noch ${MIN_PLAYERS - n} Spieler nötig (mindestens ${MIN_PLAYERS}).` };
   if (n > MAX_PLAYERS) return { ok: false, why: `Zu viele Spieler (höchstens ${MAX_PLAYERS}).` };
-  const noFace = room.players.filter((p) => !p.face);
+  const noFace = brauchtGesicht(room) ? room.players.filter((p) => !p.face) : [];
   if (noFace.length) return { ok: false, why: `Selfie fehlt noch: ${noFace.map((p) => p.name).join(', ')}.` };
   const off = room.players.filter((p) => !isOnline(p, now));
   if (off.length) return { ok: false, why: `Nicht verbunden: ${off.map((p) => p.name).join(', ')}. Warten oder entfernen.` };
@@ -821,7 +824,7 @@ export function undoResults(room) {
 }
 
 /** Spieler ohne Selfie, die seit einer halben Minute weg sind, räumt die Lobby von selbst ab. */
-export function pruneGhosts(room, now, after = 30000) {
+export function pruneGhosts(room, now, after = brauchtGesicht(room) ? 30000 : 300000) {
   if (room.phase !== 'lobby') return [];
   const gone = room.players.filter((p) => !p.face && !isOnline(p, now) && now - Math.max(p.goneAt || 0, p.lastSeen || 0) > after);
   for (const p of gone) removePlayer(room, p.token);
@@ -862,7 +865,7 @@ export function publicLobby(room, now) {
     clips: PHONE_CLIPS.includes(room.phoneClips) ? room.phoneClips : 'stumm',
     min: MIN_PLAYERS,
     max: MAX_PLAYERS,
-    players: room.players.map((p) => ({ name: p.name, ready: !!p.face, online: isOnline(p, now), clip: !!(room.clips && room.clips[p.id]) })),
+    players: room.players.map((p) => ({ name: p.name, ready: !!p.face || !brauchtGesicht(room), online: isOnline(p, now), clip: !!(room.clips && room.clips[p.id]) })),
   };
 }
 

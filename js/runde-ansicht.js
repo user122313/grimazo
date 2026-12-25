@@ -1,15 +1,24 @@
 // Anzeige für „Denken wir gleich?“, Elfmeter, Bieten und Heiße Kartoffel. Handy und großer Bildschirm nutzen dieselbe Ansicht.
-import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, STRAFWAHL_MS, PAKET_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js';
-import { BIETEN_PAKETE, PAKET_NAMEN, paketeVon } from './pakete.js';
-import { druck } from './grund.js';
-import { FOTOS } from './rundenliste.js';
-import { sfx } from './sfx.js';
-import { buzz, confetti, fxOn, nebel, replay } from './fx.js';
-import { elferBuehne } from './elfer.js';
-import { BIETEN, KARTOFFEL, GLEICH_START, gleichTakt, gleichDauer, rundeSperre } from './drama.js';
+import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, STRAFWAHL_MS, PAKET_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js?v=d3826eec';
+import { BIETEN_PAKETE, PAKET_NAMEN, paketeVon } from './pakete.js?v=d3826eec';
+import { druck } from './grund.js?v=d3826eec';
+import { FOTOS } from './rundenliste.js?v=d3826eec';
+import { sfx } from './sfx.js?v=d3826eec';
+import { buzz, confetti, fxOn, nebel, replay } from './fx.js?v=d3826eec';
+import { elferBuehne } from './elfer.js?v=d3826eec';
+import { BIETEN, KARTOFFEL, GLEICH_START, gleichTakt, gleichDauer, rundeSperre } from './drama.js?v=d3826eec';
 
 const FRIST = { paket: PAKET_MS, tippen: TIPP_MS, nochmal: TIPP_MS, streit: STREIT_MS, schuss: ELFER_MS, sagen: SAGEN_MS, halten: ELFER_MS, bieten: BIETEN_MS, beweis: BEWEIS_MS, strafwahl: STRAFWAHL_MS };
 /** Elfmeter hat eine eigene Bühne, solange geschossen wird. */
+/** Vor jedem Umbau alle Animationen darin beenden: Sonst stürzt Edge/Chrome 159 ab, wenn ein bewegtes Element verschwindet (gefunden 25.12.2026). */
+const ruheVorWechsel = (e) => { try { e.getAnimations({ subtree: true }).forEach((a) => a.cancel()); } catch { /* alte Browser */ } };
+/** Die Elfmeter-Bühne geht in zwei Schritten: erst unsichtbar (damit steht alles still), kurz danach wirklich weg. */
+function wechsleInhalt(box, neu, buehne) {
+  ruheVorWechsel(box);
+  if (buehne.parentNode !== box) { box.replaceChildren(...neu); return; }
+  buehne.style.display = 'none'; box.replaceChildren(buehne, ...neu);
+  setTimeout(() => { if (buehne.parentNode === box && buehne.style.display === 'none') buehne.remove(); }, 120);
+}
 const schiesst = (st) => st.art === 'elfer' && !['strafwahl', 'ende'].includes(st.step);
 const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
 const und = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || '');
@@ -39,12 +48,12 @@ export function rundeKnopf(st) {
 
 function kopf(name, ich) { const k = el('span', 'r-kopf'), i = el('i', '', (name[0] || '?').toUpperCase()); i.setAttribute('aria-hidden', 'true'); k.append(i, el('b', '', name === ich ? 'Du' : name)); return k; }
 /** Eine der KI-Figuren groß im Spiel, nicht nur in der Auswahl (Samet: „ich feiere die extrem“). */
-const figur = (id, k = '') => { const f = el('figure', 'r-figur ' + k), im = el('img'); im.src = `bilder/spiele/${id}.webp`; im.alt = ''; f.append(im); return f; };
+const figur = (id, k = '') => { const f = el('figure', 'r-figur ' + k), im = el('img'); im.src = `bilder/eins/${id}.webp`; im.alt = ''; f.append(im); return f; };
 const voll = (x) => x.vor + x.trenn + x.nach, bleib = (m) => `Dabeigeblieben: ${2 * m} Punkte. Gewechselt: ${m === 1 ? '1 Punkt' : m + ' Punkte'}.`;
 // Eigene Szenen mit unseren drei Figuren statt fremder Fotos (Samet, 25.12.2026). Beim Bieten zählt das Thema, sonst das Wort.
 const SZENE = { pizza: 'essen', burger: 'essen', fruehstueck: 'essen', kaffee: 'essen', kino: 'filme', bett: 'alltag', ball: 'fussball', tor: 'fussball', stadion: 'fussball', pokal: 'fussball', strand: 'strand', winter: 'winter', nacht: 'nacht', feuer: 'feuer' };
 const THEMA = new Map(Object.entries(BIETEN_PAKETE).flatMap(([k, l]) => l.map(([, w]) => [w, k])));
-const szene = (st) => `bilder/szenen/${(st.art === 'bieten' && THEMA.get(st.wort)) || SZENE[st.bild] || 'alltag'}.webp`;
+const szene = (st) => `bilder/eins/${(st.art === 'bieten' && THEMA.get(st.wort)) || SZENE[st.bild] || 'alltag'}.webp`;
 function foto(st, klein) { const f = el('figure', 'r-foto' + (klein ? ' klein' : '')), im = el('img'); im.src = szene(st); im.alt = ''; f.append(im, el('h2', '', st.wort)); return f; }
 function knopf(text, klasse, tun) { const b = el('button', klasse, text); b.type = 'button'; b.addEventListener('click', tun); return b; }
 function reihe(st, g, ich) {
@@ -122,7 +131,7 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
         return [figur('bieten', 'klein'), p(st.wort), h(st.bieter === ich ? `Nenn ${st.gebot}!` : `${st.bieter} muss ${st.gebot} nennen`, 'gross'), z, ich && st.richter === ich ? w : p(`${st.richter} zählt mit. Passt auf, ob alles stimmt.`), uhr(st)];
       }
       const e = el('div', 'e-ende'), im = el('img'); im.src = szene(st); im.alt = '';
-      const da = el('img', 'verdeckt'); da.src = `bilder/spiele/${r.ok ? 'geschafft' : 'erwischt'}.webp`; da.alt = '';
+      const da = el('img', 'verdeckt'); da.src = `bilder/eins/${r.ok ? 'geschafft' : 'erwischt'}.webp`; da.alt = '';
       e.append(im, da, el('p', 'r-satz', st.wort), el('div', 'r-zahl', `${r.zahl} von ${r.gebot}`), h(r.ok ? 'Geschafft!' : 'Zu viel versprochen!', 'verdeckt'), geheim(r.ok ? `${2 * r.mal} Punkte für ${r.bieter === ich ? 'dich' : r.bieter}.` : `Minus ${r.mal} für ${r.bieter === ich ? 'dich' : r.bieter}, plus ${r.mal} für ${r.zweifler === ich ? 'dich' : r.zweifler}.`)); return [e];
     }
     if (st.step === 'heiss') {
@@ -136,7 +145,7 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
       const ruf = wirft ? 'Sag es und wirf! Zu wem?' : st.dreht ? 'Andere Richtung!' : '';
       return [wirft ? null : f, h(`${st.vor} …`, 'gross'), p(dran ? st.frage : `${st.dran} hat die Kartoffel${st.wurf ? ' und darf werfen!' : '.'}`), ruf ? el('p', 'r-ruf', ruf) : null, wurf, ja, wn, wirft ? null : zu, nein];
     }
-    const e = el('div', 'e-ende'), im = el('img'); im.src = 'bilder/spiele/kartoffel.webp'; im.alt = '';
+    const e = el('div', 'e-ende'), im = el('img'); im.src = 'bilder/eins/kartoffel.webp'; im.alt = '';
     e.append(im, h(r.wer === ich ? 'Du hast sie!' : `${r.wer} hat sie!`, 'verdeckt'), geheim(`Gesucht war: ${voll(r)}`), geheim(r.geschafft ? `${r.geschafft} Mal ging es gut.` : 'Gleich beim ersten Mal.')); return [e];
   }
 
@@ -150,8 +159,8 @@ export function rundeAnsicht(teile, senden, leise = () => false) {
       const frisch = szene !== zuletzt; weg(); gebaut = key; if (frisch) seit = Date.now(); offen = st.step !== 'zeigen' || !fxOn(); document.body.classList.toggle('moment', !offen); document.body.classList.toggle('dunkelt', !offen && st.art !== 'elfer');
       if (!offen) spaeter(() => { offen = true; document.body.classList.remove('moment'); male(st0, ich0); }, rundeSperre(st.art, st.result)); zuletzt = szene; gewaehlt = null;
       teile.box.className = `r-box r-${st.art} r-${st.step}` + (frisch ? ' frisch' : '') + (dran ? ' dran' : '') + (st.step === 'zeigen' && ['bieten', 'kartoffel'].includes(st.art) ? ' e-dunkel' : ''); 
-      if (schiesst(st)) { if (elfer.e.parentNode !== teile.box) teile.box.replaceChildren(elfer.e); elfer.male(st, ich, true, FRIST); }
-      else { teile.box.replaceChildren(...baue(st, ich).filter(Boolean)); if (st.art !== 'elfer') klang(st, ich, frisch, dran); }
+      if (schiesst(st)) { elfer.e.style.display = ''; if (elfer.e.parentNode !== teile.box || teile.box.childNodes.length > 1) teile.box.replaceChildren(elfer.e); elfer.male(st, ich, true, FRIST); }
+      else { wechsleInhalt(teile.box, baue(st, ich).filter(Boolean), elfer.e); if (st.art !== 'elfer') klang(st, ich, frisch, dran); }
     }
     if (!neu && schiesst(st)) elfer.male(st, ich, false, FRIST);
     const mine = gewaehlt !== null ? gewaehlt : st.mine;

@@ -1,10 +1,10 @@
 // Host-Seite (Laptop/TV): Raum öffnen, Lobby zeigen, Runde starten.
 // Der Host ist die Mitte des Sterns. Er hält den Spielstand und alle Selfies im Speicher
 // dieses Browser-Tabs. Nichts davon geht an einen Server.
-import { KOMMT } from './spiele.js';
+import { KOMMT } from './spiele.js?v=d3826eec';
 import {
   PROTOCOL, MIN_PLAYERS, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
-  canStart, start, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
+  canStart, start, GESICHT_MODES, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
   swapCard, setClip, clipStatus, startPremiere, currentClip, castVote, voteStatus, closeVote, nextClip,
   standings, stageFor, nextRound, CLIP_SECONDS, setOptions, MODES, PHONE_CLIPS, REACTIONS, THEMES, THEME_NAMES, PODIUM, podium,
   undoResults, pruneGhosts, echoFor, makeSecret,
@@ -13,26 +13,26 @@ import {
   castBet, useJoker, afterReveal, voteLeft, VOTE_MS, startRueckblick, rueckWeiter, hatRueckblick,
   REGELN, brauchtRegeln, startRegeln, gelesen, regelnStatus, regelnFertig, WORT_RUNDEN,
   castFalsch, falschStatus, falschLeft, falschNext, FALSCH_ROUNDS,
-} from './game.js';
-import { HostNet } from './net.js';
-import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js';
-import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js';
-import { makeThumb, fillHead } from './thumb.js';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js';
-import { belebe } from './bewegung.js';
-import { grund, stimmung } from './grund.js';
-import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js';
-import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js';
-import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js';
-import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js';
-import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js';
+} from './game.js?v=d3826eec';
+import { HostNet } from './net.js?v=d3826eec';
+import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=d3826eec';
+import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=d3826eec';
+import { makeThumb, fillHead } from './thumb.js?v=d3826eec';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=d3826eec';
+import { belebe } from './bewegung.js?v=d3826eec';
+import { grund, stimmung } from './grund.js?v=d3826eec';
+import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=d3826eec';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=d3826eec';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=d3826eec';
+import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=d3826eec';
+import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=d3826eec';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=d3826eec';
+import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=d3826eec';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=d3826eec';
 
 const STORE_KEY = 'grimazo.host.v1';
 const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)
-const COLORS = ['#ff3d7f', '#ffd93b', '#3ddba8', '#4cb8ff', '#f5ead6', '#b58cff', '#b8f03a', '#ff6b6b'];
+const COLORS = ['#ff4b5c', '#ffd21f', '#17c95a', '#25b4ff', '#f5f5f0', '#8f78ff', '#b4ea2f', '#10cfc0'];
 const $ = (id) => document.getElementById(id);
 const debug = new URLSearchParams(location.search).has('debug');
 // Gastgeber-Handy: Diese Seite läuft unsichtbar im Handy eines Spielers (play.html) und ist dort die Mitte des Raums.
@@ -171,7 +171,7 @@ async function openRoom() {
     try {
       await candidate.open();
       net = candidate;
-      room = createRoom(code);
+      room = createRoom(code); room.mode = 'elfer'; // braucht kein Selfie, damit niemand vor einer Kamera startet
       setOptions(room, { theme: themeWanted });
       persist();
       showRoom();
@@ -2021,12 +2021,12 @@ function render() {
     const hasClip = playing && (!!room.clips[p.id] || judge);
     el.classList.remove('frei');
     el.classList.toggle('offline', !online);
-    el.classList.toggle('bereit', online && !!p.face && (!playing || hasClip));
-    el.classList.toggle('wartet', online && (!p.face || (playing && !hasClip)));
+    el.classList.toggle('bereit', online && (!!p.face || !GESICHT_MODES.includes(room.mode)) && (!playing || hasClip));
+    el.classList.toggle('wartet', online && ((!p.face && GESICHT_MODES.includes(room.mode)) || (playing && !hasClip)));
     el.style.setProperty('--c', colorOf(p));
     el.querySelector('.head-name').textContent = p.name;
     el.querySelector('.head-status').textContent = !online ? 'nicht verbunden'
-      : !p.face ? 'macht Selfie …'
+      : !p.face && GESICHT_MODES.includes(room.mode) ? 'Selfie fehlt noch'
         : !playing ? 'bereit'
           : judge ? 'ist das Opfer' : hasClip ? 'Clip ist da' : 'dreht …';
     el.classList.toggle('opfer', judge);

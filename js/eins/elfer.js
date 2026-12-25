@@ -1,8 +1,8 @@
 // Elfmeter mit einem Handy: Schütze wählt geheim, sagt laut etwas, gibt das Handy dem Tormann. Bühne: js/elfer.js, unverändert.
-import { el, kn, zeig, ton, gib, figur, zweiTeams, TEAM, beimGehen, spaeter, nachHause, ruhig, buzzer } from './kern.js';
-import { elferBuehne } from '../elfer.js';
-import { ELFER } from '../drama.js';
-import { misch, paarung, teamPaarung } from './regeln.js';
+import { el, kn, zeig, ton, gib, figur, zweiTeams, TEAM, beimGehen, spaeter, nachHause, ruhig, buzzer } from './kern.js?v=d3826eec';
+import { elferBuehne } from '../elfer.js?v=d3826eec';
+import { ELFER } from '../drama.js?v=d3826eec';
+import { misch, paarung, teamPaarung } from './regeln.js?v=d3826eec';
 
 export function elfer(o) {
   let T = null, z = 0, S, K, ecke, sagt; const leben = {}, l = misch(o.namen), ms = { schuss: 1, sagen: 1, halten: 1 };

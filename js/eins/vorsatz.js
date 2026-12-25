@@ -1,7 +1,7 @@
 // Vorsätze-Raten: Jeder tippt geheim einen Vorsatz für 2027, die Gruppe rät, von wem er ist.
-import { el, kn, zeig, ton, figur, gib, aufNull, werWar, abrechnung, spaeter } from './kern.js';
-import { IDEEN, VORSATZ_MAX, putzen } from '../vorsatz.js';
-import { misch } from './regeln.js';
+import { el, kn, zeig, ton, figur, gib, aufNull, werWar, abrechnung, spaeter } from './kern.js?v=d3826eec';
+import { IDEEN, VORSATZ_MAX, putzen } from '../vorsatz.js?v=d3826eec';
+import { misch } from './regeln.js?v=d3826eec';
 
 // Zwei Zettel bleiben zu: So kann keiner ausrechnen, von wem der letzte ist. Wer nie dran war, wird nicht gewertet.
 export function vorsatz(o) {

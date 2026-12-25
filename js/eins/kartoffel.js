@@ -1,8 +1,8 @@
 // Heiße Kartoffel: Das Handy selbst ist die Kartoffel. Wann sie hochgeht, weiß keiner.
-import { wumm, puls, el, kn, zeig, ton, takt, spaeter, spielbild, figur, werWar, strafwahl, endstand, buzzer } from './kern.js';
-import { BIETEN_PAKETE, KARTOFFEL_PAKETE } from '../pakete.js';
-import { HEISS_MIN, HEISS_MAX, WEITER_MS, WEISS_NICHT_MS } from '../runde.js';
-import { misch, zieher } from './regeln.js';
+import { wumm, puls, el, kn, zeig, ton, takt, spaeter, spielbild, figur, werWar, strafwahl, endstand, buzzer } from './kern.js?v=d3826eec';
+import { BIETEN_PAKETE, KARTOFFEL_PAKETE } from '../pakete.js?v=d3826eec';
+import { HEISS_MIN, HEISS_MAX, WEITER_MS, WEISS_NICHT_MS } from '../runde.js?v=d3826eec';
+import { misch, zieher } from './regeln.js?v=d3826eec';
 
 const ziehWort = zieher(), ziehThema = zieher();
 const trenner = (q, [, nach, t]) => (t !== undefined ? t : q.trenn === '' && /^[A-ZÄÖÜ]/.test(nach) ? ' ' : q.trenn === undefined ? ' ' : q.trenn);

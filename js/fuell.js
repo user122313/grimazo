@@ -9,7 +9,7 @@ function messen() {
   const unten = leiste && !leiste.hidden ? leiste.getBoundingClientRect().top + 18 : innerHeight, frei = unten - oben - LUFT, da = !!s && !!b && oben > 0 && frei >= MIN;
   if (!e) { if (!da) return; e = document.createElement('div'); e.className = 'fuell'; e.setAttribute('aria-hidden', 'true'); e.append(new Image()); document.body.append(e); }
   e.classList.toggle('da', da); if (!da) return;
-  const src = `bilder/spiele/${b}.webp`, im = e.firstChild; if (!im.src.endsWith(src)) im.src = src;
+  const src = `bilder/eins/${b}.webp`, im = e.firstChild; if (!im.src.endsWith(src)) im.src = src;
   e.style.top = Math.round(oben + LUFT) + 'px'; e.style.height = Math.round(Math.min(frei, 340)) + 'px'; e.style.marginTop = Math.round(Math.max(0, frei - 340)) + 'px';
 }
 const bald = () => { if (!geplant) geplant = requestAnimationFrame(messen); };

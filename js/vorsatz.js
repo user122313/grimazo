@@ -1,7 +1,7 @@
 // Vorsätze-Raten (22.12.2026): Jeder schreibt geheim Vorsätze für 2027, die Gruppe rät, von wem sie sind.
 // Reine Spiellogik ohne Bildschirm. Der Reiz: Der Stoff kommt aus der Gruppe (Playbook-Regel 5), und wer dran ist,
 // muss ein Pokerface machen. Die Texte bleiben auf den Handys der Runde und sind nach dem Spiel weg.
-import { findPlayer, playerById, isOnline, shuffle, STRAFEN_STUFEN } from './game.js';
+import { findPlayer, playerById, isOnline, shuffle, STRAFEN_STUFEN } from './game.js?v=d3826eec';
 
 export const VORSATZ_MAX = 80;
 export const RATE_MS = 40000;

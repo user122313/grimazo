@@ -2,7 +2,7 @@
 .host .join-karte { background: none; border: 0; box-shadow: none; padding: 0; gap: 1.4rem; align-content: center; transform: none; }
 .host .join-karte::before, .host .join-karte::after { content: none; }
 .host .join-karte h2 { font-size: 3.6rem; }
-.host .join-karte canvas { width: 21rem; height: 21rem; padding: 1.1rem; background: #fff; border: 0; border-radius: 2.4rem; box-shadow: 0 0 6rem rgba(124, 61, 232, 0.55), 0 0 2.4rem rgba(255, 47, 116, 0.3); }
+.host .join-karte canvas { width: 21rem; height: 21rem; padding: 1.1rem; background: #fff; border: 0; border-radius: 2.4rem; box-shadow: 0 0 6rem color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 55%, transparent), 0 0 2.4rem color-mix(in srgb, var(--ak) 30%, transparent); }
 .host .code-reihe { gap: 1.2rem; }
 .host .code-reihe > * { width: auto; min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; animation: none; font-size: 5.4rem; line-height: 1; }
 .host .join-karte .oder { font-size: 1.3rem; color: var(--leise); text-wrap: balance; }
@@ -11,7 +11,7 @@
 /* Freie Plätze: weiches Licht, das atmet, statt gestrichelter Kreise */
 .host .host-grid:has(#btn-start:not([hidden])) .heads { justify-content: center; align-content: center; gap: 1.8rem; }
 .host .crowd h2 { text-align: center; }
-.host .head.frei .head-foto { border: 0; color: transparent; background: radial-gradient(ellipse at 50% 42%, rgba(203, 176, 255, 0.26), rgba(124, 61, 232, 0.12) 62%, rgba(124, 61, 232, 0.04)); box-shadow: 0 0 3rem rgba(124, 61, 232, 0.3); animation: platz-atmet 3.4s ease-in-out infinite alternate; }
+.host .head.frei .head-foto { border: 0; color: transparent; background: radial-gradient(ellipse at 50% 42%, rgba(216, 216, 219, 0.26), color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 12%, transparent) 62%, color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 4%, transparent)); box-shadow: 0 0 3rem color-mix(in srgb, color-mix(in srgb, var(--ak) 72%, #000) 30%, transparent); animation: platz-atmet 3.4s ease-in-out infinite alternate; }
 .host .head.frei:nth-child(2n) .head-foto { animation-delay: -1.2s; } .host .head.frei:nth-child(3n) .head-foto { animation-delay: -2.1s; }
 @keyframes platz-atmet { from { opacity: 0.5; transform: scale(0.96); } to { opacity: 1; transform: scale(1.03); } }
 
@@ -23,11 +23,11 @@
 .host .optionen #wahl-clips[hidden] { visibility: hidden; }
 .host .modus-karte { border: 0; box-shadow: none; }
 .host .modus-karte::before { content: none; }
-.host .modus-karte[aria-pressed="true"] { box-shadow: 0 0 3rem rgba(255, 47, 116, 0.5); }
+.host .modus-karte[aria-pressed="true"] { box-shadow: 0 0 3rem color-mix(in srgb, var(--ak) 50%, transparent); }
 .host .crowd-fuss { flex-wrap: nowrap; }
 .host .host-room:not(.spielt) .crowd-fuss { flex-wrap: wrap; }
 .host #btn-start { min-width: 24rem; border: 0; }
-.host #btn-start:disabled { background: rgba(255, 246, 229, 0.08); color: var(--leise); box-shadow: none; }
+.host #btn-start:disabled { background: rgba(255,255,255,0.08); color: var(--leise); box-shadow: none; }
 .host .host-top-right { opacity: 0; } /* wie im Spiel: kommt bei Mausbewegung */
 
 /* Schmales oder halbes Fenster: untereinander und größer, sonst wird alles winzig */
@@ -63,5 +63,5 @@
 .host .wahl.modi-karten { gap: 0.8rem; align-items: start; } .modus-spalte { display: grid; gap: 0.5rem; min-width: 0; } .host .modus-gruppe { margin: 0 0 0.1rem 0.3rem; font-size: 1.35rem; }
 .host .modus-karte { display: flex; align-items: center; height: 4.5rem; padding: 0 5.2rem 0 1.2rem; border-radius: 1.5rem; } .host .modus-karte b { max-width: none; font-size: 1.4rem; white-space: nowrap; }
 .host .modus-bild { right: 0.9rem; top: 50%; bottom: auto; width: 3.7rem; height: 3.7rem; margin-top: -1.85rem; object-fit: contain; } .host .modus-karte[aria-pressed="true"] .modus-bild { transform: scale(1.1); }
-.host .modus-karte.bald { cursor: default; opacity: 1; background: rgba(255, 246, 229, 0.05); } .host .modus-karte.bald b { opacity: 0.6; } .host .modus-karte.bald .modus-bild { opacity: 0.45; } .host .modus-karte em { position: absolute; right: 1rem; padding: 0.3rem 0.8rem; border-radius: 99px; background: #3b2a6b; color: var(--papier); font: 700 1rem var(--text); }
+.host .modus-karte.bald { cursor: default; opacity: 1; background: rgba(255,255,255,0.05); } .host .modus-karte.bald b { opacity: 0.6; } .host .modus-karte.bald .modus-bild { opacity: 0.45; } .host .modus-karte em { position: absolute; right: 1rem; padding: 0.3rem 0.8rem; border-radius: 99px; background: rgb(46, 46, 49); color: var(--papier); font: 700 1rem var(--text); }
 .host .host-room:not(.spielt) .heads .head.frei .head-status { display: none; }

@@ -1,46 +1,18 @@
 <!DOCTYPE html>
-<html lang="de">
+<html data-stand="d3826eec" lang="de" data-bilder="bilder/eins/">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="theme-color" content="#1f1147" />
-  <title>GRIMAZO</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/besser.css" />
-  <link rel="stylesheet" href="css/grund.css" />
-  <link rel="stylesheet" href="css/handy.css" />
-  <link rel="stylesheet" href="css/auswahl.css" />
-  <link rel="modulepreload" href="js/index.js" />
-  <link rel="modulepreload" href="js/game.js" />
-  <link rel="modulepreload" href="js/cards.js" />
-  <link rel="modulepreload" href="js/questions.js" />
-  <link rel="modulepreload" href="js/words.js" />
-  <link rel="modulepreload" href="js/spiele.js" />
-  <link rel="modulepreload" href="js/lichter.js" />
-  <link rel="modulepreload" href="js/fx.js" />
+  <meta name="theme-color" content="#151517" />
+  <title>GRIMAZO – Partyspiele mit einem Handy</title>
+  <meta name="description" content="Partyspiele für ein einziges Handy. Ab 2 Leuten, ohne Download. Wer verliert, kriegt die Strafe." />
+  <link rel="stylesheet" href="css/eins-buehne.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/eins.css?v=d3826eec" />
 </head>
 <body>
-  <main class="landing">
-    <div class="landing-box">
-      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
-      <p class="claim">Digga, was?! Du bist jetzt ich.</p>
-      <p class="was">Partyspiele ab 2 Leuten. Ohne Download.</p>
-      <a class="btn gross" href="ein-handy.html">Mit einem Handy spielen</a>
-      <a class="btn zweit" href="play.html?neu=1">Jeder mit seinem Handy</a>
-      <p class="oder-code">oder einem Freund beitreten</p>
-      <form id="code-form" novalidate>
-        <label class="feld"><span class="nur-vorlesen">Raumcode</span>
-          <input id="in-code" class="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="CODE" />
-        </label>
-        <p id="code-error" class="fehler" role="alert"></p>
-        <button id="btn-code" class="btn" type="submit" disabled>Beitreten</button>
-      </form>
-      <button id="btn-alle-spiele" class="btn flach" type="button">Welche Spiele gibt es?</button>
-      <a class="btn flach" href="host.html?neu=1">Am Fernseher oder Laptop zeigen</a>
-    </div>
-  </main>
-  <script type="module" src="js/index.js"></script>
+  <main id="b"></main>
+  <script type="module" src="js/eins/start.js?v=d3826eec"></script>
 </body>
 </html>

@@ -14,9 +14,9 @@ export function silvester(d = new Date()) { return d.getMonth() === 11 || (d.get
 /** Eine Karte, mehrere Arten: Die Auswahl steht im Blatt darunter. */
 export const ARTEN = { karte: [['karte', 'Mit Auftrag'], ['frei', 'Frei'], ['alle', 'Alle auf einen']] };
 export const karteVon = (id) => (ARTEN.karte.some(([a]) => a === id) ? 'karte' : id === 'gleichf' ? 'gleich' : id);
-/** Spiele, die ein KI-Bild haben (bilder/spiele/<Spiel>.webp). Die anderen zeigen eine ruhige Farbkarte, bis ihr Bild da ist. */
+/** Spiele, die ein KI-Bild haben (bilder/eins/<Spiel>.webp). Die anderen zeigen eine ruhige Farbkarte, bis ihr Bild da ist. */
 export const MIT_BILD = ['elfer', 'falsch', 'wer', 'kartoffel', 'bieten', 'eo', 'gleich', 'gleichf', 'karte', 'vorsatz', 'jahr'];
-export const bildVon = (id) => (MIT_BILD.includes(id) ? `bilder/spiele/${id}.webp` : '');
+export const bildVon = (id) => (MIT_BILD.includes(id) ? `bilder/eins/${id}.webp` : '');
 /** Spiele, die es noch nicht gibt. */
 const BALD = [['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen.'], ['Aufgeflogen', 'Von wem stammt das Geständnis?'], ['Geheimauftrag', 'Einer hat eine Mission. Merkt ihr es?'], ['Wer kennt wen?', 'Errate, was der andere geantwortet hat.'], ['Weißt du noch?', 'Eine Erinnerung, ein Detail fehlt.'], ['Grimassen-Meme', 'Deine Grimasse, die Sprüche der anderen.']];
 export const KOMMT = BALD.map(([n]) => n);

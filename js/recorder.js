@@ -2,7 +2,7 @@
 // Das Bild wird auf eine kleine Zeichenfläche kopiert und bekommt dort das Pflicht-Label eingebrannt.
 // Erst dann geht es in die Aufnahme. Der Clip ist nicht gespiegelt: Am Handy sieht man sich wie im Spiegel,
 // die anderen sehen im Clip aber das Gesicht so, wie sie es kennen.
-import { AI_LABEL } from './game.js';
+import { AI_LABEL } from './game.js?v=d3826eec';
 
 const LONG_SIDE = 854;            // 480 x 854 bei Hochkant
 const VIDEO_BITS = 1100000;       // ca. 2 MB für 15 Sekunden

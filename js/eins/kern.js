@@ -1,8 +1,8 @@
 // Bausteine für den Modus mit einem Handy: Bildschirm, Knöpfe, Ton, Weitergeben, Strafe, Ende.
-import { und, letzte, erste, brauchtRunde, zieher, misch } from './regeln.js';
-import { NAMENSTRAFEN } from './inhalt.js';
-import { STRAFEN_STUFEN, STRAFEN_BESTE } from '../game.js';
-import { confetti, clearConfetti, buzz } from '../fx.js';
+import { und, letzte, erste, brauchtRunde, zieher, misch } from './regeln.js?v=d3826eec';
+import { NAMENSTRAFEN } from './inhalt.js?v=d3826eec';
+import { STRAFEN_STUFEN, STRAFEN_BESTE } from '../game.js?v=d3826eec';
+import { confetti, clearConfetti, buzz } from '../fx.js?v=d3826eec';
 
 /** Ein neuer Bildschirm nimmt kurz keinen Tipp an, sonst löst ein Doppeltipp schon den nächsten Knopf aus. */
 const SPERRE = 400; let seit = 0;
@@ -41,13 +41,15 @@ let heim = () => {}; export const setHeim = (f) => { heim = f; };
 export const nachHause = () => heim();
 /** o.karte = Inhalt sitzt in einer Karte, erste Zeile ist das Schild. o.bild = Spielbild oben beim Einstellen. Im Spiel ist der ganze Bildschirm in der Spielfarbe, außer bei Spannung (nacht) und mit großem Bild. */
 /** Ein Bildschirm: Kopf, Mitte, Knöpfe unten. zurueck: false = kein Knopf, Funktion = „Zurück“, sonst „Schluss“ mit Nachfrage. */
+let erster = true;
 export function zeig(mitte, unten = [], o = {}) {
-  uhren.forEach((f) => f()); uhren = []; clearConfetti(); seit = Date.now();
+  uhren.forEach((f) => f()); uhren = []; clearConfetti(); seit = erster ? 0 : Date.now(); erster = false; // direkt nach dem Öffnen zählt schon der erste Tipp
   document.body.classList.toggle('nacht', !!o.nacht); B.className = o.klasse || ''; document.body.classList.remove('eile', 'flut'); puls(1); document.body.classList.toggle('bunt', !!document.body.dataset.spiel && !o.nacht && !o.ohneKopf && typeof o.zurueck !== 'function' && !mitte.some((x) => x && /\bbild\b/.test(x.className))); B.replaceChildren();
   if (!o.ohneKopf) {
     const k = el('div', 'kopf'); k.append(el('span', 'logo', 'GRIMAZO'));
     if (typeof o.zurueck === 'function') k.append(kn('Zurück', 'leise', o.zurueck));
     else if (o.zurueck !== false) k.append(kn('Schluss', 'leise', (b) => { if (b.dataset.sicher) return heim(); b.dataset.sicher = '1'; b.textContent = 'Wirklich aufhören?'; spaeter(() => { delete b.dataset.sicher; b.textContent = 'Schluss'; }, 2500); }));
+    if (o.rechts) k.append(kn(o.rechts[0], 'leise', o.rechts[1]));
     B.append(k);
   }
   if (o.bild) { const k = el('div', 'kopfbild'); k.append(spielbild(o.bild)); B.prepend(k); }

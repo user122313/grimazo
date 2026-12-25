@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="host">
+<html data-stand="d3826eec" lang="de" class="host">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,34 +7,35 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex" />
   <title>GRIMAZO · Raum</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/besser.css" />
-  <link rel="stylesheet" href="css/grund.css" />
-  <link rel="stylesheet" href="css/lobby.css" />
-  <link rel="stylesheet" href="css/gleich.css" />
-  <link rel="stylesheet" href="css/runde.css" />
-  <link rel="stylesheet" href="css/drama.css" />
-  <link rel="modulepreload" href="js/host.js" />
-  <link rel="modulepreload" href="js/game.js" />
-  <link rel="modulepreload" href="js/cards.js" />
-  <link rel="modulepreload" href="js/questions.js" />
-  <link rel="modulepreload" href="js/words.js" />
-  <link rel="modulepreload" href="js/net.js" />
-  <link rel="modulepreload" href="js/chunk.js" />
-  <link rel="modulepreload" href="js/relay.js" />
-  <link rel="modulepreload" href="js/validate.js" />
-  <link rel="modulepreload" href="js/sfx.js" />
-  <link rel="modulepreload" href="js/thumb.js" />
-  <link rel="modulepreload" href="js/lichter.js" />
-  <link rel="modulepreload" href="js/fx.js" />
-  <link rel="modulepreload" href="js/bewegung.js" />
-  <link rel="modulepreload" href="js/lib-auto-animate.js" />
+  <link rel="stylesheet" href="css/style.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/besser.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/grund.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/lobby.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/gleich.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/runde.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/drama.css?v=d3826eec" />
+  <link rel="stylesheet" href="css/neu.css?v=d3826eec" />
+  <link rel="modulepreload" href="js/host.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/game.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/cards.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/questions.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/words.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/net.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/chunk.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/relay.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/validate.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/sfx.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/thumb.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/lichter.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/fx.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/bewegung.js?v=d3826eec" />
+  <link rel="modulepreload" href="js/lib-auto-animate.js?v=d3826eec" />
 </head>
 <body>
   <!-- Start: noch kein Raum -->
   <main id="view-start" class="host-start">
     <div>
-      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
+      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
       <p class="claim">Digga, was?! Du bist jetzt ich.</p>
       <p class="was">Das Partyspiel für 3 bis 8 Freunde. Ohne Download.</p>
       <button id="btn-open" class="btn" disabled>Raum öffnen</button>
@@ -46,7 +47,7 @@
   <!-- Raum: Lobby und Runde -->
   <main id="view-room" class="host-room" hidden>
     <header class="host-top">
-      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff6e5" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
+      <h1 class="logo" aria-label="GRIMAZO"><span aria-hidden="true">GRIMAZ</span><svg aria-hidden="true" viewBox="0 0 80 100"><path fill="#fff" fill-rule="evenodd" d="M40 2C18 2 3 22 3 50s15 48 37 48 37-20 37-48S62 2 40 2ZM25 34a8 9 0 1 1 0 18 8 9 0 0 1 0-18Zm30 0a8 9 0 1 1 0 18 8 9 0 0 1 0-18ZM22 64h36c-2 12-9 19-18 19s-16-7-18-19Z"/></svg></h1>
       <div class="host-top-right">
         <span id="net-state" class="pille" data-state="connecting">Verbinde …</span>
         <button id="btn-sound" class="btn klein papier" aria-pressed="true">Ton an</button>
@@ -59,7 +60,7 @@
 
     <div id="host-grid" class="host-grid">
       <section class="join-karte sticker" aria-label="So trittst du bei">
-        <h2>Handy raus!</h2>
+        <h2>Mach mit!</h2>
         <canvas id="qr" width="340" height="340" aria-label="QR-Code zum Beitreten"></canvas>
         <div id="code" class="code-reihe" aria-label="Raumcode"></div>
         <p class="oder">QR-Code scannen, oder <b id="join-url"></b> öffnen und den Code eintippen.</p>
@@ -78,28 +79,28 @@
               <div id="auswahl-gross" class="auswahl-gross" aria-hidden="true"><img alt="" width="400" height="400" /><b></b><p></p></div>
               <div class="auswahl-regal">
               <div class="modus-spalte"><h3 class="modus-gruppe">Diskutieren</h3>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="falsch" aria-pressed="false"><img class="modus-bild" src="bilder/falsch.png" alt="" width="400" height="400" /><b>Der Falsche</b><span>Einer kennt das Wort nicht</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="wer" aria-pressed="false"><img class="modus-bild" src="bilder/wer.png" alt="" width="400" height="400" /><b>Wer von uns?</b><span>Geheim wählen, einer bekommt die Strafe</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleich" aria-pressed="false"><img class="modus-bild" src="bilder/gleich.png" alt="" width="400" height="400" /><b>Denken wir gleich?</b><span>Tippt dasselbe wie die anderen</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="eo" aria-pressed="false"><img class="modus-bild" src="bilder/eo.png" alt="" width="400" height="400" /><b>Entweder-oder</b><span>Die Minderheit muss sich erklären</span></button>
-              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/luege.png" alt="" width="400" height="400" /><b>Zwei Wahrheiten</b><em>Bald</em></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="falsch" aria-pressed="false"><img class="modus-bild" src="bilder/eins/falsch.webp" alt="" width="400" height="400" /><b>Der Falsche</b><span>Einer kennt das Wort nicht</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="wer" aria-pressed="false"><img class="modus-bild" src="bilder/eins/wer.webp" alt="" width="400" height="400" /><b>Wer von uns?</b><span>Geheim wählen, einer bekommt die Strafe</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleich" aria-pressed="false"><img class="modus-bild" src="bilder/eins/gleich.webp" alt="" width="400" height="400" /><b>Denken wir gleich?</b><span>Tippt dasselbe wie die anderen</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="eo" aria-pressed="false"><img class="modus-bild" src="bilder/eins/eo.webp" alt="" width="400" height="400" /><b>Entweder-oder</b><span>Die Minderheit muss sich erklären</span></button>
+              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/eins/warten.webp" alt="" width="400" height="400" /><b>Zwei Wahrheiten</b><em>Bald</em></button>
               </div>
               <div class="modus-spalte"><h3 class="modus-gruppe">Fußball</h3>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="elfer" aria-pressed="false"><img class="modus-bild" src="bilder/elfer.png" alt="" width="400" height="400" /><b>Elfmeter</b><span>Lüg den Tormann an</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="bieten" aria-pressed="false"><img class="modus-bild" src="bilder/bieten.png" alt="" width="400" height="400" /><b>Bieten</b><span>Wer verspricht zu viel?</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="kartoffel" aria-pressed="false"><img class="modus-bild" src="bilder/kartoffel.png" alt="" width="400" height="400" /><b>Heiße Kartoffel</b><span>Nachname sagen und schnell weiter</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleichf" aria-pressed="false"><img class="modus-bild" src="bilder/gleichf.png" alt="" width="400" height="400" /><b>Denken wir gleich? Fußball</b><span>Dasselbe Spiel, nur mit Fußball</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="elfer" aria-pressed="false"><img class="modus-bild" src="bilder/eins/elfer.webp" alt="" width="400" height="400" /><b>Elfmeter</b><span>Lüg den Tormann an</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="bieten" aria-pressed="false"><img class="modus-bild" src="bilder/eins/bieten.webp" alt="" width="400" height="400" /><b>Bieten</b><span>Wer verspricht zu viel?</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="kartoffel" aria-pressed="false"><img class="modus-bild" src="bilder/eins/kartoffel.webp" alt="" width="400" height="400" /><b>Heiße Kartoffel</b><span>Nachname sagen und schnell weiter</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleichf" aria-pressed="false"><img class="modus-bild" src="bilder/eins/gleichf.webp" alt="" width="400" height="400" /><b>Denken wir gleich? Fußball</b><span>Dasselbe Spiel, nur mit Fußball</span></button>
               </div>
               <div class="modus-spalte"><h3 class="modus-gruppe">Familie</h3>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="vorsatz" aria-pressed="false"><img class="modus-bild" src="bilder/vorsatz.png" alt="" width="400" height="400" /><b>Vorsätze-Raten</b><span>Von wem ist dieser Vorsatz?</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="jahr" aria-pressed="false"><img class="modus-bild" src="bilder/jahr.png" alt="" width="400" height="400" /><b>Das war 2026</b><span>Wer gewählt wird, erzählt</span></button>
-              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/kennt.png" alt="" width="400" height="400" /><b>Wer kennt wen?</b><em>Bald</em></button>
-              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/noch.png" alt="" width="400" height="400" /><b>Weißt du noch?</b><em>Bald</em></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="vorsatz" aria-pressed="false"><img class="modus-bild" src="bilder/eins/vorsatz.webp" alt="" width="400" height="400" /><b>Vorsätze-Raten</b><span>Von wem ist dieser Vorsatz?</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="jahr" aria-pressed="false"><img class="modus-bild" src="bilder/eins/jahr.webp" alt="" width="400" height="400" /><b>Das war 2026</b><span>Wer gewählt wird, erzählt</span></button>
+              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/eins/warten.webp" alt="" width="400" height="400" /><b>Wer kennt wen?</b><em>Bald</em></button>
+              <button class="wahl-knopf modus-karte bald" type="button" disabled><img class="modus-bild" src="bilder/eins/warten.webp" alt="" width="400" height="400" /><b>Weißt du noch?</b><em>Bald</em></button>
               </div>
               <div class="modus-spalte"><h3 class="modus-gruppe">Gesichter</h3>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="karte" aria-pressed="true"><img class="modus-bild" src="bilder/karte.png" alt="" width="400" height="400" /><b>Mit Auftrag</b><span>Das Spiel sagt dir, was du spielst</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="frei" aria-pressed="false"><img class="modus-bild" src="bilder/frei.png" alt="" width="400" height="400" /><b>Frei</b><span>Wer macht die Person am besten nach?</span></button>
-              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="alle" aria-pressed="false"><img class="modus-bild" src="bilder/alle.png" alt="" width="400" height="400" /><b>Alle auf einen</b><span>Alle spielen einen, dann seine Rache</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="karte" aria-pressed="true"><img class="modus-bild" src="bilder/eins/karte.webp" alt="" width="400" height="400" /><b>Mit Auftrag</b><span>Das Spiel sagt dir, was du spielst</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="frei" aria-pressed="false"><img class="modus-bild" src="bilder/eins/warten.webp" alt="" width="400" height="400" /><b>Frei</b><span>Wer macht die Person am besten nach?</span></button>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="alle" aria-pressed="false"><img class="modus-bild" src="bilder/eins/warten.webp" alt="" width="400" height="400" /><b>Alle auf einen</b><span>Alle spielen einen, dann seine Rache</span></button>
               </div>
             <p id="auswahl-bald" class="auswahl-bald"></p>
               </div>
@@ -288,6 +289,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
-  <script type="module" src="js/host.js"></script>
+  <script type="module" src="js/host.js?v=d3826eec"></script>
 </body>
 </html>
