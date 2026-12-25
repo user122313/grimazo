@@ -7,13 +7,13 @@ import { sfx } from './sfx.js';
 const ORT = [25, 75, 50], ECKEN = [['Links', 0], ['Mitte', 2], ['Rechts', 1]], RICHTUNG = ['Nach links!', 'Nach rechts!', 'In die Mitte!'];
 const HERZ = 'M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13Z';
 const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
-const bild = (src, klasse) => { const i = el('img', klasse); i.src = src; i.alt = ''; return i; };
+const bild = (src, klasse) => { const i = el('img', klasse); i.src = (window.DATEN && window.DATEN[src]) || src; i.alt = ''; return i; }, PFAD = document.documentElement.dataset.bilder || 'bilder/elfer/';
 const genitiv = (n) => n + (/[sxzß]$/i.test(n) ? '’' : 's');
 
 export function elferBuehne(tippen, darf, leise) {
   let timer = [], gewarnt = new Set(), runde = '', szeneZ = '';
   const ton = (f) => { if (!leise()) f(); }, spaeter = (f, ms) => timer.push(setTimeout(f, ms));
-  const e = el('div', 'e-szene'), kamera = el('div', 'e-kamera'), feld = el('div', 'e-feld ruhig'), ball = bild('bilder/elfer/ball.webp', 'e-ball'), hand = [bild('bilder/elfer/hand-l.webp', 'e-hand l'), bild('bilder/elfer/hand-l.webp', 'e-hand r')];
+  const e = el('div', 'e-szene'), kamera = el('div', 'e-kamera'), feld = el('div', 'e-feld ruhig'), ball = bild(PFAD + 'ball.webp', 'e-ball'), hand = [bild(PFAD + 'hand-l.webp', 'e-hand l'), bild(PFAD + 'hand-l.webp', 'e-hand r')];
   const glanz = el('div', 'e-glanz'), oben = el('div', 'e-oben'), leben = el('ul', 'e-leben'), text = el('div'), urteil = el('div', 'e-urteil'), unten = el('div', 'e-unten');
   text.setAttribute('aria-live', 'polite');
   for (let i = 0; i < 14; i++) { const b = el('i', 'e-blitz'); b.style.cssText = `left:${4 + Math.random() * 92}%;top:${20 + Math.random() * 18}%;animation-delay:${-Math.random() * 3.4}s`; feld.append(b); }

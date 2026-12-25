@@ -265,3 +265,9 @@ button.uebersicht-spiel { cursor: pointer; transition: transform 0.25s cubic-bez
 .code-ecke { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 99px; background: rgba(255, 246, 229, 0.16); color: var(--papier); font: 600 1rem/1 var(--text); white-space: nowrap; cursor: pointer; }
 .code-ecke b { font: 800 1.2rem/1 var(--display); letter-spacing: 0.06em; }
 .code-ecke[hidden], .pille[hidden] { display: none; }
+/* Startseite mit zwei Wegen: ein Handy für alle oder jeder mit seinem (Samet, 25.12.2026) */
+.landing-box { grid-template-rows: 1fr auto auto auto auto auto auto 1fr auto auto; } .landing a.btn.gross { font-size: 1.4rem; padding-inline: 0.8rem; }
+.landing a.btn.zweit { grid-row: 6; margin-top: 0.7rem; min-height: 3.6rem; border: 0; background: rgba(255, 246, 229, 0.14); box-shadow: none; color: var(--papier); font-size: 1.15rem; }
+.landing .oder-code { grid-row: 7; } .landing form { grid-row: 8; } .landing #btn-alle-spiele { grid-row: 9; } .landing a.btn.flach { grid-row: 10; }
+@media (max-width: 380px) { .landing a.btn.gross { font-size: 1.25rem; } } @media (max-height: 700px) { .landing .was { margin-bottom: 1.4rem; } .landing .oder-code { margin-top: 1.1rem; } }
+@media (max-height: 700px) { .landing { padding-block: 0.6rem; } .landing-box { min-height: 0; } .landing #btn-alle-spiele { margin-top: 0.5rem; } }
