@@ -1,6 +1,6 @@
 // Ergebnis als Bild fürs Teilen (26.12.2026). Freiwillig: Das Bild entsteht nur auf diesem Handy und geht nirgends hin, bevor jemand selbst auf „Teilen“ tippt.
-import { bild, spielName } from './kern.js?v=970f7d38';
-import { zaehl } from '../zaehler.js?v=970f7d38';
+import { bild, spielName } from './kern.js?v=db5b038f';
+import { zaehl } from '../zaehler.js?v=db5b038f';
 const W = 1080, H = 1920; // Story-Format. Oben 250 und unten 340 Punkte bleiben ohne Text, dort liegen die Knöpfe der Apps.
 const zeilen = (c, text, breite, groesse, max) => { for (let g = groesse; ; g -= 6) { c.font = `800 ${g}px Outfit, system-ui, sans-serif`; const l = []; let z = ''; for (const w of text.split(' ')) { const n = z ? z + ' ' + w : w; if (c.measureText(n).width > breite && z) { l.push(z); z = w; } else z = n; } l.push(z); if ((l.length <= max && l.every((x) => c.measureText(x).width <= breite)) || g < 50) return { l, g }; } };
 const kasten = (c, x, y, b, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, b, h, r); c.fill(); };

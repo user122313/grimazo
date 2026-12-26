@@ -1,8 +1,8 @@
 // Rückwärts: Die App dreht Gesprochenes um. Aufnahmen bleiben im Speicher dieses Handys und sind nach der Runde weg.
-import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, strafsatz, strafeFuer, kasten, endstand, wumm, buzzer, nachHause, bild } from './kern.js?v=970f7d38';
-import { RUECK } from './themen.js?v=970f7d38';
-import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=970f7d38';
-import { misch, zieher } from './regeln.js?v=970f7d38';
+import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, strafsatz, strafeFuer, kasten, endstand, wumm, buzzer, nachHause, bild } from './kern.js?v=db5b038f';
+import { RUECK } from './themen.js?v=db5b038f';
+import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=db5b038f';
+import { misch, zieher } from './regeln.js?v=db5b038f';
 
 const zieh = zieher(), MAX_S = 7; let erlaubt = false;
 /** Runde Scheibe: dreht sich beim Abspielen rückwärts, wächst beim Aufnehmen mit der Stimme. */

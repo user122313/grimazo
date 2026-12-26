@@ -1,7 +1,7 @@
 // Themen-Pakete für „Bieten“ und „Heiße Kartoffel“ (Samet, 24.12.2026: „kartoffel und bieten massiv ausbauen“).
 // Vorher ging beides nur mit Fußball. Jetzt wählt die Gruppe am Anfang ein Thema, und jeder findet eines, bei dem er mitkann.
 // Eigene Listen. Nichts über Aussehen, Herkunft von Mitspielern, Gesundheit, Religion oder Alkohol.
-import { BIETEN, NAMEN } from './rundenliste.js?v=970f7d38';
+import { BIETEN, NAMEN } from './rundenliste.js?v=db5b038f';
 
 /** Bieten: [Bild, Thema]. Die Gruppe entscheidet, was zählt. Bild: eines aus bilder/fotos. */
 const mit = (bild, l) => l.map((x) => (Array.isArray(x) ? x : [bild, x]));

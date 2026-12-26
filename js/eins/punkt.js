@@ -1,6 +1,6 @@
 // Punktlandung: Start, die Uhr verschwindet, im Kopf mitzählen, Stopp. Wer am weitesten daneben liegt, kriegt die Strafe.
-import { el, figur, kn, zeig, ton, spaeter, ruhig, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, wumm, puls, buzzer } from './kern.js?v=970f7d38';
-import { misch, abstand, zieher, sekunden } from './regeln.js?v=970f7d38';
+import { el, figur, kn, zeig, ton, spaeter, ruhig, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, wumm, puls, buzzer } from './kern.js?v=db5b038f';
+import { misch, abstand, zieher, sekunden } from './regeln.js?v=db5b038f';
 
 export const ZIELE = [5, 6.5, 7.77, 8, 9, 11, 12, 13.5, 15, 17, 20];
 export const STOERER = ['Zählt laut mit, aber falsch.', 'Ruft immer wieder „Jetzt!“', 'Klatscht einen Takt, der dauernd wechselt.', 'Stellt lauter Rechenaufgaben.', 'Zählt rückwärts von 20.', 'Flüstert „Zu spät, zu spät“.', 'Lacht so laut ihr könnt.', 'Ruft wilde Zahlen durcheinander.', 'Starrt ihn an und sagt kein Wort.', 'Zählt ganz, ganz langsam mit.', 'Summt alle ein anderes Lied.', 'Fragt ihn, was er heute gegessen hat.'];

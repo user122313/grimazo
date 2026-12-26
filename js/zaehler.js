@@ -19,7 +19,7 @@ function raus() {
 }
 addEventListener('pagehide', raus); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') raus(); });
 
-const QUELLEN = [['tiktok', /tiktok/], ['instagram', /instagram/], ['youtube', /youtu/], ['google', /google\./], ['whatsapp', /whatsapp|wa\.me/], ['snapchat', /snapchat/], ['chatgpt', /chatgpt|openai/], ['andere Suche', /bing|duckduckgo|ecosia|yahoo/], ['facebook', /facebook|fb\./], ['reddit', /reddit/]];
+const QUELLEN = [['QR-Code', /^qr$/], ['Herausforderung', /^duell$/], ['Link von Freunden', /^link$/], ['Spielseite', /^seite$/], ['tiktok', /tiktok/], ['instagram', /instagram/], ['youtube', /youtu/], ['google', /google\./], ['whatsapp', /whatsapp|wa\.me/], ['snapchat', /snapchat/], ['chatgpt', /chatgpt|openai/], ['andere Suche', /bing|duckduckgo|ecosia|yahoo/], ['facebook', /facebook|fb\./], ['reddit', /reddit/]];
 /** Woher jemand kommt: ein eigener Link (?von=tiktok) zuerst, dann App oder Seite davor. Die genaue Adresse wird nie gesendet. */
 export function herkunft(von, ref, ua) {
   const s = [von || '', (() => { try { return new URL(ref).hostname; } catch { return ''; } })()], app = /musical_ly|bytedance|tiktok/i.test(ua) ? 'tiktok' : /instagram/i.test(ua) ? 'instagram' : /snapchat/i.test(ua) ? 'snapchat' : '';

@@ -65,3 +65,12 @@ export function zuschneiden(x, rate) {
 }
 /** Fertige Sätze der App-Stimme: Dateiname aus dem Text. */
 export const kurzname = (t) => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** Kurzes Kürzel für einen Text, damit eine Frage in einen Link passt (FNV-1a). */
+export const kurz = (t) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) h = Math.imul(h ^ b, 0x01000193) >>> 0; return h.toString(36); };
+/** Zahl im Link und auf der Seite: 12, 1.500 oder 0,5 */
+export const daneben = (n) => n.toLocaleString('de-AT', { maximumFractionDigits: 2 }).replace(/\u00a0|\u202f/g, '.');
+/** Liest eine Herausforderung aus der Adresse. Nur eine bekannte Frage und eine echte Zahl gelten, sonst null. */
+export function leseDuell(suche, SCHAETZEN) {
+  const q = new URLSearchParams(suche), f = q.get('f') || '', d = q.get('d') || ''; if (!/^[a-z0-9]{1,8}$/.test(f) || !/^\d{1,12}(\.\d{1,2})?$/.test(d)) return null;
+  const karte = Object.values(SCHAETZEN).flatMap((x) => x.l).find((x) => kurz(x[1]) === f); return karte ? { karte, d: Number(d) } : null;
+}

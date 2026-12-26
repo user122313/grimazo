@@ -1,6 +1,6 @@
 // Lädt den MediaPipe Face Landmarker (478 Punkte) zur Laufzeit vom CDN.
-import { FaceLandmarker, FilesetResolver } from './lib-vision.js?v=970f7d38';
-import { trianglesFromTesselation } from './mesh.js?v=970f7d38';
+import { FaceLandmarker, FilesetResolver } from './lib-vision.js?v=db5b038f';
+import { trianglesFromTesselation } from './mesh.js?v=db5b038f';
 
 export const TASKS_VISION_VERSION = '1.4.0';
 const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VISION_VERSION}/wasm`;

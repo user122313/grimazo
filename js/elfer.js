@@ -1,8 +1,8 @@
 // Elfmeter als Bühne: Das ganze Handy ist das Stadion (Samet, 23.12.2026: „noch viel geiler“, „viel dramatischer“).
 // Nur Anzeige. Die Regeln stehen in runde.js. Ecken: 0 links, 1 rechts (Samet, 26.12.2026: „nur links und rechts“, ohne Mitte).
-import { ELFER } from './drama.js?v=970f7d38';
-import { fxOn, buzz, confetti, nebel } from './fx.js?v=970f7d38';
-import { sfx } from './sfx.js?v=970f7d38';
+import { ELFER } from './drama.js?v=db5b038f';
+import { fxOn, buzz, confetti, nebel } from './fx.js?v=db5b038f';
+import { sfx } from './sfx.js?v=db5b038f';
 
 const ORT = [25, 75], ECKEN = [['Links', 0], ['Rechts', 1]], RICHTUNG = ['Nach links!', 'Nach rechts!'];
 const HERZ = 'M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13Z';

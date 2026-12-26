@@ -1,7 +1,7 @@
 // Drei Spiele, die nur mit Fußball gehen (Samet, 25.12.2026): Wer ist der Profi?, Zwei Vereine, Blinde Top 5. Am Ende jeder Runde steht immer eine Strafe.
-import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, strafwahl, endstand, kasten, wumm, puls, buzzer } from './kern.js?v=970f7d38';
-import { PROFI, VEREINE } from './themen.js?v=970f7d38';
-import { misch, zieher } from './regeln.js?v=970f7d38';
+import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, strafwahl, endstand, kasten, wumm, puls, buzzer } from './kern.js?v=db5b038f';
+import { PROFI, VEREINE } from './themen.js?v=db5b038f';
+import { misch, zieher } from './regeln.js?v=db5b038f';
 
 const karten = (themen) => Object.fromEntries(themen.map((t) => [t, PROFI[t].l])), ohne = (l, n) => l.filter((x) => x !== n);
 /** Erst Spannung, dann kurz Stille, dann die Auflösung. */

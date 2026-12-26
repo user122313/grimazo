@@ -1,26 +1,27 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=970f7d38';
-import { PAARE } from './paare.js?v=970f7d38';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=970f7d38';
-import { silvester } from '../spiele.js?v=970f7d38';
-import { normalizeCode } from '../game.js?v=970f7d38';
-import '../frisch.js?v=970f7d38';
-import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=970f7d38';
-import { raten } from './raten.js?v=970f7d38';
-import { bieten } from './bieten.js?v=970f7d38';
-import { falsch } from './falsch.js?v=970f7d38';
-import { kartoffel } from './kartoffel.js?v=970f7d38';
-import { wer, eo, gleich } from './waehlen.js?v=970f7d38';
-import { vorsatz } from './vorsatz.js?v=970f7d38';
-import { elfer } from './elfer.js?v=970f7d38';
-import { lippen } from './lippen.js?v=970f7d38';
-import { rueck } from './rueck.js?v=970f7d38';
-import { punkt } from './punkt.js?v=970f7d38';
-import { sitzung } from './aufnahme.js?v=970f7d38';
-import { NAMENSTRAFEN } from './inhalt.js?v=970f7d38';
-import { elferLeben } from './regeln.js?v=970f7d38';
-import { profi, vereine, top5 } from './fussball.js?v=970f7d38';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=db5b038f';
+import { PAARE } from './paare.js?v=db5b038f';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=db5b038f';
+import { silvester } from '../spiele.js?v=db5b038f';
+import { normalizeCode } from '../game.js?v=db5b038f';
+import '../frisch.js?v=db5b038f';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=db5b038f';
+import { raten } from './raten.js?v=db5b038f';
+import { bieten } from './bieten.js?v=db5b038f';
+import { falsch } from './falsch.js?v=db5b038f';
+import { kartoffel } from './kartoffel.js?v=db5b038f';
+import { wer, eo, gleich } from './waehlen.js?v=db5b038f';
+import { vorsatz } from './vorsatz.js?v=db5b038f';
+import { elfer } from './elfer.js?v=db5b038f';
+import { lippen } from './lippen.js?v=db5b038f';
+import { rueck } from './rueck.js?v=db5b038f';
+import { punkt } from './punkt.js?v=db5b038f';
+import { sitzung } from './aufnahme.js?v=db5b038f';
+import { NAMENSTRAFEN } from './inhalt.js?v=db5b038f';
+import { elferLeben, leseDuell } from './regeln.js?v=db5b038f';
+import { duellStart, neueRunde } from './mitnehmen.js?v=db5b038f';
+import { profi, vereine, top5 } from './fussball.js?v=db5b038f';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */
@@ -95,7 +96,7 @@ function start() {
       const b = kn('', 'spiel' + (i ? '' : ' gross'), () => { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch { /* geht auch ohne */ } oeffne(s); }), t = el('span'); b.dataset.spiel = s.id;
       t.append(el('b', '', s.name), el('small', '', s.satz)); if (!i) t.append(el('em', '', 'Spielen')); b.append(spielbild(s.id), el('i', '', `${s.min}–${MAX}`), t); return b;
     }));
-    if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Ein Raum für alle, auch zum Gesichter tauschen.'), kn('Raum öffnen oder beitreten', '', raum)); g.append(c); }
+    if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Ein Raum für alle, auch zum Gesichter tauschen.'), kn('Raum öffnen oder beitreten', '', raum)); const a = el('a', 'erklaert', 'Alle Spiele kurz erklärt'); a.href = 'spiele/'; g.append(c, a); }
   };
   zeig([el('h1', '', 'Ein Handy reicht'), f, g], [], { zurueck: false, klasse: 'heim', rechts: window.DATEN ? null : ['Code eingeben', raum] }); mal();
 }
@@ -114,7 +115,7 @@ function raum() {
 }
 
 function oeffne(s) {
-  document.body.dataset.spiel = s.id; zaehl('angesehen', s.id); setSpielName(s.name); if (zahl < s.min) zahl = s.min;
+  document.body.dataset.spiel = s.id; neueRunde(); zaehl('angesehen', s.id); setSpielName(s.name); if (zahl < s.min) zahl = s.min;
   wahl[s.id] = wahl[s.id] || { art: s.arten ? s.arten[0][0] : '', runden: s.runden ? s.runden[1] : 0, extra: s.extra ? s.extra[2] : 0, themen: {} }; blatt(s, wahl[s.id]);
 }
 /** Symbol je Thema (bilder/symbole, eigene Bilder vom 26.12.2026). */
@@ -183,4 +184,8 @@ function eigeneStrafen(s, w) {
 }
 // Alte Links und QR-Codes mit ?r=CODE führen weiter direkt in den Raum.
 const code = window.DATEN ? '' : normalizeCode(new URLSearchParams(location.search).get('r'));
-if (code) location.replace('play.html?r=' + code); else if (B) { besuch(); start(); }
+if (code) location.replace('play.html?r=' + code); else if (B) {
+  besuch(); const q = new URLSearchParams(location.search), D = window.DATEN ? null : leseDuell(location.search, SCHAETZEN), s = SPIELE.find((x) => x.id === q.get('spiel'));
+  if (D || s) history.replaceState(null, '', location.pathname); // Neu laden zeigt dann wieder die Startseite
+  if (D) { document.body.dataset.spiel = 'schaetzen'; setSpielName(SPIELE[0].name); duellStart(D, () => raten({ duell: D, themen: [], danach: () => oeffne(SPIELE[0]) }), start); } else if (s) oeffne(s); else start();
+}

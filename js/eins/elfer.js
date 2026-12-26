@@ -1,12 +1,12 @@
 // Elfmeter mit einem Handy: Schütze wählt geheim, sagt laut etwas, gibt das Handy dem Tormann. Bühne: js/elfer.js.
 // Samet, 26.12.2026: nur links und rechts. Wer raus ist, ist raus, die anderen spielen weiter: Platz 1, 2, 3 und so weiter.
-import { vorbei, wieder } from '../zaehler.js?v=970f7d38';
-import { el, kn, zeig, ton, gib, figur, medaille, rangliste, zweiTeams, TEAM, beimGehen, spaeter, nachHause, ruhig, buzzer, teilen } from './kern.js?v=970f7d38';
-import { elferBuehne } from '../elfer.js?v=970f7d38';
-import { preloadSounds } from '../sfx.js?v=970f7d38';
-import { confetti } from '../fx.js?v=970f7d38';
-import { ELFER } from '../drama.js?v=970f7d38';
-import { misch, duellPaar, zaehlerNeu, teamPaarung } from './regeln.js?v=970f7d38';
+import { vorbei, wieder } from '../zaehler.js?v=db5b038f';
+import { el, kn, zeig, ton, gib, figur, medaille, rangliste, zweiTeams, TEAM, beimGehen, spaeter, schlussKnoepfe, ruhig, buzzer, teilen } from './kern.js?v=db5b038f';
+import { elferBuehne } from '../elfer.js?v=db5b038f';
+import { preloadSounds } from '../sfx.js?v=db5b038f';
+import { confetti } from '../fx.js?v=db5b038f';
+import { ELFER } from '../drama.js?v=db5b038f';
+import { misch, duellPaar, zaehlerNeu, teamPaarung } from './regeln.js?v=db5b038f';
 
 export function elfer(o) {
   let T = null, z = 0, S, K, ecke, sagt; const leben = {}, l = misch(o.namen), ms = { schuss: 1, sagen: 1, halten: 1 }, raus = [], zaehler = zaehlerNeu(), dabei = () => l.filter((n) => leben[n] > 0);
@@ -37,5 +37,5 @@ export function elfer(o) {
     vorbei(true); zeig([figur('podium'), el('h1', 'auf', `${n} gewinnt!`), g], [kn(`Strafe für ${v}`, 'p', () => strafe(v))], { zurueck: false, rechts: teilen({ titel: `${n} gewinnt!`, bildname: 'podium', liste: liste.map((x, i) => [`${i + 1}. ${x}`, i === liste.length - 1 ? 'Strafe' : '']), letzter: true }) }); confetti({ count: 60, x: 0.1, y: 0.4 }); confetti({ count: 60, x: 0.9, y: 0.4 });
   }
   // Samet, 24.12.2026: Beim Elfmeter denkt sich die Runde die Strafe selbst aus, keine Vorschläge.
-  function strafe(verl) { ton('bass'); buzzer(false); zeig([figur('strafe'), el('h1', 'auf', T ? `${von(verl)} hat verloren!` : `Strafe für ${verl}`), el('p', '', T || l.length < 3 ? '' : 'Als Erster raus, also Letzter.'), el('p', '', 'Die Strafe denkt ihr euch selbst aus. Nichts, was wehtut, und keiner muss etwas posten.')], [kn('Strafe erledigt: nochmal', 'p', () => { wieder(); elfer(o); }), kn('Anderes Spiel', '', nachHause)], { zurueck: false }); }
+  function strafe(verl, still) { if (!still) { ton('bass'); buzzer(false); } zeig([figur('strafe'), el('h1', 'auf', T ? `${von(verl)} hat verloren!` : `Strafe für ${verl}`), el('p', '', T || l.length < 3 ? '' : 'Als Erster raus, also Letzter.'), el('p', '', 'Die Strafe denkt ihr euch selbst aus. Nichts, was wehtut, und keiner muss etwas posten.')], schlussKnoepfe(kn('Strafe erledigt: nochmal', 'p', () => { wieder(); elfer(o); }), () => strafe(verl, true)), { zurueck: false }); }
 }

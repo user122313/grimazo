@@ -1,0 +1,27 @@
+/* Seiten zum Finden über Google (spiele/). Gleicher Look wie die App, aber zum Scrollen. Farben je Spiel aus eins.css. */
+@font-face{font-family:Outfit;src:url(../fonts/outfit-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{--ak:#fff;--at:#151517;background:#151517;color:#fff;font:500 1.1rem/1.5 Outfit,system-ui,sans-serif}
+.s-bieten{--ak:#10cfc0}
+.s-elfer{--ak:#17c95a}
+.s-eo{--ak:#6c4dff;--at:#fff}
+.s-falsch{--ak:#1473ff;--at:#fff}
+.s-gleich{--ak:#25b4ff}
+.s-jahr{--ak:#a63af0;--at:#fff}
+.s-kartoffel{--ak:#ffd21f}
+.s-lippen{--ak:#ff5fa2}
+.s-profi{--ak:#f2f2ee}
+.s-punkt{--ak:#a8ecff}
+.s-rueck{--ak:#d4a5ff}
+.s-schaetzen{--ak:#f01a30;--at:#fff}
+.s-top5{--ak:#0b7a45;--at:#fff}
+.s-vereine{--ak:#8dffcf}
+.s-vorsatz{--ak:#c9d4ff}
+.s-wer{--ak:#b4ea2f}
+a{color:inherit}header,main,footer{max-width:42rem;margin:auto;padding:0 1.2rem}header{display:flex;justify-content:space-between;align-items:center;min-height:4rem;padding-top:env(safe-area-inset-top)}header a{text-decoration:none;font-weight:700;padding:.7rem 0}.logo{font-size:1.35rem;font-weight:900;letter-spacing:-.03em}
+.gross{display:block;width:100%;height:min(26rem,52vh);object-fit:cover;object-position:50% 12%;border-radius:2rem;margin-bottom:1.4rem}
+h1{font-size:clamp(2.2rem,10vw,3.2rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}h2{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:2.4rem 0 .8rem}.satz{font-size:1.3rem;line-height:1.35;margin-top:.6rem}.fakten{color:#c4c4ce;margin-top:.5rem}
+.los{display:grid;place-items:center;min-height:3.8rem;margin-top:1.4rem;border-radius:1.3rem;background:var(--ak);color:var(--at);font-weight:800;font-size:1.25rem;text-decoration:none}a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ol{list-style:none;padding:0;display:grid;gap:.6rem;counter-reset:r}li{counter-increment:r;display:grid;grid-template-columns:2.2rem 1fr;background:#28282d;border-radius:1.4rem;padding:.9rem 1.1rem}li::before{content:counter(r);font-weight:900}
+dl{display:grid;gap:.6rem}dt{font-weight:800;background:#28282d;border-radius:1.4rem 1.4rem 0 0;padding:.9rem 1.1rem 0}dd{background:#28282d;border-radius:0 0 1.4rem 1.4rem;padding:0 1.1rem .9rem;margin-top:-.6rem;color:#d6d6de}
+.karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.8rem,1fr));gap:.8rem;margin-top:1.4rem}.karte{display:block;background:#28282d;border-radius:1.5rem;overflow:hidden;text-decoration:none}.karte img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 15%}.karte span{display:block;padding:.8rem 1rem 1rem}.karte b{display:block;font-size:1.15rem;font-weight:800;line-height:1.15}.karte small{display:block;font-size:.98rem;line-height:1.3;color:#c4c4ce;margin-top:.3rem}
+.mehr{display:flex;gap:.6rem;margin-top:1.2rem}.mehr a{background:#28282d;border-radius:1.4rem;padding:.7rem 1.2rem;font-weight:700;text-decoration:none}footer{color:#c4c4ce;padding-block:3rem;font-size:1rem}

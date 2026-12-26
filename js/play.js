@@ -1,25 +1,25 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
-import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=970f7d38';
-import { RUNDEN_NAMEN } from './runde.js?v=970f7d38';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=970f7d38';
-import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=970f7d38';
-import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=970f7d38';
-import { PlayerNet } from './net.js?v=970f7d38';
-import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=970f7d38';
-import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=970f7d38';
-import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=970f7d38';
-import { makeThumb, fillHead } from './thumb.js?v=970f7d38';
-import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=970f7d38';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=970f7d38';
-import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=970f7d38';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=970f7d38';
-import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=970f7d38';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=970f7d38';
-import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=970f7d38';
-import { grund, stimmung } from './grund.js?v=970f7d38';
-import { fuellen } from './fuell.js?v=970f7d38';
-import { besuch } from './zaehler.js?v=970f7d38';
+import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=db5b038f';
+import { RUNDEN_NAMEN } from './runde.js?v=db5b038f';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=db5b038f';
+import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=db5b038f';
+import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=db5b038f';
+import { PlayerNet } from './net.js?v=db5b038f';
+import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=db5b038f';
+import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=db5b038f';
+import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=db5b038f';
+import { makeThumb, fillHead } from './thumb.js?v=db5b038f';
+import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=db5b038f';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=db5b038f';
+import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=db5b038f';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=db5b038f';
+import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=db5b038f';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=db5b038f';
+import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=db5b038f';
+import { grund, stimmung } from './grund.js?v=db5b038f';
+import { fuellen } from './fuell.js?v=db5b038f';
+import { besuch } from './zaehler.js?v=db5b038f';
 besuch();
 
 const STORE_KEY = 'grimazo.player.v1';
@@ -462,7 +462,7 @@ $('btn-leave-2').addEventListener('click', leave);
 
 let faceLib = null;
 function loadFaceLib() {
-  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=970f7d38'), import('./landmarker.js?v=970f7d38')]).then(([store, lm]) => ({ ...store, ...lm }));
+  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=db5b038f'), import('./landmarker.js?v=db5b038f')]).then(([store, lm]) => ({ ...store, ...lm }));
   faceLib.catch(() => { faceLib = null; });
   return faceLib;
 }
@@ -644,7 +644,7 @@ function dropTargetFace() {
 
 async function getMask() {
   if (!state.mask) {
-    const { LiveMask } = await import('./mask-view.js?v=970f7d38');
+    const { LiveMask } = await import('./mask-view.js?v=db5b038f');
     state.mask = new LiveMask({ canvas: $('mask-canvas'), video: $('cam'), onStats: onMaskStats });
     // Handy während der Aufnahme gedreht: Der Clip hätte das falsche Format. Aufnahme verwerfen und Bescheid sagen.
     state.mask.onResize = () => {
@@ -764,7 +764,7 @@ $('btn-swap').addEventListener('click', () => {
 
 let recLib = null;
 function loadRecLib() {
-  if (!recLib) recLib = import('./recorder.js?v=970f7d38');
+  if (!recLib) recLib = import('./recorder.js?v=db5b038f');
   recLib.catch(() => { recLib = null; });
   return recLib;
 }
@@ -2583,7 +2583,7 @@ if (debug) {
     },
     /** Selfie mit einer gemalten Figur, die die echte Gesichtserkennung findet (echte 478 Punkte). */
     async drawnSelfie(variant = 0) {
-      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=970f7d38'), loadFaceLib()]);
+      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=db5b038f'), loadFaceLib()]);
       const c = document.createElement('canvas'); c.width = 480; c.height = 640;
       fakeLib.drawFace(c, fakeLib.VARIANTS[variant % fakeLib.VARIANTS.length]);
       const face = await lib.createFace(c, state.name, 0.85);
@@ -2594,7 +2594,7 @@ if (debug) {
     },
     /** Kamera-Attrappe für diesen Tab: eine gemalte Figur, die sich bewegt. Danach laufen Maske und Aufnahme wie am Handy. */
     async fakeCamera(variant = 1, opts) {
-      const fakeLib = await import('./debug-fake.js?v=970f7d38');
+      const fakeLib = await import('./debug-fake.js?v=db5b038f');
       fakeLib.installFakeCamera(variant, opts);
       return true;
     },
