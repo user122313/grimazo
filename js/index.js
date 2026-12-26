@@ -1,9 +1,9 @@
-import { grund } from './grund.js?v=d3826eec';
+import { grund } from './grund.js?v=7b364ddc';
 // Startseite: Code eintippen und zur Handy-Seite springen.
-import { normalizeCode } from './game.js?v=d3826eec';
-import './bewegung.js?v=d3826eec';
-import { zeigeUebersicht } from './spiele.js?v=d3826eec';
-import { lichterStimmen } from './lichter.js?v=d3826eec';
+import { normalizeCode } from './game.js?v=7b364ddc';
+import './bewegung.js?v=7b364ddc';
+import { zeigeUebersicht } from './spiele.js?v=7b364ddc';
+import { lichterStimmen } from './lichter.js?v=7b364ddc';
 
 lichterStimmen(3, true);
 

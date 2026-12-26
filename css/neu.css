@@ -24,4 +24,4 @@ body.mit-grund #s-wait.screen .screen-fuss #btn-redo:not(.flach){color:var(--at)
 /* Fernseher und Laptop */
 .host .auswahl-gross{background:#28282d;color:#fff;box-shadow:none}.host .auswahl-gross img{border-radius:1.2rem}.host .modus-karte .modus-bild,.host .modus-karte[aria-pressed=true] .modus-bild{object-fit:cover;object-position:50% 12%;border-radius:50%}.host h2{text-wrap:balance}
 @media(max-height:700px){#s-quiz.gewaehlt .wette:not([hidden])~#quiz-msg{display:none}}
-.play .r-strafwahl .r-figur{height:10rem}@media(max-height:700px){.play .r-strafwahl .r-figur{height:6.5rem}}
+.play .r-strafwahl .r-figur{height:13.5rem}.play .r-strafwahl .r-figur img[src*=strafe]{object-position:50% 38%}.play .r-strafwahl :is(h2,.r-titel){font-size:clamp(1.5rem,7.4vw,1.85rem)}@media(max-height:700px){.play .r-strafwahl .r-figur{height:6.5rem}}

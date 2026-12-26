@@ -1,9 +1,12 @@
 // Vier Spiele mit einem Baukasten (Samet, 23.12.2026): Denken wir gleich?, Elfmeter, Bieten, Heiße Kartoffel.
 // Reine Spiellogik ohne Bildschirm. rundeStage() liefert je Handy nur, was es sehen darf.
-import { findPlayer, playerById, isOnline, shuffle } from './game.js?v=d3826eec';
-import { endstrafen } from './vorsatz.js?v=d3826eec';
-import { GLEICH, GLEICH_FUSSBALL } from './rundenliste.js?v=d3826eec';
-import { BIETEN_PAKETE, KARTOFFEL_PAKETE, paketeVon } from './pakete.js?v=d3826eec';
+import { findPlayer, playerById, isOnline, shuffle } from './game.js?v=7b364ddc';
+import { endstrafen } from './vorsatz.js?v=7b364ddc';
+import { GLEICH, GLEICH_FUSSBALL } from './rundenliste.js?v=7b364ddc';
+import { BIETEN_PAKETE, KARTOFFEL_PAKETE, paketeVon } from './pakete.js?v=7b364ddc';
+import { duellPaar, zaehlerNeu, elferLeben } from './eins/regeln.js?v=7b364ddc';
+
+export { elferLeben };
 
 /** Spielart in der Lobby → Regelwerk. */
 export const RUNDEN_MODI = { gleich: 'gleich', gleichf: 'gleich', elfer: 'elfer', bieten: 'bieten', kartoffel: 'kartoffel' };
@@ -52,18 +55,19 @@ export function startRunde(room, mode, rng = Math.random, now = Date.now()) {
   const l = endstrafen();
   room.runde = {
     art: RUNDEN_MODI[mode], mode, step: '', n: 0, z: 0, votes: {}, punkte: {}, until: null, result: null, strafe: l[Math.floor(rng() * l.length) % l.length],
-    total: { gleich: 6, elfer: n * (elferLeben(n) - 1) + 1, bieten: 5, kartoffel: 4 }[RUNDEN_MODI[mode]], order: shuffle(room.players.map((p) => p.id), rng),
+    total: { gleich: 6, elfer: n * elferLeben(n) - 1, bieten: 5, kartoffel: 4 }[RUNDEN_MODI[mode]], order: shuffle(room.players.map((p) => p.id), rng),
   };
-  if (room.runde.art === 'elfer') { room.runde.strafe = 'Die denkt ihr euch am Schluss selbst aus.'; room.runde.start = elferLeben(n); room.runde.leben = Object.fromEntries(room.players.map((p) => [p.id, elferLeben(n)])); }
+  if (room.runde.art === 'elfer') { room.runde.strafe = 'Die denkt ihr euch am Schluss selbst aus.'; room.runde.start = elferLeben(n); room.runde.raus = []; room.runde.zaehler = zaehlerNeu(); room.runde.leben = Object.fromEntries(room.players.map((p) => [p.id, elferLeben(n)])); }
   room.runde.paket = mode === 'gleichf' ? 'fussball' : 'alles';
   if (paketeVon(room.runde.art).length && mode !== 'gleichf') { schritt(room.runde, 'paket', PAKET_MS, now); return; } // erst das Thema wählen
   neueRunde(room, rng, now);
 }
 
-/** Elfmeter: drei Leben. Mit zweien wäre es ab fünf Leuten oft vorbei, bevor alle geschossen haben. Wer zuerst keins mehr hat, verliert (Samet, 23.12.2026: vorher „richtig langweilig“). */
-export const elferLeben = () => 3;
+/** Elfmeter: Wer kein Leben mehr hat, ist raus, die anderen spielen weiter bis zum Sieger. So gibt es Platz 1, 2, 3 (Samet, 26.12.2026). */
 const lebenVon = (v, id) => (v.leben && Number.isInteger(v.leben[id]) ? v.leben[id] : v.start || 3);
-const tot = (room) => room.runde.art === 'elfer' && room.players.some((p) => lebenVon(room.runde, p.id) <= 0);
+const lebende = (room) => room.runde.order.filter((id) => playerById(room, id) && lebenVon(room.runde, id) > 0);
+/** Nur noch einer übrig (oder nach 80 Elfmetern: Schluss). */
+const tot = (room) => room.runde.art === 'elfer' && (lebende(room).length < 2 || room.runde.z >= 80);
 
 /** Jede sichtbare Änderung, nach der alte Tipps nicht mehr gelten, zählt n hoch. */
 const schritt = (v, step, ms, now) => { v.step = step; v.n += 1; v.until = ms ? now + ms : null; };
@@ -76,8 +80,8 @@ function neueRunde(room, rng, now) {
     Object.assign(v, { bild, wort, antworten: shuffle(antworten, rng) }); schritt(v, 'tippen', TIPP_MS, now);
   } else if (v.art === 'elfer') {
     // Jeder schießt und hält gleich oft: Der Tormann wandert, damit nicht immer dieselben zwei spielen
-    const i = (v.z - 1) % ids.length, d = 1 + (Math.floor((v.z - 1) / ids.length) % (ids.length - 1));
-    Object.assign(v, { schuetze: ids[i], tormann: ids[(i + d) % ids.length], ecke: null, sagt: null, haelt: null }); schritt(v, 'schuss', ELFER_MS, now);
+    const [s, t] = duellPaar(lebende(room), v.zaehler);
+    Object.assign(v, { schuetze: s, tormann: t, ecke: null, sagt: null, haelt: null }); schritt(v, 'schuss', ELFER_MS, now);
   } else if (v.art === 'bieten') {
     const [bild, wort] = karte(room, v, rng);
     Object.assign(v, { bild, wort, gebot: 0, bieter: null, dran: ids[(v.z - 1) % ids.length], richter: null, zweifler: null, zahl: 0 }); schritt(v, 'bieten', BIETEN_MS, now);
@@ -101,8 +105,7 @@ export function castRunde(room, token, m, now = Date.now(), rng = Math.random) {
     if (v.step === 'paket') { if (w < 0 || w >= paketeVon(v.art).length) return nein; v.votes[ich] = w; return { ok: true }; }
     if (v.step === 'strafwahl') { if (me.name === v.result.verlierer || w !== 0) return nein; v.votes[ich] = 0; return { ok: true }; } // „Strafe steht!“
     if (['tippen', 'nochmal'].includes(v.step)) { if (w < 0 || w >= v.antworten.length) return nein; v.votes[ich] = w; return { ok: true }; }
-    const ecke = ['schuss', 'sagen'].includes(v.step) || (v.step === 'halten' && ich === v.tormann); // 0 links, 1 rechts, 2 Mitte (Samet, 23.12.)
-    if (w < 0 || w > (ecke ? 2 : 1)) return nein;
+    if (w < 0 || w > 1) return nein; // 0 links, 1 rechts (Samet, 26.12.2026: ohne Mitte)
     if (v.step === 'schuss') { if (ich !== v.schuetze) return nein; v.ecke = w; schritt(v, 'sagen', SAGEN_MS, now); return { ok: true }; }
     if (v.step === 'sagen') { if (ich !== v.schuetze) return nein; v.sagt = w; halten(v, now); return { ok: true }; } // laut sagen und antippen, damit es alle sehen
     if (v.step === 'halten') { if (ich === v.schuetze) return nein; if (ich === v.tormann) { if (now < v.sperre) return nein; v.haelt = w; } else v.votes[ich] = w; return { ok: true }; } // Zuschauer rufen: 0 = „Lügt!“, 1 = „Stimmt!“
@@ -184,12 +187,12 @@ export function rundeNext(room, rng = Math.random, now = Date.now()) {
   }
   if (v.step === 'streit') { v.votes = {}; schritt(v, 'nochmal', TIPP_MS, now); return v.step; }
   if (v.step === 'nochmal') { for (const id of Object.keys(v.erste)) if (v.votes[id] === undefined && playerById(room, id)) v.votes[id] = v.erste[id]; gleichEnde(room, now); return v.step; }
-  if (v.step === 'schuss') { v.ecke = Math.floor(rng() * 3) % 3; schritt(v, 'sagen', SAGEN_MS, now); return v.step; }
-  if (v.step === 'sagen') { v.sagt = Math.floor(rng() * 3) % 3; halten(v, now); return v.step; }
+  if (v.step === 'schuss') { v.ecke = Math.floor(rng() * 2) % 2; schritt(v, 'sagen', SAGEN_MS, now); return v.step; }
+  if (v.step === 'sagen') { v.sagt = Math.floor(rng() * 2) % 2; halten(v, now); return v.step; }
   if (v.step === 'halten') {
-    if (v.haelt === null) v.haelt = Math.floor(rng() * 3) % 3;
+    if (v.haelt === null) v.haelt = Math.floor(rng() * 2) % 2;
     const tor = v.ecke !== v.haelt, verl = tor ? v.tormann : v.schuetze, rest = Math.max(0, lebenVon(v, verl) - 1);
-    v.leben[verl] = rest;
+    v.leben[verl] = rest; if (!rest) v.raus.push(verl);
     zeigen(v, { tor, ecke: v.ecke, sagt: v.sagt, haelt: v.haelt, verlierer: name(room, verl), rest }, now); return v.step;
   }
   if (v.step === 'bieten') { // zu langsam: Wer nichts sagt, bietet das Kleinste oder zweifelt
@@ -198,7 +201,7 @@ export function rundeNext(room, rng = Math.random, now = Date.now()) {
   }
   if (v.step === 'beweis') { beweisEnde(room, now); return v.step; }
   if (v.step === 'heiss') { v.verlierer = v.dran; plus(v, v.dran, -1); zeigen(v, { wer: name(room, v.dran), vor: v.karte[0], nach: v.karte[1], trenn: v.karte[3], geschafft: v.geschafft }, now); return v.step; }
-  if (v.step === 'zeigen') { if (v.art === 'elfer' ? tot(room) || v.z >= 60 : v.z >= v.total) ende(room, now, rng); else neueRunde(room, rng, now); return v.step; }
+  if (v.step === 'zeigen') { if (v.art === 'elfer' ? tot(room) : v.z >= v.total) ende(room, now, rng); else neueRunde(room, rng, now); return v.step; }
   if (v.step === 'strafwahl') { strafeFest(room, now); return v.step; }
   return 'lobby';
 }
@@ -218,7 +221,7 @@ function gleichEnde(room, now) {
 
 /** Wer die wenigsten Punkte hat, bekommt die Strafe. Sind mehrere Letzter, entscheidet das Los. Sind alle gleich, bekommt sie keiner. */
 function ende(room, now, rng, ohneStrafe = false) {
-  const v = room.runde; if (v.art === 'elfer') v.punkte = Object.fromEntries(room.players.map((p) => [p.id, lebenVon(v, p.id)])); // am Ende zählen die Leben
+  const v = room.runde; if (v.art === 'elfer') v.punkte = Object.fromEntries(room.players.map((p) => { const i = v.raus.indexOf(p.id); return [p.id, i < 0 ? 100 + lebenVon(v, p.id) : i]; })); // Wer zuerst raus war, steht unten
   const table = room.players.map((p) => ({ name: p.name, points: v.punkte[p.id] || 0 })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'de'));
   const max = table[0].points, min = table[table.length - 1].points, los = max === min ? [] : table.filter((x) => x.points === min).map((x) => x.name), letzte = los.length && !ohneStrafe ? [los[Math.floor(rng() * los.length) % los.length]] : [];
   schritt(v, 'ende', 0, now); v.result = { table, sieger: max > min ? table.filter((x) => x.points === max).map((x) => x.name) : [], los, letzte, strafe: letzte.length ? v.strafe : '' };
@@ -228,10 +231,10 @@ function ende(room, now, rng, ohneStrafe = false) {
 /** Jemand ist gegangen. War er gerade wichtig, beginnt diese Runde neu. */
 export function rundeWeg(room, gone, rng = Math.random, now = Date.now()) {
   const v = room.runde; delete v.votes[gone.id]; delete v.punkte[gone.id]; if (v.leben) delete v.leben[gone.id]; if (v.erste) delete v.erste[gone.id];
-  const warTot = v.art === 'elfer' && v.leben && v.leben[gone.id] === undefined && v.result && v.result.rest === 0 && v.result.verlierer === gone.name;
+  const ersterRaus = v.art === 'elfer' && v.raus[0] === gone.id; if (v.raus) v.raus = v.raus.filter((id) => id !== gone.id);
   if (v.davor && v.davor.id === gone.id) v.davor = null; if (v.einspruch) delete v.einspruch[gone.id];
   v.order = v.order.filter((id) => id !== gone.id);
-  if (v.step === 'zeigen' && warTot) { ende(room, now, rng, true); return; } // Wer mit null Leben geht, beendet das Spiel
+  if (v.art === 'elfer' && !['strafwahl', 'ende'].includes(v.step) && lebende(room).length < 2) { ende(room, now, rng, ersterRaus || !v.raus.length); return; } // keiner mehr zum Schießen da
   if (v.step === 'strafwahl' && v.result.verlierer === gone.name) { v.result = { ...v.schluss, letzte: [], strafe: '' }; v.schluss = null; schritt(v, 'ende', 0, now); return; } // Verlierer weg, keine Strafe mehr
   if (['zeigen', 'strafwahl', 'ende'].includes(v.step)) return;
   if ([v.schuetze, v.tormann, v.dran, v.bieter, v.richter, v.zweifler].includes(gone.id)) { v.z -= 1; neueRunde(room, rng, now); }

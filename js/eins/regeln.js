@@ -13,9 +13,9 @@ export function zieher() {
   };
 }
 /** Schätzen: z = [{ n: Name, zahl }]. Alle gleich weit weg heißt: keiner verliert. */
-export function abstand(z, richtig) {
-  const liste = z.map((x) => ({ ...x, d: Math.abs(x.zahl - richtig) })).sort((a, b) => a.d - b.d), min = liste[0].d, max = liste[liste.length - 1].d;
-  return { liste, verl: max === min ? [] : liste.filter((x) => x.d === max).map((x) => x.n), best: liste.filter((x) => x.d === min).map((x) => x.n), genau: liste.filter((x) => x.d === 0).map((x) => x.n) };
+export function abstand(z, richtig, wieViele = 1) { // wieViele 2: auch der Vorletzte verliert, außer er ist gleichzeitig der Beste
+  const liste = z.map((x) => ({ ...x, d: Math.abs(x.zahl - richtig) })).sort((a, b) => a.d - b.d), min = liste[0].d, max = liste[liste.length - 1].d, ab = liste[liste.length - wieViele].d, grenze = ab > min ? ab : max;
+  return { liste, verl: max === min ? [] : liste.filter((x) => x.d >= grenze).map((x) => x.n), best: liste.filter((x) => x.d === min).map((x) => x.n), genau: liste.filter((x) => x.d === 0).map((x) => x.n) };
 }
 /** Zufallszahl zum Durchrattern: jede Größe von 0 bis zu Milliarden gleich oft. Bei Jahren irgendeins von 1 bis 2999. */
 export function wild(jahr, zufall = Math.random) { if (jahr) return 1 + Math.floor(zufall() * 2999); const g = Math.floor(zufall() * 11); return g ? Math.floor(10 ** (g - 1) * (1 + zufall() * 9)) : 0; }
@@ -38,6 +38,15 @@ export function minderheit(stimmen) { const g = gruppen(stimmen); return g.lengt
 export function gleiche(stimmen) { const g = gruppen(stimmen), m = g[0].wer.length; return m < 2 ? [] : g.filter((x) => x.wer.length === m).flatMap((x) => x.wer); }
 /** Elfmeter: Jeder schießt und hält gleich oft, der Tormann wandert. z zählt ab 1. */
 export function paarung(l, z) { const i = (z - 1) % l.length, d = 1 + (Math.floor((z - 1) / l.length) % (l.length - 1)); return [l[i], l[(i + d) % l.length]]; }
+/** Elfmeter mit Ausscheiden: Wer schießt und wer hält als Nächstes? lebende: noch dabei, in Sitzreihenfolge. zaehler merkt sich, wer wie oft dran war, und wird hier weitergezählt. */
+export const zaehlerNeu = () => ({ s: {}, t: {}, p: {} });
+export function duellPaar(lebende, zaehler) {
+  const { s, t, p } = zaehler, k = lebende.length, wie = (o, x) => o[x] || 0, sorte = (l, ...f) => l.map((x) => ({ x, w: f.map((g) => g(x)) })).sort((a, b) => { const i = a.w.findIndex((v, j) => v !== b.w[j]); return i < 0 ? 0 : a.w[i] - b.w[i]; })[0].x;
+  const S = sorte(lebende, (x) => wie(s, x), (x) => wie(s, x) + wie(t, x)), ab = lebende.indexOf(S), T = sorte(lebende.filter((x) => x !== S), (x) => wie(t, x), (x) => wie(p, S + '>' + x), (x) => (lebende.indexOf(x) - ab + k) % k);
+  s[S] = wie(s, S) + 1; t[T] = wie(t, T) + 1; p[S + '>' + T] = wie(p, S + '>' + T) + 1; return [S, T];
+}
+/** Alle spielen bis zum Sieger weiter. Bei vielen Leuten weniger Leben, sonst dauert es ewig: zusammen höchstens Leute mal Leben minus eins Elfmeter. */
+export const elferLeben = (n) => (n <= 3 ? 3 : n <= 5 ? 2 : 1);
 /** Teams: abwechselnd schießt jedes Team, in jedem Team kommt jeder dran. */
 export function teamPaarung(a, b, z) { const r = Math.floor((z - 1) / 2), [s, t] = z % 2 ? [a, b] : [b, a]; return [s[r % s.length], t[(r + (z % 2)) % t.length]]; }
 /** Schluss: wer am schlechtesten steht. viel = viele Punkte sind schlecht. Alle gleich: keiner. */
@@ -45,3 +54,14 @@ export function letzte(punkte, viel) { const w = Object.values(punkte), s = viel
 export function erste(punkte, viel) { const w = Object.values(punkte), g = viel ? Math.min(...w) : Math.max(...w); return Object.keys(punkte).filter((n) => punkte[n] === g); }
 /** In der letzten Runde keine Strafe, die eine nächste Runde braucht. */
 export const brauchtRunde = (text) => /Runde lang|Runden|nächsten? (Runde|Strafe|Auflösung)|nächste Runde|der Nächste verliert/.test(text);
+/** Gestoppt in Millisekunden → Sekunden auf zwei Stellen, wie es am Bildschirm steht. So stimmen Anzeige und Rangliste überein. */
+export const sekunden = (ms) => Math.round(ms / 10) / 100;
+/** Reine Rechnung (getestet in eins.test.mjs): Stille vorne und hinten weg, gleich laut. null = da war nichts. */
+export function zuschneiden(x, rate) {
+  const f = Math.max(1, Math.round(rate * 0.02)), l = []; for (let i = 0; i + f <= x.length; i += f) { let s = 0; for (let k = i; k < i + f; k++) s += x[k] * x[k]; l.push(Math.sqrt(s / f)); }
+  const max = Math.max(0, ...l); if (max < 0.006) return null; const laut = l.map((v) => v > max * 0.1), a = laut.indexOf(true), b = laut.lastIndexOf(true); if (b - a < 6) return null; // unter 0,12 s: nur ein Knacksen
+  const von = Math.max(0, a * f - Math.round(rate * 0.06)), bis = Math.min(x.length, (b + 1) * f + Math.round(rate * 0.1)), o = x.slice(von, bis); let sp = 0; for (const v of o) sp = Math.max(sp, Math.abs(v));
+  const g = Math.min(12, 0.9 / sp, 0.2 / (max * 0.7)), r = Math.min(Math.round(rate * 0.012), o.length >> 1); for (let i = 0; i < o.length; i++) o[i] *= g * Math.min(1, i / r, (o.length - 1 - i) / r); return o;
+}
+/** Fertige Sätze der App-Stimme: Dateiname aus dem Text. */
+export const kurzname = (t) => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

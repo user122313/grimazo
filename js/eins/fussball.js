@@ -1,20 +1,20 @@
 // Drei Spiele, die nur mit Fußball gehen (Samet, 25.12.2026): Wer ist der Profi?, Zwei Vereine, Blinde Top 5. Am Ende jeder Runde steht immer eine Strafe.
-import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, strafwahl, endstand, kasten, wumm, puls, buzzer } from './kern.js?v=d3826eec';
-import { ZWEI_VEREINE, PROFIS, TOP5_FRAGE } from './fussballinhalt.js?v=d3826eec';
-import { misch, zieher } from './regeln.js?v=d3826eec';
+import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, strafwahl, endstand, kasten, wumm, puls, buzzer } from './kern.js?v=7b364ddc';
+import { PROFI, VEREINE } from './themen.js?v=7b364ddc';
+import { misch, zieher } from './regeln.js?v=7b364ddc';
 
-const karten = (themen) => Object.fromEntries(themen.map((t) => [t, PROFIS[t]])), ohne = (l, n) => l.filter((x) => x !== n);
+const karten = (themen) => Object.fromEntries(themen.map((t) => [t, PROFI[t].l])), ohne = (l, n) => l.filter((x) => x !== n);
 /** Erst Spannung, dann kurz Stille, dann die Auflösung. */
 function gleich(text, weiter) { zeig([el('h1', 'eng', text)], [], { nacht: true, zurueck: false }); ton('puls', 0.6); puls(0.7); spaeter(weiter, ruhig() ? 500 : 1900); }
 
 // ---------- Wer ist der Profi? ----------
-const FRAGEN = 10, ziehProfi = zieher();
+const ziehProfi = zieher();
 export function profi(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), l = misch(o.namen); let nr = 0, P, wer;
   const runde = () => { P = l[nr % l.length]; nr++; gib(P, `Runde ${nr} von ${o.runden}. ${P} wird ein Fußballer.`, waehlen); };
   const waehlen = () => {
     const drei = []; while (drei.length < 3) { const k = ziehProfi(karten(o.themen)).karte; if (!drei.includes(k)) drei.push(k); }
-    const g = el('div', 'arten'); for (const n of drei) g.append(kn(n, 'wahl', () => { wer = n; fragen(FRAGEN); }));
+    const g = el('div', 'arten'); for (const n of drei) g.append(kn(n, 'wahl', () => { wer = n; fragen(o.extra || 10); }));
     zeig([el('p', '', `Nur für ${P}`), el('h1', '', 'Wer willst du sein?'), g, el('p', '', 'Nimm einen, den du gut kennst.')], [kn('Drei andere', 'leise', waehlen)]);
   };
   function fragen(n) {
@@ -42,8 +42,8 @@ export function vereine(o) {
   const runde = () => { nr++; drin = misch(o.namen); zeig([figur('vereine'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', 'Alle sind in Gefahr'), el('p', '', 'Wer richtig ruft, ist sicher. Der Letzte kriegt die Strafe.')], [kn('Erste zwei Vereine', 'p', paar)]); };
   const paar = () => aufNull(drin.length === 2 ? `${drin[0]} gegen ${drin[1]}` : 'Gleich kommen zwei Vereine', zeigen, 1);
   function zeigen() {
-    V = ziehPaar({ alle: ZWEI_VEREINE }).karte; const p = el('div', 'paar'); p.append(el('div', 'a', V[0]), el('span', '', 'und'), el('div', 'b', V[1]));
-    const u = uhr(25000, () => loesung(false), 5); zeig([el('p', '', drin.length === 2 ? 'Finale!' : `Noch ${drin.length} in Gefahr`), el('h2', '', 'Wer war bei beiden?'), p, u.kiste], [kn('Gerufen!', 'p', () => loesung(true))]); u.los(); ton('auf');
+    V = ziehPaar({ alle: VEREINE }).karte; const p = el('div', 'paar'); p.append(el('div', 'a', V[0]), el('span', '', 'und'), el('div', 'b', V[1]));
+    const u = uhr((o.extra || 25) * 1000,() => loesung(false), 5); zeig([el('p', '', drin.length === 2 ? 'Finale!' : `Noch ${drin.length} in Gefahr`), el('h2', '', 'Wer war bei beiden?'), p, u.kiste], [kn('Gerufen!', 'p', () => loesung(true))]); u.los(); ton('auf');
   }
   function loesung(gerufen) {
     const g = el('div', 'rang'); V[2].forEach((x) => { const r = el('div', 'r'); r.append(el('b', '', x)); g.append(r); }); ton(gerufen ? 'schock' : 'verloren2');
@@ -61,7 +61,7 @@ export function vereine(o) {
 const ziehThema = zieher();
 export function top5(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), l = misch(o.namen); let nr = 0, start = 0, platz, fuenf, i, frage, setzer;
-  const runde = () => { nr++; const t = ziehThema({ alle: o.themen }).karte; frage = TOP5_FRAGE[t]; fuenf = misch(PROFIS[t]).slice(0, 5); platz = Array(5).fill(null); setzer = []; i = 0;
+  const runde = () => { nr++; const t = ziehThema({ alle: o.themen }).karte; frage = PROFI[t].frage; fuenf = misch(PROFI[t].l).slice(0, 5); platz = Array(5).fill(null); setzer = []; i = 0;
     zeig([figur('top5'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', frage), el('p', '', 'Fünf Namen kommen einzeln. Wer dran ist, setzt sofort. Tauschen geht nicht.')], [kn(`${l[start % l.length]} fängt an`, 'p', setzen)]); ton('auf', 0.7); };
   const tafel = (tippen) => { const g = el('div', 'tafel'); platz.forEach((x, k) => { const b = x ? el('div', 'platz voll') : kn('', 'platz', () => tippen(k)); if (!x) b.setAttribute('aria-label', 'Platz ' + (k + 1)); b.append(el('b', '', String(k + 1)), el('span', '', x ? x.name : 'frei')); if (x) b.append(el('small', '', x.wer)); g.append(b); }); return g; };
   function setzen() {

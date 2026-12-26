@@ -1,10 +1,10 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=d3826eec';
-import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=d3826eec';
-import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=d3826eec';
-import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=d3826eec';
-import { EDITIONS, WORDS } from './words.js?v=d3826eec';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=7b364ddc';
+import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=7b364ddc';
+import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=7b364ddc';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=7b364ddc';
+import { EDITIONS, WORDS } from './words.js?v=7b364ddc';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;
@@ -29,7 +29,7 @@ export const QUIZ_MODES = ['wer', 'eo', 'jahr'];
 export const ERZAEHLEN = [
   'Erzähl, was wirklich passiert ist. Die anderen dürfen dazwischenreden.',
   'Erzähl die Geschichte in genau drei Sätzen.',
-  'Sag, wer in Wahrheit schuld war.',
+  'Sag, ob die anderen recht haben. Und wenn nicht, warum.',
   'Der links von dir erzählt es. Du darfst nur „Stimmt“ oder „Stimmt nicht“ sagen.',
   'Zeig ein Foto von 2026 her, das dazu passt. Du suchst es aus.',
   'Sag, was du 2027 anders machst. Die anderen entscheiden, ob sie dir glauben.',
@@ -49,7 +49,7 @@ export const STRAFEN_STUFEN = [
   [ // zum Aufwärmen
     'Mach jetzt die hässlichste Grimasse. Das Foto ist bis morgen dein Sperrbildschirm.',
     'Die Runde stellt dich in eine Pose. So bleibst du bis zur nächsten Auflösung.',
-    'Du darfst erst wieder sitzen, wenn der Nächste verliert.',
+    'Steh auf. Du darfst erst wieder sitzen, wenn der Nächste verliert.',
     'Bis zur nächsten Auflösung darfst du nur flüstern.',
     'Du bekommst einen Schatten. Einer macht dir zehn Minuten lang alles nach.',
     'Die Runde sucht dir den schlechtesten Platz im Raum. Dort sitzt du bis zum Ende.',
@@ -57,7 +57,7 @@ export const STRAFEN_STUFEN = [
   [ // jetzt wird es peinlich
     'Die Runde gibt dir einen neuen Namen. So heißt du bis zum Ende des Abends.',
     'Fenster auf und raus rufen: „Ich habe bei GRIMAZO verloren!“ Nach 22 Uhr nur flüstern.',
-    'Jeder stellt dir eine Frage. Du antwortest ehrlich. Einmal darfst du passen.',
+    'Jeder stellt dir eine Frage. Du antwortest ehrlich. Nichts Privates, einmal passen.',
     'Spiel deinen peinlichsten Moment vom letzten Jahr nach. Mit Ton.',
     'Mach einen aus der Runde nach, bis alle erraten, wer es ist.',
     'Die Runde verbietet dir ein Wort. Sagst du es heute noch, gibt es die nächste Strafe.',
@@ -84,7 +84,7 @@ export const STRAFEN_BESTE = [
   'Jeder darf heute einmal „Stopp“ rufen. Dann frierst du ein, bis er „Weiter“ sagt.',
   'Die Runde gibt dir einen neuen Namen. So heißt du bis zum Ende des Abends.',
   'Fenster auf und raus rufen: „Ich habe bei GRIMAZO verloren!“ Nach 22 Uhr nur flüstern.',
-  'Jeder stellt dir eine Frage. Du antwortest ehrlich. Einmal darfst du passen.',
+  'Jeder stellt dir eine Frage. Du antwortest ehrlich. Nichts Privates, einmal passen.',
   'Mach einen aus der Runde nach, bis alle erraten, wer es ist.',
   'Geh vor die Tür. Die Runde denkt sich deine Strafe aus, solange du weg bist.',
   'Die Runde macht jetzt ein Foto von dir. Es ist eine Woche lang dein Sperrbildschirm.',
@@ -332,7 +332,7 @@ export const REGELN = {
   falsch: ['Alle sehen dasselbe Wort, z. B. „Pizza“. Nur einer sieht keins.', 'Reihum sagt jeder ein Wort dazu, z. B. „Käse“. Der Falsche blufft.', 'Dann streitet ihr: Wer hat nur so getan?'],
   gleich: ['Ein Bild und ein Wort kommen, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
   gleichf: ['Ein Fußball-Wort kommt, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
-  elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Das Duell kostet ein Leben. Wer zuerst keins mehr hat, verliert. Seine Strafe denkt ihr euch selbst aus.'],
+  elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Das Duell kostet ein Leben. Ohne Leben bist du raus, die anderen spielen weiter. Wer zuerst raus ist, kriegt eure Strafe.'],
   bieten: ['Ihr wählt ein Paket, z. B. Essen. Dann kommt ein Thema wie „Pizzasorten“.', 'Reihum bietet ihr höher: „Ich nenne 6!“', 'Glaubst du es nicht? „Beweis es!“ Dann hat er 30 Sekunden, ein Dritter zählt.'],
   kartoffel: ['Da steht ein Anfang, z. B. „Salz und …“.', 'Sag laut, was fehlt, und gib die Kartoffel weiter. Manchmal darfst du sie werfen.','Wer sie hat, wenn die Zeit aus ist, verliert. Wann, weiß keiner.'],
   karte: ['Du bekommst das Gesicht von einem Freund und einen geheimen Auftrag.', 'Du spielst ihn 15 Sekunden lang nach.', 'Alle schauen die Clips und geben Punkte.'],

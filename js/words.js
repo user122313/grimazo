@@ -38,7 +38,7 @@ export const WORDS = {
     'Baumgartner', 'Salah', 'Saka', 'De Bruyne', 'Van Dijk', 'Pedri', 'Griezmann', 'Kimmich', 'Kroos', 'Reus', 'Zidane', 'Beckham', 'Ronaldinho', 'Buffon', 'Ibrahimović', 'Son',
   ],
   fussball: [
-    'Elfmeter', 'Abseits', 'Rote Karte', 'Eckball', 'Freistoß', 'Torwart', 'Fallrückzieher', 'Kopfball', 'Schiedsrichter',
+    'Elfmeter', 'Abseits', 'Rote Karte', 'Eckball', 'Freistoß', 'Tormann', 'Fallrückzieher', 'Kopfball', 'Schiedsrichter',
     'Champions League', 'Weltmeisterschaft', 'Derby', 'Eigentor', 'Hattrick', 'Nachspielzeit', 'Kapitänsbinde',
     'Trikottausch', 'Videobeweis', 'Elfmeterschießen', 'Fangesang', 'Auswechslung', 'Gelbe Karte', 'Flanke',
     'Beinschuss', 'Torjubel', 'Pfosten', 'Transfer',

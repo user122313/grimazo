@@ -26,7 +26,7 @@ input{width:100%;min-width:0;font:700 1.15rem Gabarito,sans-serif;color:var(--he
 .zaehl{flex:1;min-height:9rem;font-size:2rem;border-radius:2.4rem}
 .wort{min-height:13rem;border-radius:2.2rem;background:linear-gradient(160deg,rgba(205,205,208,1.00),rgba(41,41,44,1.00));display:grid;place-items:center;padding:1.2rem;font-size:1.3rem;font-weight:800;touch-action:none}.wort strong{font-size:2.3rem;font-weight:900;letter-spacing:-.03em;line-height:1.05;overflow-wrap:anywhere}
 body.nacht{background:rgba(20,20,23,1.00)}.nacht p{color:rgba(205,205,208,1.00)}
-.auf{animation:auf .5s cubic-bezier(.16,1.3,.3,1) both}@keyframes auf{from{opacity:0;transform:scale(.7)}}.eng{animation:eng .62s ease-in-out infinite}@keyframes eng{50%{transform:scale(1.06)}}
+.auf{animation:auf .5s cubic-bezier(.16,1.3,.3,1) both}@keyframes auf{from{opacity:0;transform:translateY(.7rem) scale(.9)}}.eng{animation:eng .566s ease-out infinite}@keyframes eng{0%,24%,100%{transform:none}9%{transform:scale(1.07)}38%{transform:scale(1.03)}}
 @media(max-height:680px){.zahl{font-size:4rem}.band{height:5.6rem}.wort{min-height:10rem}#b{gap:.6rem}#b>.mitte{gap:.6rem}.karte{height:8.5rem}.seite{gap:.45rem;padding-block:.8rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ch{background:rgba(22,22,25,0.40);color:var(--leise)}.ch.an{background:linear-gradient(var(--ak),var(--ak));color:var(--hell)}
@@ -56,7 +56,7 @@ body.nacht{background:rgba(20,20,23,1.00)}.nacht p{color:rgba(205,205,208,1.00)}
 textarea{width:100%;min-height:7rem;resize:none;font:700 1.25rem/1.3 Gabarito,sans-serif;color:var(--hell);background:rgba(22,22,25,0.45);border:0;border-radius:1.6rem;padding:1rem 1.2rem;outline:0}textarea:focus{box-shadow:0 0 0 2px var(--rosa)}textarea::placeholder{color:rgba(205,205,208,1.00)}
 .wahlwort{display:grid;place-items:center;min-height:3.2rem;border-radius:1.4rem;background:rgba(22,22,25,0.40);font-weight:800;padding:.4rem;overflow-wrap:anywhere}.namen .wahl,.arten .wahl{min-height:3.8rem;white-space:normal}
 .paar{display:grid;gap:.5rem;justify-items:stretch}.paar div{border-radius:1.8rem;padding:1.3rem 1.1rem;font-size:1.45rem;font-weight:900;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}.paar .a{background:linear-gradient(var(--ak),var(--ak))}.paar .b{background:linear-gradient(rgba(205,205,208,1.00),rgba(205,205,208,1.00))}.paar span{font-weight:700;color:var(--leise)}
-.heiss{flex:0 1 13rem;min-height:5rem;border-radius:2.2rem;overflow:hidden;animation:eng .62s ease-in-out infinite;-webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000 55%,transparent);mask-image:radial-gradient(70% 60% at 50% 45%,#000 55%,transparent)}.heiss img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}#gesagt{flex:0 1 11rem;min-height:7rem;font-size:1.7rem}
+.heiss{flex:0 1 13rem;min-height:5rem;border-radius:2.2rem;overflow:hidden;-webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000 55%,transparent);mask-image:radial-gradient(70% 60% at 50% 45%,#000 55%,transparent)}.heiss img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}#gesagt{flex:0 1 11rem;min-height:7rem;font-size:1.7rem}
 .rang.worte .r{grid-template-columns:auto 1fr}.rang.worte .r span{text-align:right;font-size:1.05rem}
 /* Elfmeter-Bühne aus drama.css: hier fehlen runde.css und style.css, deshalb die Grundlagen */
 #b.voll{padding:0;max-width:none}.stadion{--display:Gabarito,system-ui,sans-serif;--text:Gabarito,system-ui,sans-serif;--papier:#fff6e5;position:fixed;inset:0}.stadion .r-uhr{display:none}.stadion .r-ecke{display:grid;border:0;box-shadow:none;color:#fff6e5}.stadion .r-antwort{display:grid;place-items:center;border-radius:1.6rem;font-size:1.22rem}
@@ -109,10 +109,10 @@ body.bunt{--grund:var(--ak);--hell:var(--at);--leise:var(--at);--karte:#0e0e10;-
 /* ===== Adrenalin (Samet, 25.12.2026: „viel emotionaler … viel Adrenaliner“) ===== */
 body.nacht{--licht:color-mix(in srgb,var(--ak) 55%,transparent);--lx:50vw!important;--ly:58vh!important}body.nacht::before{animation:schlag var(--takt,1s) ease-out infinite}@keyframes schlag{0%{scale:.82;opacity:.5}14%{scale:1.18;opacity:1}30%{scale:.95;opacity:.7}42%{scale:1.08;opacity:.9}100%{scale:.82;opacity:.5}}
 .beben{animation:beben .5s cubic-bezier(.2,.8,.3,1)}@keyframes beben{12%{transform:translate(-.55rem,.3rem)}28%{transform:translate(.45rem,-.25rem)}46%{transform:translate(-.28rem,.12rem)}68%{transform:translate(.14rem,0)}}
-body::after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:var(--ak)}body[data-flut=rot]::after{background:radial-gradient(circle at 50% 60%,transparent 10%,#f01a30)}body[data-flut=hell]::after{background:radial-gradient(circle at 50% 55%,#fff,transparent 75%)}body.flut::after{animation:flut .75s ease-out}@keyframes flut{from{opacity:.75}to{opacity:0}}
-.knall{animation:knall .5s cubic-bezier(.16,1.4,.3,1)}@keyframes knall{from{opacity:0;transform:scale(2.4)}}.still{opacity:.3}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;background:var(--ak)}body[data-flut=rot]::after{background:radial-gradient(circle at 50% 60%,transparent 10%,#f01a30)}body[data-flut=hell]::after{background:radial-gradient(circle at 50% 55%,#fff,transparent 75%)}body.flut::after{animation:flut .75s ease-out}@keyframes flut{from{opacity:.75}to{opacity:0}}
+.knall{animation:knall .5s cubic-bezier(.16,1.4,.3,1)}@keyframes knall{from{opacity:0;transform:scale(1.5)}}.still{opacity:.3}
 .r.kracht{animation:kracht .55s cubic-bezier(.16,1.3,.3,1) both}@keyframes kracht{from{opacity:0;transform:translateY(-2.5rem) scale(.8)}}
-body.eile::after{opacity:1;background:none;box-shadow:inset 0 0 5rem .6rem #f01a30;animation:eile 1s ease-in-out infinite}@keyframes eile{50%{opacity:.35}}
+body.eile::after{z-index:5;opacity:1;background:none;box-shadow:inset 0 0 5rem .6rem #f01a30;animation:eile 1s ease-in-out infinite}@keyframes eile{50%{opacity:.35}}
 .bild img{animation:nah 1.1s cubic-bezier(.16,1,.3,1)}@keyframes nah{from{scale:1.22}}
 #b button{transition:transform .12s,filter .12s}#b button:active{transform:scale(.94);filter:brightness(1.25)}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important;transition:none!important}body.eile::after{opacity:.6}}
@@ -130,3 +130,50 @@ body[data-spiel=profi]:not(.bunt) .logo{text-shadow:0 0 .35rem rgba(0,0,0,.75),0
 #b .einst{display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem .6rem;min-height:2.75rem;align-items:center;font-size:1rem;padding:.2rem}.einst u{color:#fff;text-underline-offset:.2em}
 .codefeld input{text-align:center;font-size:1.6rem;font-weight:800;letter-spacing:.25em;text-transform:uppercase}#b .eigene button{width:100%;margin-top:.7rem;background:#fff;color:#151517}
 @media(max-height:700px){#b.blatt .regeln.kurz li{padding:.4rem .8rem;font-size:.95rem}#b.blatt>.mitte{gap:.5rem}}
+/* Spielblatt mit offenen Themen (Samet, 25.12.2026: „man sieht es nicht so richtig“). Oben Art und Themen zum Scrollen, unten fest: Spieler und Start. */
+#b.blatt h2{font-size:1.1rem;font-weight:800;margin:.35rem 0 0;text-align:left}#b.blatt .worum{margin:-.45rem 0 0;color:#e8e8ee;font-weight:600}
+#b.blatt.offen .kopfbild{flex:0 0 7.4rem}#b.blatt.offen .kopfbild img{object-position:50% 30%}#b.blatt.offen h1{font-size:2rem}#b.blatt.offen>.mitte{flex:1 1 0!important;padding-top:0;justify-content:flex-start;gap:.5rem;padding-bottom:1.2rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6rem),transparent)}
+.regeln[hidden]{display:none}
+.modus{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45rem}#b .modus .ch{min-height:3.1rem;padding:.3rem .45rem;border-radius:1.2rem;font-size:1.02rem;line-height:1.1}#b .modus .ch:not(.an){color:#fff}.modus b,.modus small{display:block}.modus small{font-size:.85rem;opacity:.8}#b .modus .ch:disabled{opacity:.45}#b .modus:has(>:nth-child(4)) .ch{font-size:.95rem;padding-inline:.25rem}
+.modussatz{font-size:1rem;line-height:1.25;margin:0!important;min-height:1.25em;text-align:left}
+.themen{display:grid;gap:.45rem}.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}#b .thema{display:flex;flex-direction:column;justify-content:center;gap:.15rem;min-height:4.1rem;padding:.55rem .8rem;border-radius:1.3rem;text-align:left;background:var(--karte);color:#fff;min-width:0}#b .thema b{font-size:1.08rem;line-height:1.1;font-weight:800}#b .thema small{font-size:.92rem;line-height:1.2;font-weight:600;color:#c4c4ce;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#b .thema.an{background:var(--ak);color:var(--at)}#b .thema.an small{color:inherit;opacity:.85}#b.blatt.offen>.einst{min-height:2.75rem;margin:-.35rem 0}
+#b h2+.zeile .ch{min-height:3.1rem}#b h2+.zeile .ch:not(.an){color:#fff}
+@media(max-height:700px){#b.blatt.offen .kopfbild{flex-basis:4.6rem}#b.blatt.offen h1{font-size:1.6rem}#b.blatt.offen .worum{display:none}#b .thema{min-height:3.5rem;padding:.35rem .7rem}#b.blatt.offen{gap:.45rem}#b.blatt.offen>.mitte{gap:.35rem}#b.blatt.offen h2{margin-top:.1rem}}
+/* Jeder neue Bildschirm kommt gleich herein: kurz von unten, nacheinander, kein harter Schnitt. Eigene Auftritte (auf, knall, Bild) gehen vor. */
+@media(prefers-reduced-motion:no-preference){:where(#b>.mitte>*,#b>.mitte>.fkarte>*){animation:da .36s cubic-bezier(.2,.9,.25,1) backwards}:where(#b>.mitte>:nth-child(2)){animation-delay:.04s}:where(#b>.mitte>:nth-child(3)){animation-delay:.08s}:where(#b>.mitte>:nth-child(n+4)){animation-delay:.12s}:where(#b>button){animation:blende .3s ease-out backwards}}
+@keyframes da{from{opacity:0;transform:translateY(.9rem)}}@keyframes blende{from{opacity:.25}}
+.dreht{font-variant-numeric:tabular-nums}
+#b.blatt.offen>.mitte>*{flex:none}
+/* Heiße Kartoffel: Bild und Knopf bleiben stehen, egal wie lang der Text ist */
+.mitte:has(>.heiss) h1{min-height:2.15em;display:grid;place-items:center}.mitte:has(>.heiss) .hinweis{min-height:2.75em}
+/* Bumm: großes Bild, sofort da */
+.bild.f-bumm{flex:0 1 27rem;margin-bottom:-1.2rem;animation:none}.f-bumm img{object-position:50% 12%}
+#b .ch,#b .thema b{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+/* Prüfung 25.12.2026: keine Linien am Bildrand, Platz für große Wörter, Kopf im Spielblatt ohne Knöpfe auf Gesichtern */
+.bild{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}.bild img{width:calc(100% + 4px);max-width:none;margin-left:-2px}
+#b>.mitte{margin-inline:-1.1rem;padding-inline:1.1rem}
+.f-sieger{position:relative}.f-sieger::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 62% 78% at 50% 62%,transparent 60%,var(--ak));mix-blend-mode:color;pointer-events:none}
+.strafe.droht{background:color-mix(in srgb,var(--rot) 24%,#17171a);font-size:1.15rem}.strafe.droht b{color:#ff8794}
+.kopf.titel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;flex:none}#b .kopf.titel h1{font-size:1.3rem!important;line-height:1.05;text-align:center;text-wrap:balance;margin:0}#b .kopf.titel button.leise{background:var(--karte);color:#fff;border-radius:1.4rem;padding-inline:.9rem}.kopf.titel>:last-child{min-width:4.6rem}
+#b.blatt .kopfbild{margin:-.3rem 0 -.6rem;display:grid;justify-items:center;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000 55%,transparent);mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000 55%,transparent)}
+.mitte:has(h2.auf) .arten{gap:.35rem}
+#b.blatt .kopfbild img{width:min(15rem,70vw);height:7.6rem;object-position:50% 42%}#b.blatt:not(.offen) .kopfbild,#b.blatt.offen .kopfbild{flex:0 0 7.6rem}@media(max-height:700px){#b.blatt.offen .kopfbild,#b.blatt:not(.offen) .kopfbild{flex-basis:4.8rem}#b.blatt .kopfbild img{height:4.8rem;width:10rem}}
+#b.blatt .worum{margin-top:0}#b.blatt.offen .worum:has(~.themen:not(:empty)){display:none}
+#b.blatt .kopfbild{-webkit-mask-image:none;mask-image:none}#b.blatt .kopfbild img{margin:0;-webkit-mask-image:radial-gradient(ellipse 50% 58% at 50% 42%,#000 50%,transparent);mask-image:radial-gradient(ellipse 50% 58% at 50% 42%,#000 50%,transparent)}
+@media(min-height:701px){#b.blatt.offen .kopfbild{flex-basis:6.6rem}#b.blatt.offen .kopfbild img{height:6.6rem;width:14rem}}
+@media(max-height:700px){#b.blatt.offen .kopfbild:has(~.mitte>.themen:not(:empty)){display:none}.mitte:has(>h2.auf){gap:.35rem!important}.mitte:has(>h2.auf) .art{padding-block:.45rem}}
+.mitte:has(>h1:only-child){overflow:visible}
+/* ===== 26.12.2026: Symbole auf den Themen, Plätze beim Elfmeter, drei neue Spiele ===== */
+.mitbild{display:flex;align-items:center;gap:.5rem;min-width:0}.mitbild img{flex:none;width:2.1rem;height:2.1rem;object-fit:contain;margin:-.2rem 0 -.1rem -.15rem}.mitbild b{min-width:0}
+body[data-spiel=lippen]{--ak:#ff5fa2}body[data-spiel=rueck]{--ak:#d4a5ff}body[data-spiel=punkt]{--ak:#a8ecff}
+.plaetze .r{grid-template-columns:2.6rem minmax(0,1fr) auto;align-items:center}.medaille{position:relative;display:grid;place-items:center;height:2.4rem;font-style:normal;font-weight:900;font-size:1.2rem}.medaille img{position:absolute;inset:-.25rem 0 0;width:100%;height:calc(100% + .3rem);object-fit:contain}.medaille img~span{position:relative;top:.5rem;font-size:.95rem!important;color:#151517}
+.plaetze .r:first-child{background:#fff;color:#151517;--leise:#44444c}.plaetze .r:first-child b{font-size:1.4rem}
+.mitte:has(.plaetze>:nth-child(6)) .medaille{height:1.75rem;font-size:1.05rem}.mitte:has(.plaetze>:nth-child(6)) .medaille img~span{top:.35rem;font-size:.75rem!important}
+.scheibe{--laut:0;position:relative;flex:0 1 15rem;aspect-ratio:1;min-height:9rem;max-width:100%;align-self:center;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,var(--ak) 0 34%,#0e0e10 35% 37%,color-mix(in srgb,var(--ak) 26%,#1a1a1e) 38% 52%,#101013 53% 55%,color-mix(in srgb,var(--ak) 20%,#1a1a1e) 56%);box-shadow:0 0 calc(1.5rem + var(--laut)*5rem) color-mix(in srgb,var(--ak) calc(25% + var(--laut)*60%),transparent);transition:box-shadow .08s linear}
+.scheibe img{width:38%;height:38%;object-fit:contain}.scheibe.live{scale:calc(1 + var(--laut)*.12);transition:scale .08s linear,box-shadow .08s linear}.scheibe.dreht{animation:zurueck var(--dauer,2s) linear}@keyframes zurueck{to{rotate:-540deg}}
+.mitte:has(>.scheibe){overflow:visible}#b button.kurz{flex:0 0 8.5rem;min-height:0}
+#b button.stopp{font-size:3rem;font-weight:900}
+@media(max-width:385px){.mitbild{gap:.35rem}.mitbild img{width:1.85rem;height:1.85rem}#b .mitbild b{font-size:.98rem}}
+.spiel:not(.gross):nth-child(even):is(:last-child,:not(:has(+.spiel))){grid-column:1/-1}/* bleibt am Ende eins allein, wird es breit statt ein Loch zu lassen */
+.f-lauschen{flex:0 1 24rem}.f-lauschen.dreht img{animation:lauscht .9s ease-in-out infinite alternate}@keyframes lauscht{to{scale:1.05}}body:has(.f-lauschen.dreht){--takt:.45s}

@@ -1,7 +1,7 @@
 // Host-Seite (Laptop/TV): Raum öffnen, Lobby zeigen, Runde starten.
 // Der Host ist die Mitte des Sterns. Er hält den Spielstand und alle Selfies im Speicher
 // dieses Browser-Tabs. Nichts davon geht an einen Server.
-import { KOMMT } from './spiele.js?v=d3826eec';
+import { KOMMT } from './spiele.js?v=7b364ddc';
 import {
   PROTOCOL, MIN_PLAYERS, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
   canStart, start, GESICHT_MODES, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
@@ -13,22 +13,22 @@ import {
   castBet, useJoker, afterReveal, voteLeft, VOTE_MS, startRueckblick, rueckWeiter, hatRueckblick,
   REGELN, brauchtRegeln, startRegeln, gelesen, regelnStatus, regelnFertig, WORT_RUNDEN,
   castFalsch, falschStatus, falschLeft, falschNext, FALSCH_ROUNDS,
-} from './game.js?v=d3826eec';
-import { HostNet } from './net.js?v=d3826eec';
-import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=d3826eec';
-import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=d3826eec';
-import { makeThumb, fillHead } from './thumb.js?v=d3826eec';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=d3826eec';
-import { belebe } from './bewegung.js?v=d3826eec';
-import { grund, stimmung } from './grund.js?v=d3826eec';
-import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=d3826eec';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=d3826eec';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=d3826eec';
-import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=d3826eec';
-import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=d3826eec';
-import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=d3826eec';
-import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=d3826eec';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=d3826eec';
+} from './game.js?v=7b364ddc';
+import { HostNet } from './net.js?v=7b364ddc';
+import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=7b364ddc';
+import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=7b364ddc';
+import { makeThumb, fillHead } from './thumb.js?v=7b364ddc';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=7b364ddc';
+import { belebe } from './bewegung.js?v=7b364ddc';
+import { grund, stimmung } from './grund.js?v=7b364ddc';
+import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=7b364ddc';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=7b364ddc';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=7b364ddc';
+import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=7b364ddc';
+import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=7b364ddc';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=7b364ddc';
+import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=7b364ddc';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=7b364ddc';
 
 const STORE_KEY = 'grimazo.host.v1';
 const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)

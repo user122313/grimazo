@@ -1,8 +1,10 @@
 // Bausteine für den Modus mit einem Handy: Bildschirm, Knöpfe, Ton, Weitergeben, Strafe, Ende.
-import { und, letzte, erste, brauchtRunde, zieher, misch } from './regeln.js?v=d3826eec';
-import { NAMENSTRAFEN } from './inhalt.js?v=d3826eec';
-import { STRAFEN_STUFEN, STRAFEN_BESTE } from '../game.js?v=d3826eec';
-import { confetti, clearConfetti, buzz } from '../fx.js?v=d3826eec';
+import { und, letzte, erste, brauchtRunde, zieher, misch } from './regeln.js?v=7b364ddc';
+import { NAMENSTRAFEN } from './inhalt.js?v=7b364ddc';
+import { MEHR } from '../mehr.js?v=7b364ddc';
+import { STRAFEN_STUFEN, STRAFEN_BESTE } from '../game.js?v=7b364ddc';
+import { confetti, clearConfetti, buzz } from '../fx.js?v=7b364ddc';
+import { ton, ausklingen } from './klang.js?v=7b364ddc';
 
 /** Ein neuer Bildschirm nimmt kurz keinen Tipp an, sonst löst ein Doppeltipp schon den nächsten Knopf aus. */
 const SPERRE = 400; let seit = 0;
@@ -10,23 +12,20 @@ export const B = document.getElementById('b');
 export const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
 export const kn = (x, k, f) => { const b = el('button', k, x); b.type = 'button'; b.onclick = () => { if (Date.now() - seit < SPERRE) return; ton('tipp', 0.5); f(b); }; return b; };
 export const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const bild = (pfad) => { const i = el('img'); i.src = window.DATEN ? window.DATEN[pfad] : pfad; i.alt = ''; i.decoding = 'async'; return i; };
+export const bild = (pfad) => { const i = el('img'); i.src = window.DATEN ? window.DATEN[pfad] : pfad; i.alt = ''; i.decoding = 'sync'; return i; };
 export const spielbild = (n) => bild(`bilder/eins/${n}.webp`);
 export const figur = (n) => { const f = el('div', 'bild f-' + n); f.append(spielbild(n)); return f; };
 export const szene = (n) => { const f = el('div', 'bild'); f.append(bild(`bilder/eins/${n}.webp`)); return f; };
 
-const TOENE = ['tipp', 'auf', 'hoch', 'tief', 'herz', 'swoosh', 'impact', 'tick', 'verloren2', 'puls', 'schock', 'bass', 'richtig', 'sieg'];
-let ac = null; const puf = {};
-export function ton(n, v = 1) {
-  try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); for (const k of TOENE) fetch(`sfx/${k}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b, (x) => { puf[k] = x; }, () => {})).catch(() => {}); }
-    if (ac.state !== 'running') ac.resume();
-    if (!puf[n]) return;
-    const q = ac.createBufferSource(), g = ac.createGain(); q.buffer = puf[n]; g.gain.value = v; q.connect(g).connect(ac.destination); q.start();
-  } catch { /* ohne Ton spielbar */ }
-}
+export { ton };
 let uhren = [];
 export const spaeter = (f, ms) => { const t = setTimeout(f, ms); uhren.push(() => clearTimeout(t)); };
+/** Herzschlag mit Bild im selben Moment. Läuft nach der Uhr und driftet nicht wie ein setInterval. */
+export function schlaege(ms) {
+  const t0 = Date.now(); let n = 0; const los = () => {
+    ton('herz', 0.9); if (!ruhig()) for (const e of document.querySelectorAll('.heiss')) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.075)', offset: 0.1 }, { transform: 'scale(1)', offset: 0.28 }, { transform: 'scale(1.035)', offset: 0.42 }, { transform: 'scale(1)' }], { duration: ms * 0.95, easing: 'ease-out' });
+    n++; spaeter(los, Math.max(0, t0 + n * ms - Date.now())); }; los();
+}
 export const takt = (f, ms) => { const t = setInterval(f, ms); uhren.push(() => clearInterval(t)); };
 /** Beim Verlassen eines Bildschirms aufräumen (Elfmeter-Bühne). */
 export const beimGehen = (f) => uhren.push(f);
@@ -43,28 +42,30 @@ export const nachHause = () => heim();
 /** Ein Bildschirm: Kopf, Mitte, Knöpfe unten. zurueck: false = kein Knopf, Funktion = „Zurück“, sonst „Schluss“ mit Nachfrage. */
 let erster = true;
 export function zeig(mitte, unten = [], o = {}) {
-  uhren.forEach((f) => f()); uhren = []; clearConfetti(); seit = erster ? 0 : Date.now(); erster = false; // direkt nach dem Öffnen zählt schon der erste Tipp
+  uhren.forEach((f) => f()); uhren = []; clearConfetti(); ausklingen(); seit = erster ? 0 : Date.now(); erster = false; // direkt nach dem Öffnen zählt schon der erste Tipp
   document.body.classList.toggle('nacht', !!o.nacht); B.className = o.klasse || ''; document.body.classList.remove('eile', 'flut'); puls(1); document.body.classList.toggle('bunt', !!document.body.dataset.spiel && !o.nacht && !o.ohneKopf && typeof o.zurueck !== 'function' && !mitte.some((x) => x && /\bbild\b/.test(x.className))); B.replaceChildren();
   if (!o.ohneKopf) {
-    const k = el('div', 'kopf'); k.append(el('span', 'logo', 'GRIMAZO'));
-    if (typeof o.zurueck === 'function') k.append(kn('Zurück', 'leise', o.zurueck));
+    const k = el('div', 'kopf' + (o.titel ? ' titel' : '')); if (!o.titel) k.append(el('span', 'logo', 'GRIMAZO')); // Spielblatt: Zurück, Name, Regeln
+
+    if (typeof o.zurueck === 'function') k.append(kn('Zurück', 'leise', o.zurueck), o.titel ? el('h1', '', o.titel) : '');
     else if (o.zurueck !== false) k.append(kn('Schluss', 'leise', (b) => { if (b.dataset.sicher) return heim(); b.dataset.sicher = '1'; b.textContent = 'Wirklich aufhören?'; spaeter(() => { delete b.dataset.sicher; b.textContent = 'Schluss'; }, 2500); }));
+    if (o.hilfe) k.append(o.hilfe);
     if (o.rechts) k.append(kn(o.rechts[0], 'leise', o.rechts[1]));
     B.append(k);
   }
-  if (o.bild) { const k = el('div', 'kopfbild'); k.append(spielbild(o.bild)); B.prepend(k); }
+  if (o.bild) { const k = el('div', 'kopfbild'); k.append(spielbild(o.bild)); if (o.titel) B.append(k); else B.prepend(k); }
   const m = el('div', 'mitte'); if (o.karte) { const k = el('div', 'fkarte'); k.append(...mitte.filter(Boolean)); m.append(k); } else m.append(...mitte.filter(Boolean)); B.append(m, ...unten.filter(Boolean)); m.scrollTop = 0;
   if (m.querySelector('.f-strafe,.f-erwischt')) wumm('rot'); else if (m.querySelector('.f-sieger,.f-geschafft')) wumm('hell');
   return m;
 }
 /** Vibration nach dem Ergebnis. */
 export const buzzer = (gut) => buzz(gut ? [60, 40, 180] : [240, 80, 240]);
-export const kasten = (titel, text) => { const s = el('div', 'strafe'); s.append(el('b', '', titel), document.createTextNode(text)); return s; };
+export const kasten = (titel, text) => { const s = el('div', 'strafe' + (titel.startsWith('Das droht') ? ' droht' : '')); s.append(el('b', '', titel), document.createTextNode(text)); return s; };
 
 export const fertigText = (i, n) => `${i} von ${n} ${i === 1 ? 'ist' : 'sind'} fertig`;
 /** „Gib das Handy an …“: sieht für alle gleich aus. */
-export function gib(name, fertig, weiter, team) {
-  zeig([el('p', '', fertig), el('h1', '', `Gib das Handy an ${name}`), el('p', '', 'Alle anderen schauen weg.')], [kn(team ? 'Wir sind bereit' : `Ich bin ${name}`, 'p', weiter)], { klasse: 'gib' });
+export function gib(name, fertig, weiter, team, weg = 'Alle anderen schauen weg.') {
+  zeig([el('p', '', fertig), el('h1', '', `Gib das Handy an ${name}`), el('p', '', weg)], [kn(team ? 'Wir sind bereit' : `Ich bin ${name}`, 'p', weiter)], { klasse: 'gib' });
 }
 /** Jeder tippt geheim eine von mehreren Antworten. fertig({ Name: Index }). */
 export function geheimRunde(namen, titel, antworten, fertig, klasse = 'namen') {
@@ -82,7 +83,7 @@ const neu = (e) => { e.classList.remove('knall'); void e.offsetWidth; e.classLis
 /** Drei, zwei, eins, Jetzt! */
 export function aufNull(text, weiter, danach = 2) {
   let n = 3; const z = el('div', 'zahl auf', '3'); zeig([el('h1', '', text), z], [], { nacht: true }); ton('herz');
-  takt(() => { n--; if (n > 0) { z.textContent = n; ton('herz'); neu(z); wumm('spiel'); } else if (n === 0) { z.textContent = 'Jetzt!'; ton('richtig'); buzz(200); neu(z); wumm('hell'); } else if (n === -danach) weiter(); }, 1000);
+  takt(() => { n--; if (n > 0) { z.textContent = n; ton('herz'); neu(z); } else if (n === 0) { z.textContent = 'Jetzt!'; ton('richtig'); buzz(200); neu(z); wumm('hell'); } else if (n === -danach) weiter(); }, 1000);
 }
 /** Einen Namen antippen. */
 export function werWar(titel, namen, weiter, extra = []) { const g = el('div', 'namen'); for (const n of namen) g.append(kn(n, '', () => weiter(n))); zeig([el('h1', '', titel), g], extra); }
@@ -107,20 +108,32 @@ export function zweiTeams(namen, min, weiter) {
 }
 
 // ---------- Strafen ----------
-const ziehName = zieher(), gehabt = new Set();
+const ziehName = zieher(), ziehEigen = zieher(), gehabt = new Set();
 const satz = (s, best) => s[1].replace(/\{best\}/g, best);
-/** Ein Satz, der schon vor der Runde dasteht. teil: 0 bis 1, wie weit das Spiel ist (wird krasser). Lieblinge kommen doppelt so oft. */
+/** Einstellung der Runde: stufe 'locker', 'mix' oder 'krass', dazu eigene Strafen. Bleibt nur auf diesem Handy. */
+export function strafen() {
+  try { const d = JSON.parse(localStorage.getItem('grimazo-strafen') || '{}'); return { stufe: ['locker', 'krass'].includes(d.stufe) ? d.stufe : 'mix', eigene: (Array.isArray(d.eigene) ? d.eigene : []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 20) }; } catch { return { stufe: 'mix', eigene: [] }; }
+}
+export const setStrafen = (s) => { try { localStorage.setItem('grimazo-strafen', JSON.stringify(s)); } catch { /* dann gilt es nur jetzt nicht */ } };
+const T = MEHR.strafen || {}, aus = (...k) => k.flatMap((x) => (T[x] ? T[x].l : []));
+const NEU_STUFEN = [aus('koerper', 'kopf'), aus('regel', 'diener'), aus('mut', 'extrem')];
+const NAMEN = { locker: aus('koerper', 'kopf', 'regel'), mix: [...NAMENSTRAFEN, ...NEU_STUFEN.flat()], krass: [...NAMENSTRAFEN, ...aus('extrem', 'diener', 'mut')] };
+/** Die bewährten Sätze, dazu die neuen, die ohne Sieger auskommen. */
+const SAETZE = STRAFEN_STUFEN.map((l, i) => [...l, ...NEU_STUFEN[i].map((s) => s[1]).filter((x) => !x.includes('{best}'))]);
+/** Ein Satz, der schon vor der Runde dasteht. teil: 0 bis 1, wie weit das Spiel ist (wird krasser). Lieblinge kommen dreimal so oft. */
 export function strafsatz(teil, schluss) {
-  const l = STRAFEN_STUFEN[schluss ? 2 : Math.min(2, Math.floor(teil * 3))].filter((s) => !schluss || !brauchtRunde(s)); let frei = l.filter((s) => !gehabt.has(s)); if (!frei.length) { l.forEach((s) => gehabt.delete(s)); frei = l; }
-  const s = misch([...frei, ...frei.filter((x) => STRAFEN_BESTE.includes(x))])[0]; gehabt.add(s); return s;
+  const S = strafen(); if (S.eigene.length && Math.random() < 0.34) return ziehEigen({ [S.eigene.join()]: S.eigene }).karte;
+  const l = SAETZE[S.stufe === 'locker' ? 0 : S.stufe === 'krass' || schluss ? 2 : Math.min(2, Math.floor(teil * 3))].filter((s) => !schluss || !brauchtRunde(s)); let frei = l.filter((s) => !gehabt.has(s)); if (!frei.length) { l.forEach((s) => gehabt.delete(s)); frei = l; }
+  const lieb = frei.filter((x) => STRAFEN_BESTE.includes(x)), s = misch([...frei, ...lieb, ...lieb])[0]; gehabt.add(s); return s;
 }
 /** Die Runde sucht eine von drei Strafen aus. o: { verl, best, chef, team, schluss, knopf, weiter } */
 export function strafwahl(o) {
-  const v = und(o.verl), best = (o.best || []).filter((n) => !o.verl.includes(n)), einer = best.length ? misch(best)[0] : 'Einer aus der Runde', liste = NAMENSTRAFEN.filter((s) => (!o.schluss || !brauchtRunde(s[1])) && !(o.ohne || []).includes(s[0])), g = el('div', 'arten'), drei = [];
-  while (drei.length < 3) { const s = ziehName({ [(o.schluss ? 'schluss' : 'alle') + (o.ohne || []).join()]: liste }).karte; if (!drei.includes(s)) drei.push(s); }
-  const mach = (s, bildname) => { const k = kasten(v, satz(s, einer)); if (o.team) k.append(el('p', '', 'Das andere Team sucht aus, wer sie macht.')); zeig([figur(bildname), el('h1', 'auf', s[0]), k], [kn(o.knopf || 'Erledigt', 'p', o.weiter)], { zurueck: false }); ton('impact', 0.8); buzz([120, 60, 240]); };
+  const S = strafen(), v = und(o.verl), best = (o.best || []).filter((n) => !o.verl.includes(n)), einer = best.length ? misch(best)[0] : 'Einer aus der Runde', liste = NAMEN[S.stufe].filter((s) => (!o.schluss || !brauchtRunde(s[1])) && !(o.ohne || []).includes(s[0]) && (best.length || !/\{best\}/.test(s[1]) || NAMENSTRAFEN.includes(s))), g = el('div', 'arten'), drei = [];
+  if (S.eigene.length) drei.push(['Eure Strafe', ziehEigen({ [S.eigene.join()]: S.eigene }).karte]);
+  while (drei.length < 3) { const s = ziehName({ [S.stufe + (o.schluss ? 'schluss' : 'alle') + (best.length ? '' : 'ohnebest') + (o.ohne || []).join()]: liste }).karte; if (!drei.includes(s)) drei.push(s); }
+  const mach = (s, bildname) => { const k = kasten(v, satz(s, einer)); if (o.team) k.append(el('p', '', 'Das andere Team sucht aus, wer sie macht.')); else if (o.verl.length > 1) k.append(el('p', '', o.verl.length > 2 ? 'Gilt für jeden von euch.' : 'Gilt für euch beide.')); zeig([figur(bildname), el('h1', 'auf', s[0]), k], [kn(o.knopf || 'Erledigt', 'p', o.weiter)], { zurueck: false }); ton('impact', 0.8); buzz([120, 60, 240]); };
   for (const s of drei) { const b = kn('', 'art', () => mach(s, s[2] || 'strafe')); b.append(el('b', '', s[0]), el('small', '', satz(s, einer))); g.append(b); }
-  zeig([el('p', '', o.chef && o.chef.length ? `${und(o.chef)} ${o.chef.length > 1 ? 'suchen' : 'sucht'} die Strafe aus` : 'Die Runde sucht aus'), el('h1', 'auf', `Strafe für ${v}`), g], [kn('Wir denken uns selbst eine aus', '', () => mach(['Eure eigene Strafe', 'Einigt euch laut. Nichts, was wehtut, und keiner muss etwas posten.'], 'strafe')), kn('Drei andere', 'leise', () => strafwahl(o))], { zurueck: false }); ton('bass', 0.7);
+  zeig([el('p', '', o.chef && o.chef.length ? `${und(o.chef)} ${o.chef.length > 1 ? 'suchen' : 'sucht'} die Strafe aus` : 'Die Runde sucht aus'), el(o.verl.length > 3 ? 'h2' : 'h1', 'auf', `Strafe für ${v}`), g], [kn('Wir denken uns selbst eine aus', '', () => mach(['Eure eigene Strafe', 'Einigt euch laut. Nichts, was wehtut, und keiner muss etwas posten.'], 'strafe')), kn('Drei andere', 'leise', () => strafwahl(o))], { zurueck: false }); ton('bass', 0.7);
 }
 
 // ---------- Rangliste und Ende ----------
@@ -130,6 +143,17 @@ export function rangliste(zeilen, takten) {
   zeilen.forEach(([n, z, zusatz, k], i) => { const r = el('div', 'r ' + (k || '')); r.append(el('b', '', n), el('span', '', z), el('small', '', zusatz || '')); if (takten) r.style.animationDelay = i * takten + 's'; g.append(r); });
   return g;
 }
+/** Bester zuerst. Vor dem Letzten bleibt es kurz still, dann knallt er rein. Der Knopf wartet so lange. */
+export function rangAuftritt(g, pech) {
+  const n = g.children.length, halt = pech && !ruhig() ? 1200 : 0, wann = (i) => (ruhig() ? 0 : i * 350 + (i === n - 1 ? halt : 0)), knopf = document.querySelector('#b>button.p');
+  [...g.children].forEach((e, i) => { e.style.animationDelay = wann(i) / 1000 + 's'; spaeter(() => { const letzter = i === n - 1 && pech; ton(letzter ? 'verloren2' : 'hoch', 0.7); if (letzter) { ton('impact', 0.8); wumm('rot'); } }, wann(i) + 80); });
+  if (pech) { g.lastChild.classList.add('kracht'); spaeter(() => { ton('herz'); puls(0.7); }, wann(n - 2) + 500); }
+  knopf.disabled = true; spaeter(() => { knopf.disabled = false; }, wann(n - 1) + 350);
+}
+/** Platz 1 bis 3 mit Medaille, danach nur die Zahl. */
+export const medaille = (i) => { const e = el('i', 'medaille'); if (i < 4) e.append(bild(`bilder/symbole/medaille${i}.webp`)); e.append(el('span', '', String(i))); return e; };
+/** Eine Strafe, die schon vor der Runde dastand, trifft jetzt jemanden. */
+export function strafeFuer(n, satz, knopf, weiter) { ton('bass', 0.8); buzz([120, 60, 240]); zeig([figur('strafe'), el('h1', 'auf', `Strafe für ${n}`), kasten('Die Strafe', satz)], [kn(knopf, 'p', weiter)], { zurueck: false }); }
 export const strafText = (n) => (n === 1 ? '1 Strafe' : n + ' Strafen'), punktText = (n) => (n === 1 ? '1 Punkt' : n + ' Punkte');
 /** Endstand. viel = viele sind schlecht (Strafen). o: { zusatz: { Name: wie oft genau richtig }, text: Zahl → Wort } */
 export function endstand(punkte, viel, nochmal, o = {}) {
@@ -140,7 +164,7 @@ export function endstand(punkte, viel, nochmal, o = {}) {
   ton('sieg'); if (!gleich) { confetti({ count: 50, x: 0.1, y: 0.4 }); confetti({ count: 50, x: 0.9, y: 0.4 }); }
 }
 /** Spiele mit Punkten: Erst kriegt der Letzte die Strafe, dann kommt der Endstand. */
-export function abrechnung(punkte, viel, nochmal, text) {
+export function abrechnung(punkte, viel, nochmal, text, team) {
   const v = letzte(punkte, viel), ende = () => endstand(punkte, viel, nochmal, { text });
-  if (v.length) strafwahl({ verl: v, best: erste(punkte, viel), schluss: true, knopf: 'Zum Endstand', weiter: ende }); else ende();
+  if (v.length) strafwahl({ verl: v, best: erste(punkte, viel), team, schluss: true, knopf: 'Zum Endstand', weiter: ende }); else ende();
 }

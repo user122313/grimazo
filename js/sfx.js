@@ -23,6 +23,11 @@ function hol(name) {
   fetch(adresse(name)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((b) => new Promise((ja, nein) => ctx.decodeAudioData(b, ja, nein)))
     .then((x) => { puffer[name] = x; if (name === 'stadion' && stadZiel) stadionAuf(...stadZiel); }).catch(() => { delete puffer[name]; });
 }
+/** Manche Dateien haben bis zu 0,25 s Stille vorne (gemessen 25.12.2026). Die wird übersprungen, sonst kommt der Ton zu spät. */
+const vorne = {}; function stille(name) {
+  if (vorne[name] === undefined) { const d = puffer[name].getChannelData(0); let m = 0, i = 0; for (let k = 0; k < d.length; k++) m = Math.max(m, Math.abs(d[k])); while (i < d.length && Math.abs(d[i]) < m * 0.04) i++; vorne[name] = Math.max(0, i / puffer[name].sampleRate - 0.003); }
+  return vorne[name];
+}
 const da = (name) => ctx && ctx.state === 'running' && puffer[name] && puffer[name] !== 'lädt';
 /** Spielt eine Ton-Datei. delay in Sekunden, tempo macht sie schneller und höher. */
 function file(name, { vol = 1, delay = 0, tempo = 1 } = {}) {
@@ -31,7 +36,7 @@ function file(name, { vol = 1, delay = 0, tempo = 1 } = {}) {
     if (muted) return;
     if (da(name)) {
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      s.buffer = puffer[name]; s.playbackRate.value = tempo; g.gain.value = (VOL[name] || 1) * vol; s.connect(g).connect(haupt); s.start(); return;
+      s.buffer = puffer[name]; s.playbackRate.value = tempo; g.gain.value = (VOL[name] || 1) * vol; s.connect(g).connect(haupt); s.start(0, stille(name)); return;
     }
     hol(name);
     const a = audioFor(name);
