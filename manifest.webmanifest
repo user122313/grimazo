@@ -1,0 +1,10 @@
+{
+  "name": "GRIMAZO", "short_name": "GRIMAZO", "description": "Partyspiele für ein einziges Handy.", "lang": "de",
+  "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+  "background_color": "#151517", "theme_color": "#151517",
+  "icons": [
+    { "src": "bilder/symbol/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "bilder/symbol/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "bilder/symbol/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

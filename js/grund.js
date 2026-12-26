@@ -1,7 +1,7 @@
 // Lebendiger Hintergrund aus der Anklick-Seite, die Samet „perfekt“ fand (22.12.2026, design-auswahl/basis/looks.html):
 // fließende Farben. Finger und Maus ziehen sie mit, jeder Tipp dreht sie an der Stelle auf, jeder Spielzug und jeder neue Bildschirm bewegt sie. Technik: Paper Shaders „Mesh Gradient“ (Apache-2.0), gebündelt in lib-welt.js.
 // Aus bei Kamera und Maske (die brauchen die Grafik selbst), bei „Effekte aus“, in anderen Farbwelten und auf zu langsamen Handys.
-import { fxOn } from './fx.js?v=7b364ddc';
+import { fxOn } from './fx.js?v=970f7d38';
 /** Farben nach Gefühl (24.12.2026). Grundlage: Jonauskaite & Mohr 2025 (132 Studien): Rot = viel Erregung, dunkel = eher negativ, hell und Rosa = positiv, Blau = ruhig, Lila = stark.
  *  Wilms & Oberfeld 2017: Kräftige, helle Farben regen mehr an. Pink und Lila bleiben überall, nur das Gewicht wandert. */
 const STIMMUNG = {
@@ -36,7 +36,7 @@ function stellen() {
   document.body.classList.toggle('mit-grund', nacht()); // andere Farbwelten behalten ihren eigenen Nebel
   if (!erlaubt()) { if (an) aus(); return; }
   if (an) return;
-  if (!lib) { if (laedt) return; laedt = true; import('./lib-welt.js?v=7b364ddc').then((m) => { lib = m; stellen(); }).catch(() => { laedt = false; }); return; }
+  if (!lib) { if (laedt) return; laedt = true; import('./lib-welt.js?v=970f7d38').then((m) => { lib = m; stellen(); }).catch(() => { laedt = false; }); return; }
   try { malen(); an = true; document.body.classList.add('grund-an'); clearTimeout(probe); probe = setTimeout(messen, 1500); } catch { zuLangsam = true; aus(); }
 }
 /** ja = darf laufen. Bei jedem Bildschirmwechsel und nach „Effekte“ oder „Farben“ aufrufen. */

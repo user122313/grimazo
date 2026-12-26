@@ -1,7 +1,7 @@
 // Host-Seite (Laptop/TV): Raum öffnen, Lobby zeigen, Runde starten.
 // Der Host ist die Mitte des Sterns. Er hält den Spielstand und alle Selfies im Speicher
 // dieses Browser-Tabs. Nichts davon geht an einen Server.
-import { KOMMT } from './spiele.js?v=7b364ddc';
+import { KOMMT } from './spiele.js?v=970f7d38';
 import {
   PROTOCOL, MIN_PLAYERS, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
   canStart, start, GESICHT_MODES, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
@@ -13,22 +13,23 @@ import {
   castBet, useJoker, afterReveal, voteLeft, VOTE_MS, startRueckblick, rueckWeiter, hatRueckblick,
   REGELN, brauchtRegeln, startRegeln, gelesen, regelnStatus, regelnFertig, WORT_RUNDEN,
   castFalsch, falschStatus, falschLeft, falschNext, FALSCH_ROUNDS,
-} from './game.js?v=7b364ddc';
-import { HostNet } from './net.js?v=7b364ddc';
-import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=7b364ddc';
-import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=7b364ddc';
-import { makeThumb, fillHead } from './thumb.js?v=7b364ddc';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=7b364ddc';
-import { belebe } from './bewegung.js?v=7b364ddc';
-import { grund, stimmung } from './grund.js?v=7b364ddc';
-import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=7b364ddc';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=7b364ddc';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=7b364ddc';
-import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=7b364ddc';
-import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=7b364ddc';
-import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=7b364ddc';
-import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=7b364ddc';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=7b364ddc';
+} from './game.js?v=970f7d38';
+import { HostNet } from './net.js?v=970f7d38';
+import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=970f7d38';
+import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=970f7d38';
+import { makeThumb, fillHead } from './thumb.js?v=970f7d38';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=970f7d38';
+import { belebe } from './bewegung.js?v=970f7d38';
+import { grund, stimmung } from './grund.js?v=970f7d38';
+import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=970f7d38';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=970f7d38';
+import { besuch, raumStand, zaehl } from './zaehler.js?v=970f7d38';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=970f7d38';
+import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=970f7d38';
+import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=970f7d38';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=970f7d38';
+import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=970f7d38';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=970f7d38';
 
 const STORE_KEY = 'grimazo.host.v1';
 const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)
@@ -37,7 +38,7 @@ const $ = (id) => document.getElementById(id);
 const debug = new URLSearchParams(location.search).has('debug');
 // Gastgeber-Handy: Diese Seite läuft unsichtbar im Handy eines Spielers (play.html) und ist dort die Mitte des Raums.
 // Kein großer Bildschirm nötig. Steuern dürfen dann alle Spieler über ihre Handys ("ctl").
-const embed = new URLSearchParams(location.search).has('embed') && window.parent !== window;
+const embed = new URLSearchParams(location.search).has('embed') && window.parent !== window; if (!embed) besuch();
 /** Meldung ans Handy, in dem diese Seite steckt (nur eigene Seite, gleiche Herkunft). */
 function tellParent(msg) { if (embed) window.parent.postMessage({ grimazo: 'host', ...msg }, location.origin); }
 
@@ -82,6 +83,7 @@ const SAVED_MAX_MS = 2 * 60 * 60 * 1000;
 
 function persist() {
   if (!room) return;
+  raumStand(room);
   room.savedAt = Date.now();
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify(room)); }
   catch (err) { console.warn('Zwischenspeichern ging nicht (Speicher voll?):', err); }
@@ -417,7 +419,7 @@ function handleMessage(conn, msg) {
     case 'meinung': {
       const m = cleanMeinung(msg);
       if (!m || !MODES.includes(m.mode)) break;
-      room.meinungen = [...(Array.isArray(room.meinungen) ? room.meinungen : []), m].slice(-80); // ohne Namen
+      room.meinungen = [...(Array.isArray(room.meinungen) ? room.meinungen : []), m].slice(-80); zaehl('bewertung', m.mode, m.a); // ohne Namen, der Text bleibt auf den Handys
       persist(); lernenZeigen();
       break;
     }

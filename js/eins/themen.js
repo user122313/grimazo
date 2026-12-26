@@ -1,12 +1,12 @@
 // Alle Themen für den Modus mit einem Handy: die bisherigen Listen und die große Datenbank (mehr.js) zusammen.
 // Jedes Thema: { name, l: Einträge, bsp: Beispiel für das Startblatt, stufe: true bei „wie hart“ }
-import { WHO, EITHER, PACKS, PACK_NAMES } from '../questions.js?v=7b364ddc';
-import { EDITIONS, EDITION_NAMES, WORDS } from '../words.js?v=7b364ddc';
-import { GLEICH, GLEICH_FUSSBALL } from '../rundenliste.js?v=7b364ddc';
-import { BIETEN_PAKETE, KARTOFFEL_PAKETE, PAKET_NAMEN } from '../pakete.js?v=7b364ddc';
-import { FRAGEN, SCHAETZ_THEMEN } from './inhalt.js?v=7b364ddc';
-import { ZWEI_VEREINE, PROFIS, PROFI_THEMEN, TOP5_FRAGE } from './fussballinhalt.js?v=7b364ddc';
-import { MEHR } from '../mehr.js?v=7b364ddc';
+import { WHO, EITHER, PACKS, PACK_NAMES } from '../questions.js?v=970f7d38';
+import { EDITIONS, EDITION_NAMES, WORDS } from '../words.js?v=970f7d38';
+import { GLEICH, GLEICH_FUSSBALL } from '../rundenliste.js?v=970f7d38';
+import { BIETEN_PAKETE, KARTOFFEL_PAKETE, PAKET_NAMEN } from '../pakete.js?v=970f7d38';
+import { FRAGEN, SCHAETZ_THEMEN } from './inhalt.js?v=970f7d38';
+import { ZWEI_VEREINE, PROFIS, PROFI_THEMEN, TOP5_FRAGE } from './fussballinhalt.js?v=970f7d38';
+import { MEHR } from '../mehr.js?v=970f7d38';
 
 const kurz = (l, text = (x) => x) => l.map(text).sort((a, b) => a.length - b.length)[0];
 /** alt: { key: Thema }, dazu die neuen. Gleicher Schlüssel: Einträge kommen dazu. */

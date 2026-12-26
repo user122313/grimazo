@@ -19,3 +19,7 @@ Fotos, alle CC0 oder gemeinfrei, zugeschnitten und eingefärbt:
 KI-Bilder vom 24.12.2026: spiele/jahr, spiele/sieger, spiele/strafe über ChatGPT (Codex), spiele/karte und spiele/vorsatz über ElevenLabs (gratis, vor dem Geldverdienen ersetzen).
 
 KI-Bilder vom 25.12.2026 über ChatGPT (Codex): alle in szenen/, dazu spiele/gleichstand, warten, erwischt, geschafft. Die Fotos in fotos/ zeigt das Spiel nicht mehr.
+
+26.12.2026: `eins/s-*.webp` (13 Strafen), erzeugt mit ChatGPT über Samets Konto, Aufträge in `docs/strafen-bilder-2026-12-26/auftraege.txt`.
+
+- `symbol/`: App-Symbol (Lockenkopf), mit ChatGPT erstellt am 26.12.2026, von Samet gewählt (Nummer 2).

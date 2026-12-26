@@ -1,7 +1,7 @@
 // Richtig oder Strafe: Alle schätzen eine Zahl, wer am weitesten daneben liegt, kriegt die Strafe.
-import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=7b364ddc';
-import { SCHAETZEN } from './themen.js?v=7b364ddc';
-import { misch, und, abstand, abgespaced, wild, zieher } from './regeln.js?v=7b364ddc';
+import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=970f7d38';
+import { SCHAETZEN } from './themen.js?v=970f7d38';
+import { misch, und, abstand, abgespaced, wild, zieher } from './regeln.js?v=970f7d38';
 
 const zieh = zieher();
 const zahl = (n, jahr) => (jahr ? String(n) : n.toLocaleString('de-AT', { maximumFractionDigits: 2 }).replace(/\u00a0|\u202f/g, '.'));

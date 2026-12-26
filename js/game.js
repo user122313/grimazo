@@ -1,10 +1,10 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=7b364ddc';
-import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=7b364ddc';
-import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=7b364ddc';
-import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=7b364ddc';
-import { EDITIONS, WORDS } from './words.js?v=7b364ddc';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=970f7d38';
+import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=970f7d38';
+import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=970f7d38';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=970f7d38';
+import { EDITIONS, WORDS } from './words.js?v=970f7d38';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;

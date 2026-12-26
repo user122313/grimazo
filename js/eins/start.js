@@ -1,24 +1,26 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, strafen, setStrafen } from './kern.js?v=7b364ddc';
-import { PAARE } from './paare.js?v=7b364ddc';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=7b364ddc';
-import { silvester } from '../spiele.js?v=7b364ddc';
-import { normalizeCode } from '../game.js?v=7b364ddc';
-import '../frisch.js?v=7b364ddc';
-import { raten } from './raten.js?v=7b364ddc';
-import { bieten } from './bieten.js?v=7b364ddc';
-import { falsch } from './falsch.js?v=7b364ddc';
-import { kartoffel } from './kartoffel.js?v=7b364ddc';
-import { wer, eo, gleich } from './waehlen.js?v=7b364ddc';
-import { vorsatz } from './vorsatz.js?v=7b364ddc';
-import { elfer } from './elfer.js?v=7b364ddc';
-import { lippen } from './lippen.js?v=7b364ddc';
-import { rueck } from './rueck.js?v=7b364ddc';
-import { punkt } from './punkt.js?v=7b364ddc';
-import { sitzung } from './aufnahme.js?v=7b364ddc';
-import { elferLeben } from './regeln.js?v=7b364ddc';
-import { profi, vereine, top5 } from './fussball.js?v=7b364ddc';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=970f7d38';
+import { PAARE } from './paare.js?v=970f7d38';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=970f7d38';
+import { silvester } from '../spiele.js?v=970f7d38';
+import { normalizeCode } from '../game.js?v=970f7d38';
+import '../frisch.js?v=970f7d38';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=970f7d38';
+import { raten } from './raten.js?v=970f7d38';
+import { bieten } from './bieten.js?v=970f7d38';
+import { falsch } from './falsch.js?v=970f7d38';
+import { kartoffel } from './kartoffel.js?v=970f7d38';
+import { wer, eo, gleich } from './waehlen.js?v=970f7d38';
+import { vorsatz } from './vorsatz.js?v=970f7d38';
+import { elfer } from './elfer.js?v=970f7d38';
+import { lippen } from './lippen.js?v=970f7d38';
+import { rueck } from './rueck.js?v=970f7d38';
+import { punkt } from './punkt.js?v=970f7d38';
+import { sitzung } from './aufnahme.js?v=970f7d38';
+import { NAMENSTRAFEN } from './inhalt.js?v=970f7d38';
+import { elferLeben } from './regeln.js?v=970f7d38';
+import { profi, vereine, top5 } from './fussball.js?v=970f7d38';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */
@@ -85,7 +87,7 @@ const merken = () => { try { localStorage.setItem('grimazo-runde', JSON.stringif
 const dabei = () => { const l = namen.slice(0, zahl); for (let i = 1; l.length < zahl; i++) if (!l.includes(`Spieler\u00a0${i}`)) l.push(`Spieler\u00a0${l.length + 1}`); return l; };
 
 function start() {
-  delete document.body.dataset.spiel; sitzung('auto');
+  delete document.body.dataset.spiel; sitzung('auto'); vorbei(false);
   const f = el('div', 'filter'), g = el('div', 'gitter');
   const mal = () => {
     f.replaceChildren(...FILTER.map(([n], i) => { const b = kn(n, 'ch' + (i === filter ? ' an' : ''), () => { filter = i; mal(); }); b.setAttribute('aria-pressed', i === filter); return b; }));
@@ -99,7 +101,7 @@ function start() {
 }
 setHeim(start);
 // Alle Bilder in Ruhe vorladen, damit im Spiel keins nachspringt.
-if (!window.DATEN) addEventListener('load', () => setTimeout(() => { for (const n of [...SPIELE.map((s) => s.id), 'bumm', 'podium', 'raus', 'finale', 'lauschen', 'erwischt', 'geschafft', 'gleichstand', 'sieger', 'strafe', 'schwamm', 'stadion', 'warten']) { const i = new Image(); i.src = `bilder/eins/${n}.webp`; } }, 900));
+if (!window.DATEN) addEventListener('load', () => setTimeout(() => { for (const n of [...SPIELE.map((s) => s.id), 'bumm', 'podium', 'raus', 'finale', 'lauschen', 'erwischt', 'geschafft', 'gleichstand', 'sieger', 'strafe', 'schwamm', 'stadion', 'warten', ...NAMENSTRAFEN.map((s) => s[2]).filter((x) => x && x !== 'schwamm')]) { const i = new Image(); i.src = `bilder/eins/${n}.webp`; } }, 900));
 // Das Licht wandert zum Finger (GRIMAZO-Zeichen seit Film 23)
 addEventListener('pointerdown', (e) => { document.body.style.setProperty('--lx', e.clientX + 'px'); document.body.style.setProperty('--ly', e.clientY + 'px'); }, { passive: true });
 
@@ -112,7 +114,7 @@ function raum() {
 }
 
 function oeffne(s) {
-  document.body.dataset.spiel = s.id; if (zahl < s.min) zahl = s.min;
+  document.body.dataset.spiel = s.id; zaehl('angesehen', s.id); setSpielName(s.name); if (zahl < s.min) zahl = s.min;
   wahl[s.id] = wahl[s.id] || { art: s.arten ? s.arten[0][0] : '', runden: s.runden ? s.runden[1] : 0, extra: s.extra ? s.extra[2] : 0, themen: {} }; blatt(s, wahl[s.id]);
 }
 /** Symbol je Thema (bilder/symbole, eigene Bilder vom 26.12.2026). */
@@ -148,7 +150,7 @@ function blatt(s, w) {
     if (viele) { m.replaceChildren(...s.arten.map((a) => { const da = zahl >= a[3], b = kn('', 'ch' + (w.art === a[0] ? ' an' : ''), () => { w.art = a[0]; mal(); }); b.append(el('b', '', a[1]), da ? '' : el('small', '', `ab ${a[3]}`)); b.disabled = !da; b.setAttribute('aria-pressed', w.art === a[0]); return b; })); ms.textContent = s.arten.find((a) => a[0] === w.art)[2]; }
     kacheln(); zeile();
   };
-  zeig([el('p', 'worum', s.satz), wo ? l : null, viele ? el('h2', 'frage', 'Wie spielt ihr?') : null, viele ? m : null, viele ? ms : null, t, wo ? null : l], [z, e, kn('Los geht’s', 'p', () => { const { an } = gewaehlt(s, w); s.los({ namen: dabei(), art: w.art, runden: w.runden, extra: w.extra, themen: an }); })], { zurueck: start, hilfe: wo ? auf : el('span'), titel: s.name, bild: s.id, klasse: 'blatt' + (viele || wo ? ' offen' : '') }); mal();
+  zeig([el('p', 'worum', s.satz), wo ? l : null, viele ? el('h2', 'frage', 'Wie spielt ihr?') : null, viele ? m : null, viele ? ms : null, t, wo ? null : l], [z, e, kn('Los geht’s', 'p', () => { const { k, an } = gewaehlt(s, w); begonnen({ spiel: s.id, modus: 'ein', art: w.art, leute: zahl, themen: k.length ? (an.length === k.length ? ['gemischt'] : an) : [] }); s.los({ namen: dabei(), art: w.art, runden: w.runden, extra: w.extra, themen: an }); })], { zurueck: start, hilfe: wo ? auf : el('span'), titel: s.name, bild: s.id, klasse: 'blatt' + (viele || wo ? ' offen' : '') }); mal();
 }
 
 function leute(s, w) {
@@ -181,4 +183,4 @@ function eigeneStrafen(s, w) {
 }
 // Alte Links und QR-Codes mit ?r=CODE führen weiter direkt in den Raum.
 const code = window.DATEN ? '' : normalizeCode(new URLSearchParams(location.search).get('r'));
-if (code) location.replace('play.html?r=' + code); else if (B) start();
+if (code) location.replace('play.html?r=' + code); else if (B) { besuch(); start(); }
