@@ -1,11 +1,12 @@
 // Der Falsche: Handy geht herum, einer (oder zwei) kennt das Wort nicht.
-import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, strafsatz, strafeFuer, kasten, endstand, gib } from './kern.js?v=db5b038f';
-import { FALSCH } from './themen.js?v=db5b038f';
-import { PAARE } from './paare.js?v=db5b038f';
-import { streitMs } from '../game.js?v=db5b038f';
-import { misch, zieher } from './regeln.js?v=db5b038f';
+import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, strafsatz, strafeFuer, kasten, endstand, gib } from './kern.js?v=aa5804fc';
+import { FALSCH } from './themen.js?v=aa5804fc';
+import { PAARE } from './paare.js?v=aa5804fc';
+import { streitMs } from '../game.js?v=aa5804fc';
+import { misch } from './regeln.js?v=aa5804fc';
+import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
 
-const zieh = zieher();
+const zieh = merkZieher('falsch');
 export function falsch(o) {
   // „Anderes Wort“: Der Falsche weiß nicht, dass er es ist. Beide Wörter stammen aus einer Karte mit vier sehr ähnlichen Antworten.
   const anders = o.art === 'anders', Q = anders ? PAARE : FALSCH, wieOft = ['', 'eine Runde', 'zwei Runden', 'drei Runden'][o.extra || 2];

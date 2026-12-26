@@ -1,10 +1,11 @@
 // Heiße Kartoffel: Das Handy selbst ist die Kartoffel. Wann sie hochgeht, weiß keiner.
-import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, strafwahl, endstand, buzzer, kasten } from './kern.js?v=db5b038f';
-import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=db5b038f';
-import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=db5b038f';
-import { misch, zieher } from './regeln.js?v=db5b038f';
+import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, strafwahl, endstand, buzzer, kasten } from './kern.js?v=aa5804fc';
+import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=aa5804fc';
+import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=aa5804fc';
+import { misch, zieher } from './regeln.js?v=aa5804fc';
+import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
 
-const ziehWort = zieher(), ziehThema = zieher(), ziehAbc = zieher(), ziehBuch = zieher();
+const ziehWort = merkZieher('kartoffel-wort'), ziehThema = merkZieher('kartoffel-thema'), ziehAbc = merkZieher('kartoffel-abc'), ziehBuch = zieher();
 const trenner = (q, [, nach, t]) => (t !== undefined ? t : q.trenn === '' && /^[A-ZÄÖÜ]/.test(nach) ? ' ' : q.trenn === undefined ? ' ' : q.trenn);
 export function kartoffel(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), wort = o.art === 'wort', abc = o.art === 'abc', schnur = o.extra || 1; let vorrat = Object.fromEntries(o.themen.map((t) => [t, wort ? KARTOFFEL[t].l : abc ? ABC[t].l : SAMMELN[t].l.map((x) => x[1])])); let nr = 0, start = misch(o.namen)[0], K, zahl, buch = '';

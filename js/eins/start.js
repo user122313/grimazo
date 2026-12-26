@@ -1,27 +1,29 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=db5b038f';
-import { PAARE } from './paare.js?v=db5b038f';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=db5b038f';
-import { silvester } from '../spiele.js?v=db5b038f';
-import { normalizeCode } from '../game.js?v=db5b038f';
-import '../frisch.js?v=db5b038f';
-import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=db5b038f';
-import { raten } from './raten.js?v=db5b038f';
-import { bieten } from './bieten.js?v=db5b038f';
-import { falsch } from './falsch.js?v=db5b038f';
-import { kartoffel } from './kartoffel.js?v=db5b038f';
-import { wer, eo, gleich } from './waehlen.js?v=db5b038f';
-import { vorsatz } from './vorsatz.js?v=db5b038f';
-import { elfer } from './elfer.js?v=db5b038f';
-import { lippen } from './lippen.js?v=db5b038f';
-import { rueck } from './rueck.js?v=db5b038f';
-import { punkt } from './punkt.js?v=db5b038f';
-import { sitzung } from './aufnahme.js?v=db5b038f';
-import { NAMENSTRAFEN } from './inhalt.js?v=db5b038f';
-import { elferLeben, leseDuell } from './regeln.js?v=db5b038f';
-import { duellStart, neueRunde } from './mitnehmen.js?v=db5b038f';
-import { profi, vereine, top5 } from './fussball.js?v=db5b038f';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=aa5804fc';
+import { PAARE } from './paare.js?v=aa5804fc';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=aa5804fc';
+import { silvester } from '../spiele.js?v=aa5804fc';
+import { normalizeCode } from '../game.js?v=aa5804fc';
+import '../frisch.js?v=aa5804fc';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=aa5804fc';
+import { raten } from './raten.js?v=aa5804fc';
+import { bieten } from './bieten.js?v=aa5804fc';
+import { falsch } from './falsch.js?v=aa5804fc';
+import { kartoffel } from './kartoffel.js?v=aa5804fc';
+import { wer, eo, gleich } from './waehlen.js?v=aa5804fc';
+import { vorsatz } from './vorsatz.js?v=aa5804fc';
+import { elfer } from './elfer.js?v=aa5804fc';
+import { lippen } from './lippen.js?v=aa5804fc';
+import { rueck } from './rueck.js?v=aa5804fc';
+import { punkt } from './punkt.js?v=aa5804fc';
+import { sitzung } from './aufnahme.js?v=aa5804fc';
+import { NAMENSTRAFEN } from './inhalt.js?v=aa5804fc';
+import { elferLeben, leseDuell } from './regeln.js?v=aa5804fc';
+import { duellStart, neueRunde } from './mitnehmen.js?v=aa5804fc';
+import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=aa5804fc';
+import { leiste, hinweis } from './abend.js?v=aa5804fc';
+import { profi, vereine, top5 } from './fussball.js?v=aa5804fc';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */
@@ -95,11 +97,13 @@ function start() {
     g.replaceChildren(...SPIELE.filter(FILTER[filter][1]).map((s, i) => {
       const b = kn('', 'spiel' + (i ? '' : ' gross'), () => { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch { /* geht auch ohne */ } oeffne(s); }), t = el('span'); b.dataset.spiel = s.id;
       t.append(el('b', '', s.name), el('small', '', s.satz)); if (!i) t.append(el('em', '', 'Spielen')); b.append(spielbild(s.id), el('i', '', `${s.min}–${MAX}`), t); return b;
-    }));
-    if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Ein Raum für alle, auch zum Gesichter tauschen.'), kn('Raum öffnen oder beitreten', '', raum)); const a = el('a', 'erklaert', 'Alle Spiele kurz erklärt'); a.href = 'spiele/'; g.append(c, a); }
+    })); g.firstChild.after(leiste({ SPIELE, SCHAETZEN, oeffne, start, zahl: () => zahl, tagSpielen }));
+    g.append(hinweis()); if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Ein Raum für alle, auch zum Gesichter tauschen.'), kn('Raum öffnen oder beitreten', '', raum)); const a = el('a', 'erklaert', 'Alle Spiele kurz erklärt'); a.href = 'spiele/'; g.append(c, a); }
   };
   zeig([el('h1', '', 'Ein Handy reicht'), f, g], [], { zurueck: false, klasse: 'heim', rechts: window.DATEN ? null : ['Code eingeben', raum] }); mal();
 }
+/** Die Zahl für die Frage des Tages tippen, danach fertig(Zahl). */
+const tagSpielen = (karte, fertig) => { document.body.dataset.spiel = 'schaetzen'; setSpielName(SPIELE[0].name); raten({ duell: { karte, tag: fertig }, themen: [] }); };
 setHeim(start);
 // Alle Bilder in Ruhe vorladen, damit im Spiel keins nachspringt.
 if (!window.DATEN) addEventListener('load', () => setTimeout(() => { for (const n of [...SPIELE.map((s) => s.id), 'bumm', 'podium', 'raus', 'finale', 'lauschen', 'erwischt', 'geschafft', 'gleichstand', 'sieger', 'strafe', 'schwamm', 'stadion', 'warten', ...NAMENSTRAFEN.map((s) => s[2]).filter((x) => x && x !== 'schwamm')]) { const i = new Image(); i.src = `bilder/eins/${n}.webp`; } }, 900));
@@ -116,7 +120,7 @@ function raum() {
 
 function oeffne(s) {
   document.body.dataset.spiel = s.id; neueRunde(); zaehl('angesehen', s.id); setSpielName(s.name); if (zahl < s.min) zahl = s.min;
-  wahl[s.id] = wahl[s.id] || { art: s.arten ? s.arten[0][0] : '', runden: s.runden ? s.runden[1] : 0, extra: s.extra ? s.extra[2] : 0, themen: {} }; blatt(s, wahl[s.id]);
+  wahl[s.id] = wahl[s.id] || gemerkteWahl(s); blatt(s, wahl[s.id]);
 }
 /** Symbol je Thema (bilder/symbole, eigene Bilder vom 26.12.2026). */
 const SYMBOL = { '*': 'wuerfel', jahr: 'stern', bunt: 'stern', locker: 'brille', frech: 'zunge', gemein: 'kaktus', brutal: 'blitz', chaos: 'sturm', feiern: 'geschenk', verrueckt: 'ente', notfall: 'rettung', schule: 'tasche', internet: 'handy', gaming: 'controller', urlaub: 'strand', daheim: 'sofa', alltag: 'sofa', zukunft: 'rakete', abend: 'karten', spiel: 'karten', superkraft: 'held', essen: 'burger', fussballer: 'schuh', kicker: 'schuh', frauen: 'schuh', fussball: 'ball', wien: 'riesenrad', oesterreich: 'riesenrad', orte: 'pin', tiere: 'hund', tier: 'hund', filme: 'popcorn', film: 'popcorn', serien: 'augen', musik: 'kopfhoerer', berufe: 'helm', beruf: 'helm', sport: 'basketball', marken: 'einkauf', marke: 'einkauf', technik: 'laptop', fahren: 'auto', auto: 'auto', welt: 'globus', land: 'kompass', kindheit: 'teddy', sprueche: 'blase', paare: 'puzzle', doppel: 'buch', wort: 'buch', gegenteil: 'pfeile', rekorde: 'feuer', kult: 'feuer', preise: 'muenzen', weltall: 'planet', geschichte: 'sanduhr', tor: 'handschuh', abwehr: 'schild', elfmeter: 'binde', trainer: 'pfeife', legenden: 'krone', talente: 'stern', star: 'stern', name: 'schildchen', stadt: 'haus', draussen: 'baum', tun: 'laufen', mitte: 'tafel', sturm: 'tor', premier: 'stadion', bundesliga: 'stadion', laliga: 'stadion', leicht: 'lippen', ruf: 'mikrofon' };
@@ -151,7 +155,7 @@ function blatt(s, w) {
     if (viele) { m.replaceChildren(...s.arten.map((a) => { const da = zahl >= a[3], b = kn('', 'ch' + (w.art === a[0] ? ' an' : ''), () => { w.art = a[0]; mal(); }); b.append(el('b', '', a[1]), da ? '' : el('small', '', `ab ${a[3]}`)); b.disabled = !da; b.setAttribute('aria-pressed', w.art === a[0]); return b; })); ms.textContent = s.arten.find((a) => a[0] === w.art)[2]; }
     kacheln(); zeile();
   };
-  zeig([el('p', 'worum', s.satz), wo ? l : null, viele ? el('h2', 'frage', 'Wie spielt ihr?') : null, viele ? m : null, viele ? ms : null, t, wo ? null : l], [z, e, kn('Los geht’s', 'p', () => { const { k, an } = gewaehlt(s, w); begonnen({ spiel: s.id, modus: 'ein', art: w.art, leute: zahl, themen: k.length ? (an.length === k.length ? ['gemischt'] : an) : [] }); s.los({ namen: dabei(), art: w.art, runden: w.runden, extra: w.extra, themen: an }); })], { zurueck: start, hilfe: wo ? auf : el('span'), titel: s.name, bild: s.id, klasse: 'blatt' + (viele || wo ? ' offen' : '') }); mal();
+  zeig([el('p', 'worum', s.satz), wo ? l : null, viele ? el('h2', 'frage', 'Wie spielt ihr?') : null, viele ? m : null, viele ? ms : null, t, wo ? null : l], [z, e, kn('Los geht’s', 'p', () => { const { k, an } = gewaehlt(s, w); merkWahl(s.id, w); begonnen({ spiel: s.id, modus: 'ein', art: w.art, leute: zahl, themen: k.length ? (an.length === k.length ? ['gemischt'] : an) : [] }); s.los({ namen: dabei(), art: w.art, runden: w.runden, extra: w.extra, themen: an }); })], { zurueck: start, hilfe: wo ? auf : el('span'), titel: s.name, bild: s.id, klasse: 'blatt' + (viele || wo ? ' offen' : '') }); mal();
 }
 
 function leute(s, w) {

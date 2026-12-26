@@ -1,7 +1,7 @@
 // Three.js-Szene: Hintergrund (Webcam oder Bild) plus Masken-Netz mit Foto-Textur.
-import * as THREE from './lib-three.js?v=db5b038f';
-import { ALL_POINTS } from './mesh.js?v=db5b038f';
-import { targetGain } from './colormatch.js?v=db5b038f';
+import * as THREE from './lib-three.js?v=aa5804fc';
+import { ALL_POINTS } from './mesh.js?v=aa5804fc';
+import { targetGain } from './colormatch.js?v=aa5804fc';
 
 const VERT = /* glsl */ `
   varying vec2 vUv;

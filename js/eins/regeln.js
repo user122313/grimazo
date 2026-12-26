@@ -2,14 +2,15 @@
 export const misch = (l, rng = Math.random) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export const und = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1]);
 
-/** Zieht aus mehreren Themen, ohne dass etwas doppelt kommt. Erst das Thema auslosen, sonst käme fast nur das größte. */
-export function zieher() {
-  const weg = {};
-  return (themen, rng = Math.random) => { // themen: { key: [Karten] }
-    let frei = Object.entries(themen).map(([k, l]) => [k, l.map((_, i) => i).filter((i) => !(weg[k] || []).includes(i))]).filter(([, l]) => l.length);
-    if (!frei.length) { for (const k in themen) weg[k] = []; frei = Object.entries(themen).map(([k, l]) => [k, l.map((_, i) => i)]).filter(([, l]) => l.length); }
-    const [k, l] = frei[Math.floor(rng() * frei.length)], i = l[Math.floor(rng() * l.length)];
-    (weg[k] = weg[k] || []).push(i); return { thema: k, karte: themen[k][i] };
+/** Zieht aus mehreren Themen, ohne dass etwas doppelt kommt. Erst das Thema auslosen, sonst käme fast nur das größte.
+ *  merk: { lies, schreib } hält die gezogenen Karten über den Abend hinaus fest. Waren alle dran, wird die ältere Hälfte wieder frei. lieb: diese Karten kommen dreimal so oft. */
+export function zieher(merk) {
+  const weg = new Set(merk ? merk.lies() : []), id = (k, i, x) => (merk ? kurz(JSON.stringify(x)) : `${k}:${i}`);
+  return (themen, rng = Math.random, lieb = []) => { // themen: { key: [Karten] }
+    const da = Object.entries(themen).map(([k, l]) => [k, l.map((x, i) => [i, id(k, i, x)])]), offen = () => da.map(([k, l]) => [k, l.filter((x) => !weg.has(x[1]))]).filter(([, l]) => l.length); let frei = offen();
+    if (!frei.length) { const alle = new Set(da.flatMap(([, l]) => l.map((x) => x[1]))), alt = [...weg].filter((x) => alle.has(x)); for (const x of alt.slice(0, Math.ceil(alt.length / 2))) weg.delete(x); frei = offen(); }
+    const [k, l0] = frei[Math.floor(rng() * frei.length)], beste = l0.filter(([i]) => lieb.includes(themen[k][i])), l = [...l0, ...beste, ...beste], [i, n] = l[Math.floor(rng() * l.length)];
+    weg.add(n); if (merk) merk.schreib([...weg]); return { thema: k, karte: themen[k][i] };
   };
 }
 /** Schätzen: z = [{ n: Name, zahl }]. Alle gleich weit weg heißt: keiner verliert. */

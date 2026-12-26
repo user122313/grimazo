@@ -1,8 +1,8 @@
 // Weitersagen (Samet, 26.12.2026): Alle spielen auf einem Handy, danach soll GRIMAZO auf jedem Handy sein. QR-Code, Link und Herausforderung.
 // Im Link stehen nur ein Kürzel der Frage und eine Zahl, nie ein Name.
-import { el, kn, zeig, bild, figur, rangliste, ton, buzzer } from './kern.js?v=db5b038f';
-import { zaehl } from '../zaehler.js?v=db5b038f';
-import { kurz, daneben } from './regeln.js?v=db5b038f';
+import { el, kn, zeig, bild, figur, rangliste, ton, buzzer } from './kern.js?v=aa5804fc';
+import { zaehl } from '../zaehler.js?v=aa5804fc';
+import { kurz, daneben } from './regeln.js?v=aa5804fc';
 const SEITE = 'https://grimazo.com/';
 
 /** Öffnet das Teilen-Menü vom Handy, sonst wird der Text kopiert. */
@@ -15,7 +15,7 @@ async function schicken(k, text, url, was) {
 let beste = null;
 export const neueRunde = () => { beste = null; };
 export function merkeSchaetzung(F, d) { const wert = d / (F[3] === 'Jahr' ? 100 : Math.max(1, Math.abs(F[2]))); if (!beste || wert <= beste.wert) beste = { frage: F[1], d, wert }; }
-const fordern = (k, frage, d, wer) => schicken(k, `${frage} ${d ? `${wer} ${daneben(d)} daneben. Schafft ihr das besser?` : `${wer === 'Ich lag' ? 'Ich hab' : 'Wir haben'} es genau gewusst. Ihr auch?`}`, `${SEITE}?f=${kurz(frage)}&d=${d}&von=duell`, 'geschickt');
+export const fordern = (k, frage, d, wer) => schicken(k, `${frage} ${d ? `${wer} ${daneben(d)} daneben. Schafft ihr das besser?` : `${wer === 'Ich lag' ? 'Ich hab' : 'Wir haben'} es genau gewusst. Ihr auch?`}`, `${SEITE}?f=${kurz(frage)}&d=${d}&von=duell`, 'geschickt');
 
 /** QR-Code groß, darunter Link und Herausforderung. */
 export function mitnehmen(zurueck) {

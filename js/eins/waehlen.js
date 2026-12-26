@@ -1,10 +1,11 @@
 // Wer von uns?, Das war 2026, Entweder-oder und Denken wir gleich? mit einem Handy.
-import { el, kn, zeig, ton, figur, geheimRunde, aufNull, werWar, werAlles, strafsatz, kasten, rangliste, endstand, abrechnung, uhr, spaeter, buzzer } from './kern.js?v=db5b038f';
-import { WER, EO, GLEICHWORT } from './themen.js?v=db5b038f';
-import { ERZAEHLEN } from '../game.js?v=db5b038f';
-import { gruppen, getroffen, minderheit, gleiche, zieher, und, misch } from './regeln.js?v=db5b038f';
+import { el, kn, zeig, ton, figur, geheimRunde, aufNull, werWar, werAlles, strafsatz, kasten, rangliste, endstand, abrechnung, uhr, spaeter, buzzer } from './kern.js?v=aa5804fc';
+import { WER, EO, GLEICHWORT } from './themen.js?v=aa5804fc';
+import { ERZAEHLEN } from '../game.js?v=aa5804fc';
+import { gruppen, getroffen, minderheit, gleiche, und, misch } from './regeln.js?v=aa5804fc';
+import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
 
-const ziehWer = zieher(), ziehEo = zieher(), ziehGleich = zieher(), ziehErz = zieher();
+const ziehWer = merkZieher('waehlen-wer'), ziehEo = merkZieher('waehlen-eo'), ziehGleich = merkZieher('waehlen-gleich'), ziehErz = merkZieher('waehlen-erz');
 const mal = (n) => (n === 1 ? '1 Stimme' : n + ' Stimmen');
 
 export function wer(o) {

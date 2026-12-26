@@ -1,14 +1,15 @@
 // Drei Spiele, die nur mit Fußball gehen (Samet, 25.12.2026): Wer ist der Profi?, Zwei Vereine, Blinde Top 5. Am Ende jeder Runde steht immer eine Strafe.
-import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, strafwahl, endstand, kasten, wumm, puls, buzzer } from './kern.js?v=db5b038f';
-import { PROFI, VEREINE } from './themen.js?v=db5b038f';
-import { misch, zieher } from './regeln.js?v=db5b038f';
+import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, strafwahl, endstand, kasten, wumm, puls, buzzer } from './kern.js?v=aa5804fc';
+import { PROFI, VEREINE } from './themen.js?v=aa5804fc';
+import { misch } from './regeln.js?v=aa5804fc';
+import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
 
 const karten = (themen) => Object.fromEntries(themen.map((t) => [t, PROFI[t].l])), ohne = (l, n) => l.filter((x) => x !== n);
 /** Erst Spannung, dann kurz Stille, dann die Auflösung. */
 function gleich(text, weiter) { zeig([el('h1', 'eng', text)], [], { nacht: true, zurueck: false }); ton('puls', 0.6); puls(0.7); spaeter(weiter, ruhig() ? 500 : 1900); }
 
 // ---------- Wer ist der Profi? ----------
-const ziehProfi = zieher();
+const ziehProfi = merkZieher('fussball-profi');
 export function profi(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), l = misch(o.namen); let nr = 0, P, wer;
   const runde = () => { P = l[nr % l.length]; nr++; gib(P, `Runde ${nr} von ${o.runden}. ${P} wird ein Fußballer.`, waehlen); };
@@ -36,7 +37,7 @@ export function profi(o) {
 }
 
 // ---------- Zwei Vereine ----------
-const ziehPaar = zieher();
+const ziehPaar = merkZieher('fussball-paar');
 export function vereine(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])); let nr = 0, drin, V;
   const runde = () => { nr++; drin = misch(o.namen); zeig([figur('vereine'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', 'Alle sind in Gefahr'), el('p', '', 'Wer richtig ruft, ist sicher. Der Letzte kriegt die Strafe.')], [kn('Erste zwei Vereine', 'p', paar)]); };
@@ -58,7 +59,7 @@ export function vereine(o) {
 }
 
 // ---------- Blinde Top 5 ----------
-const ziehThema = zieher();
+const ziehThema = merkZieher('fussball-thema');
 export function top5(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), l = misch(o.namen); let nr = 0, start = 0, platz, fuenf, i, frage, setzer;
   const runde = () => { nr++; const t = ziehThema({ alle: o.themen }).karte; frage = PROFI[t].frage; fuenf = misch(PROFI[t].l).slice(0, 5); platz = Array(5).fill(null); setzer = []; i = 0;

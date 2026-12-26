@@ -1,12 +1,12 @@
 // Live-Maske am Handy: Frontkamera plus das Gesicht des Mitspielers als Netz darüber.
 // Nutzt die Module aus dem Prototyp (Landmarker, Renderer, Glättung, Farbangleich).
-import { MaskRenderer } from './renderer.js?v=db5b038f';
-import { getLandmarker, officialTriangles, info } from './landmarker.js?v=db5b038f';
-import { prepareFace, sampleSkin } from './face-store.js?v=db5b038f';
-import { delaunayFaceTriangles, openMouth } from './mesh.js?v=db5b038f';
+import { MaskRenderer } from './renderer.js?v=aa5804fc';
+import { getLandmarker, officialTriangles, info } from './landmarker.js?v=aa5804fc';
+import { prepareFace, sampleSkin } from './face-store.js?v=aa5804fc';
+import { delaunayFaceTriangles, openMouth } from './mesh.js?v=aa5804fc';
 
 let meshCache = null; // Dreiecke des offiziellen Netzes mit offenem Mund (einmal berechnet)
-import { LandmarkSmoother } from './smoothing.js?v=db5b038f';
+import { LandmarkSmoother } from './smoothing.js?v=aa5804fc';
 
 export class LiveMask {
   /** onStats({ fps, ms, delegate, found }) kommt etwa zweimal pro Sekunde. */

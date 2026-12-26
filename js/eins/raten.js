@@ -1,10 +1,11 @@
 // Richtig oder Strafe: Alle schätzen eine Zahl, wer am weitesten daneben liegt, kriegt die Strafe.
-import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=db5b038f';
-import { SCHAETZEN } from './themen.js?v=db5b038f';
-import { merkeSchaetzung, duellEnde } from './mitnehmen.js?v=db5b038f';
-import { misch, und, abstand, abgespaced, wild, zieher } from './regeln.js?v=db5b038f';
+import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=aa5804fc';
+import { SCHAETZEN } from './themen.js?v=aa5804fc';
+import { merkeSchaetzung, duellEnde } from './mitnehmen.js?v=aa5804fc';
+import { misch, und, abstand, abgespaced, wild } from './regeln.js?v=aa5804fc';
+import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
 
-const zieh = zieher();
+const zieh = merkZieher('raten');
 const zahl = (n, jahr) => (jahr ? String(n) : n.toLocaleString('de-AT', { maximumFractionDigits: 2 }).replace(/\u00a0|\u202f/g, '.'));
 
 export function raten(o) {
@@ -31,7 +32,7 @@ export function raten(o) {
     };
     zeig([el('p', '', `Runde ${nr} von ${o.runden}. ${SCHAETZEN[F[0]].name}`), el('h1', 'auf', F[1]), el('p', '', `Lest es laut vor. ${s} schätzt, die anderen setzen dagegen.`)], [kn(`${s} tippt die Zahl`, 'p', () => feld(0))], { karte: true }); ton('auf', 0.7);
   }
-  function weiter(i) { if (o.duell) return zaehlen(() => duellEnde(o.duell, Z[0].zahl, `Richtig: ${zahl(F[2], F[3] === 'Jahr')}${F[3] === 'Jahr' ? '' : ' ' + F[3]}`, o.danach)); if (o.art === 'hoch') return zeigZahl(); if (i >= dran.length) return stille(); if (o.art === 'laut') return feld(i); gib(dran[i], fertigText(i, dran.length), () => feld(i), o.art === 'teams'); }
+  function weiter(i) { if (o.duell) return zaehlen(() => (o.duell.tag ? o.duell.tag(Z[0].zahl) : duellEnde(o.duell, Z[0].zahl, `Richtig: ${zahl(F[2], F[3] === 'Jahr')}${F[3] === 'Jahr' ? '' : ' ' + F[3]}`, o.danach))); if (o.art === 'hoch') return zeigZahl(); if (i >= dran.length) return stille(); if (o.art === 'laut') return feld(i); gib(dran[i], fertigText(i, dran.length), () => feld(i), o.art === 'teams'); }
   function feld(i) {
     const w = dran[i], jahr = F[3] === 'Jahr'; let t = '';
     const a = el('div', 'zahl eingabe'), h = el('p', 'hinweis', ''), ok = kn('Fertig', 'p', () => {

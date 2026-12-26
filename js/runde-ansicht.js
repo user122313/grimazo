@@ -1,12 +1,12 @@
 // Anzeige für „Denken wir gleich?“, Elfmeter, Bieten und Heiße Kartoffel. Handy und großer Bildschirm nutzen dieselbe Ansicht.
-import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, STRAFWAHL_MS, PAKET_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js?v=db5b038f';
-import { BIETEN_PAKETE, PAKET_NAMEN, paketeVon } from './pakete.js?v=db5b038f';
-import { druck } from './grund.js?v=db5b038f';
-import { FOTOS } from './rundenliste.js?v=db5b038f';
-import { sfx } from './sfx.js?v=db5b038f';
-import { buzz, confetti, fxOn, nebel, replay } from './fx.js?v=db5b038f';
-import { elferBuehne } from './elfer.js?v=db5b038f';
-import { BIETEN, KARTOFFEL, GLEICH_START, gleichTakt, gleichDauer, rundeSperre } from './drama.js?v=db5b038f';
+import { RUNDEN_MODI, RUNDEN_NAMEN, RUNDEN_STEPS, TIPP_MS, STREIT_MS, ELFER_MS, SAGEN_MS, BIETEN_MS, BEWEIS_MS, STRAFWAHL_MS, PAKET_MS, GEBOT_MAX, STREIT_MIN_MS } from './runde.js?v=aa5804fc';
+import { BIETEN_PAKETE, PAKET_NAMEN, paketeVon } from './pakete.js?v=aa5804fc';
+import { druck } from './grund.js?v=aa5804fc';
+import { FOTOS } from './rundenliste.js?v=aa5804fc';
+import { sfx } from './sfx.js?v=aa5804fc';
+import { buzz, confetti, fxOn, nebel, replay } from './fx.js?v=aa5804fc';
+import { elferBuehne } from './elfer.js?v=aa5804fc';
+import { BIETEN, KARTOFFEL, GLEICH_START, gleichTakt, gleichDauer, rundeSperre } from './drama.js?v=aa5804fc';
 
 const FRIST = { paket: PAKET_MS, tippen: TIPP_MS, nochmal: TIPP_MS, streit: STREIT_MS, schuss: ELFER_MS, sagen: SAGEN_MS, halten: ELFER_MS, bieten: BIETEN_MS, beweis: BEWEIS_MS, strafwahl: STRAFWAHL_MS };
 /** Elfmeter hat eine eigene Bühne, solange geschossen wird. */

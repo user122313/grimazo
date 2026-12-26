@@ -1,9 +1,10 @@
 // Bieten: Samets Regel ist 2 gegen 2. Einer sagt an, sein Partner muss liefern. „Jeder für sich“ geht ab zwei Leuten.
-import { el, kn, zeig, ton, spaeter, szene, bild, figur, zweiTeams, TEAM, strafsatz, kasten, uhr, endstand, buzzer } from './kern.js?v=db5b038f';
-import { SAMMELN } from './themen.js?v=db5b038f';
-import { misch, zieher } from './regeln.js?v=db5b038f';
+import { el, kn, zeig, ton, spaeter, szene, bild, figur, zweiTeams, TEAM, strafsatz, kasten, uhr, endstand, buzzer } from './kern.js?v=aa5804fc';
+import { SAMMELN } from './themen.js?v=aa5804fc';
+import { misch } from './regeln.js?v=aa5804fc';
+import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
 
-const zieh = zieher(); const MAX = 20;
+const zieh = merkZieher('bieten'); const MAX = 20;
 export function bieten(o) {
   const vorrat = Object.fromEntries(o.themen.map((t) => [t, SAMMELN[t].l.map((x) => x[1])])), zeit = o.extra || 30, strafen = {}, nochmal = () => bieten(o); let nr = 0, wort, strafe;
   const neu = () => { nr++; wort = zieh(vorrat); strafe = strafsatz((nr - 1) / o.runden, nr >= o.runden); };
