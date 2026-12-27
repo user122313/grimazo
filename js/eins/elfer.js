@@ -1,13 +1,13 @@
 // Elfmeter mit einem Handy: Schütze wählt geheim, sagt laut etwas, gibt das Handy dem Tormann. Bühne: js/elfer.js.
 // Samet, 26.12.2026: nur links und rechts. Wer raus ist, ist raus, die anderen spielen weiter: Platz 1, 2, 3 und so weiter.
-import { vorbei, wieder } from '../zaehler.js?v=aa5804fc';
-import { merkSpiel } from './gedaechtnis.js?v=aa5804fc';
-import { el, kn, zeig, ton, gib, figur, medaille, rangliste, zweiTeams, TEAM, beimGehen, spaeter, schlussKnoepfe, ruhig, buzzer, teilen } from './kern.js?v=aa5804fc';
-import { elferBuehne } from '../elfer.js?v=aa5804fc';
-import { preloadSounds } from '../sfx.js?v=aa5804fc';
-import { confetti } from '../fx.js?v=aa5804fc';
-import { ELFER } from '../drama.js?v=aa5804fc';
-import { misch, duellPaar, zaehlerNeu, teamPaarung } from './regeln.js?v=aa5804fc';
+import { vorbei, wieder } from '../zaehler.js?v=d6a75c4e';
+import { merkSpiel } from './gedaechtnis.js?v=d6a75c4e';
+import { el, kn, zeig, ton, gib, figur, medaille, rangliste, zweiTeams, TEAM, beimGehen, spaeter, schlussKnoepfe, ruhig, buzzer, teilen } from './kern.js?v=d6a75c4e';
+import { elferBuehne } from '../elfer.js?v=d6a75c4e';
+import { preloadSounds } from '../sfx.js?v=d6a75c4e';
+import { confetti } from '../fx.js?v=d6a75c4e';
+import { ELFER } from '../drama.js?v=d6a75c4e';
+import { misch, duellPaar, zaehlerNeu, teamPaarung } from './regeln.js?v=d6a75c4e';
 
 export function elfer(o) {
   let T = null, z = 0, S, K, ecke, sagt; const leben = {}, l = misch(o.namen), ms = { schuss: 1, sagen: 1, halten: 1 }, raus = [], zaehler = zaehlerNeu(), dabei = () => l.filter((n) => leben[n] > 0);

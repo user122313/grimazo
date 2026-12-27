@@ -1,30 +1,30 @@
 // Wer von uns?, Das war 2026, Entweder-oder und Denken wir gleich? mit einem Handy.
-import { el, kn, zeig, ton, figur, geheimRunde, aufNull, werWar, werAlles, strafsatz, kasten, rangliste, endstand, abrechnung, uhr, spaeter, buzzer } from './kern.js?v=aa5804fc';
-import { WER, EO, GLEICHWORT } from './themen.js?v=aa5804fc';
-import { ERZAEHLEN } from '../game.js?v=aa5804fc';
-import { gruppen, getroffen, minderheit, gleiche, und, misch } from './regeln.js?v=aa5804fc';
-import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
+import { el, kn, zeig, ton, figur, geheimRunde, aufNull, werWar, werAlles, kasten, rangliste, abrechnung, lage, uhr, spaeter, buzzer } from './kern.js?v=d6a75c4e';
+import { WER, EO, GLEICHWORT } from './themen.js?v=d6a75c4e';
+import { ERZAEHLEN } from '../game.js?v=d6a75c4e';
+import { gruppen, getroffen, minderheit, gleiche, und, misch } from './regeln.js?v=d6a75c4e';
+import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
 
 const ziehWer = merkZieher('waehlen-wer'), ziehEo = merkZieher('waehlen-eo'), ziehGleich = merkZieher('waehlen-gleich'), ziehErz = merkZieher('waehlen-erz');
 const mal = (n) => (n === 1 ? '1 Stimme' : n + ' Stimmen');
 
 export function wer(o) {
   const jahr = o.jahr, punkte = Object.fromEntries(o.namen.map((n) => [n, 0])), vorrat = Object.fromEntries((jahr ? ['jahr'] : o.themen).map((t) => [t, WER[t].l])); let nr = 0, f, s;
-  const runde = () => { nr++; f = ziehWer(vorrat).karte; s = jahr ? ziehErz({ e: ERZAEHLEN }).karte : strafsatz((nr - 1) / o.runden, nr >= o.runden);
-    zeig([el('p', '', `Frage ${nr} von ${o.runden}`), el('h1', 'auf', f), kasten(jahr ? 'Wen es trifft, für den gilt' : 'Das droht dir', s)], [kn(o.art === 'geheim' ? 'Geheim wählen' : 'Alle zeigen auf einen', 'p', o.art === 'geheim' ? geheim : zeigen)], { karte: true }); ton('auf', 0.7); };
+  const runde = () => { nr++; f = ziehWer(vorrat).karte; s = jahr ? ziehErz({ e: ERZAEHLEN }).karte : '';
+    zeig([el('p', '', `Frage ${nr} von ${o.runden}`), el('h1', 'auf', f), jahr ? kasten('Wen es trifft, für den gilt', s) : null], [jahr ? null : lage(punkte, nr, o.runden), kn(o.art === 'geheim' ? 'Geheim wählen' : 'Alle zeigen auf einen', 'p', o.art === 'geheim' ? geheim : zeigen)], { karte: true }); ton('auf', 0.7); };
   const zeigen = () => aufNull('Auf null zeigt jeder auf einen', () => werWar('Auf wen zeigen die meisten?', o.namen, (n) => trifft([n]), [kn('Gleich viele: nochmal zeigen', '', zeigen)]));
   const geheim = () => geheimRunde(o.namen, f, o.namen, (st) => { const namen = Object.fromEntries(Object.entries(st).map(([w, i]) => [w, o.namen[i]])), g = gruppen(namen), t = getroffen(namen);
     zeig([el('p', '', f), el('h1', 'eng', 'Alle haben gewählt')], [kn('Auflösen', 'p', () => { ton('tief'); zeig([el('h1', 'eng', 'Es trifft …')], [], { nacht: true, zurueck: false }); spaeter(() => {
       if (!t.length) { ton('schock'); return zeig([figur('gleichstand'), el('h1', 'auf', 'Keiner kriegt es ab!'), el('p', '', 'Die Stimmen sind zu gleich verteilt.'), rangliste(g.slice(0, 5).map((x) => [x.was, mal(x.wer.length)]))], [kn('Weiter', 'p', fertig)], { zurueck: false }); }
       trifft(t, g); }, 1700); })], { nacht: true }); });
-  // „Rausreden“: 15 Sekunden, dann entscheidet die Runde, ob die Strafe bleibt.
+  // „Rausreden“: 15 Sekunden, dann entscheiden die anderen, ob es dabei bleibt.
   const trifft = (t, g) => {
     if (!o.extra || jahr) return strafe(t, g); const u = uhr(15000, () => glaubt(), 5); ton('schock');
-    const glaubt = () => zeig([el('h1', '', `Glaubt ihr ${und(t)}?`), el('p', '', 'Daumen hoch oder runter. Die Mehrheit zählt.')], [kn('Ja, noch mal Glück gehabt', '', () => { ton('sieg', 0.6); fertig(); }), kn('Nein, Strafe!', 'p', () => strafe(t, g))], { nacht: true, zurueck: false });
+    const glaubt = () => zeig([el('h1', '', `Glaubt ihr ${und(t)}?`), el('p', '', 'Daumen hoch oder runter. Die Mehrheit zählt.')], [kn('Ja, noch mal Glück gehabt', '', () => { ton('sieg', 0.6); fertig(); }), kn('Nein, Runde verloren!', 'p', () => strafe(t, g))], { nacht: true, zurueck: false });
     zeig([figur('wer'), el('p', '', f), el('h1', 'auf', `${und(t)}, ${t.length > 1 ? 'redet euch' : 'red dich'} raus!`), u.kiste], [kn('Fertig geredet', 'p', glaubt)], { zurueck: false }); u.los();
   };
-  const strafe = (t, g) => { for (const n of t) punkte[n]++; ton('bass'); buzzer(false); zeig([figur('erwischt'), el('h1', 'auf', `${und(t)}!`), g ? el('p', '', `${mal(g[0].wer.length)}${t.length > 1 ? ' für jeden' : ''} von ${o.namen.length}`) : null, kasten(jahr ? 'Jetzt erzählst du' : 'Die Strafe', s)], [kn(nr >= o.runden ? 'Erledigt: zum Ende' : 'Erledigt: nächste Frage', 'p', fertig)], { zurueck: false }); };
-  const fertig = () => (nr >= o.runden ? (jahr ? abrechnung(punkte, true, () => wer(o), (n) => (n === 1 ? '1-mal erzählt' : `${n}-mal erzählt`)) : endstand(punkte, true, () => wer(o))) : runde());
+  const strafe = (t, g) => { for (const n of t) punkte[n]++; ton('bass'); buzzer(false); zeig([figur('erwischt'), el('h1', 'auf', `${und(t)}!`), g ? el('p', '', `${mal(g[0].wer.length)}${t.length > 1 ? ' für jeden' : ''} von ${o.namen.length}`) : null, jahr ? kasten('Jetzt erzählst du', s) : el('h2', '', `${t.length > 1 ? 'Ihr verliert' : 'Du verlierst'} die Runde`)], [kn(nr >= o.runden ? 'Wer kriegt die Strafe?' : 'Nächste Frage', 'p', fertig)], { zurueck: false }); };
+  const fertig = () => (nr >= o.runden ? abrechnung(punkte, true, () => wer(o), jahr ? { text: (n) => (n ? `${n}-mal erzählt` : 'nie erzählt') } : {}) : runde());
   runde();
 }
 
@@ -35,7 +35,7 @@ export function eo(o) {
   const hand = () => aufNull('Auf null hebt jeder eine Hand', () => werAlles('Wer ist in der Minderheit?', 'Tippt alle an, die in der Minderheit sind.', o.namen, Math.floor((o.namen.length - 1) / 2), allein, kn('Einig oder gleich viele', '', () => fertig())));
   const geheim = () => geheimRunde(o.namen, 'Was nimmst du?', f, (st) => { const m = minderheit(st); zeig([paar(), el('h1', 'eng', 'Wer steht allein da?')], [kn('Auflösen', 'p', () => { if (m.length) return allein(m, f[st[m[0]]]); ton('schock'); zeig([figur('gleichstand'), el('h1', 'auf', gruppen(st).length === 1 ? 'Alle sind sich einig!' : 'Genau halbe-halbe!'), el('p', '', 'Keiner muss sich erklären.')], [kn('Weiter', 'p', fertig)], { zurueck: false }); })], { nacht: true }); }, 'arten');
   const allein = (m, was) => { for (const n of m) punkte[n]++; ton('schock'); const u = uhr((o.extra || 20) * 1000,() => { ton('verloren2', 0.6); fertig(); }, 5); zeig([figur('eo'), el('h1', 'auf', `${und(m)}, ${m.length > 1 ? 'erklärt euch' : 'erklär dich'}!`), was ? el('p', '', `Gewählt: ${was}`) : null, u.kiste], [kn(nr >= o.runden ? 'Fertig' : 'Nächste Frage', 'p', fertig)], { zurueck: false }); u.los(); };
-  const fertig = () => (nr >= o.runden ? abrechnung(punkte, true, () => eo(o), (n) => `${n}-mal in der Minderheit`) : runde());
+  const fertig = () => (nr >= o.runden ? abrechnung(punkte, true, () => eo(o), { text: (n) => (n ? `${n}-mal in der Minderheit` : 'nie in der Minderheit') }) : runde());
   runde();
 }
 

@@ -154,7 +154,7 @@ body[data-spiel=profi]:not(.bunt) .logo{text-shadow:0 0 .35rem rgba(0,0,0,.75),0
 .bild{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}.bild img{width:calc(100% + 4px);max-width:none;margin-left:-2px}
 #b>.mitte{margin-inline:-1.1rem;padding-inline:1.1rem}
 .f-sieger{position:relative}.f-sieger::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 62% 78% at 50% 62%,transparent 60%,var(--ak));mix-blend-mode:color;pointer-events:none}
-.strafe.droht{background:color-mix(in srgb,var(--rot) 24%,#17171a);font-size:1.2rem}.strafe.droht b{color:#ff8794}
+
 .kopf.titel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;flex:none}#b .kopf.titel h1{font-size:1.3rem!important;line-height:1.05;text-align:center;text-wrap:balance;margin:0}#b .kopf.titel button.leise{background:var(--karte);color:#fff;border-radius:1.4rem;padding-inline:.9rem}.kopf.titel>:last-child{min-width:4.6rem}
 #b.blatt .kopfbild{margin:-.3rem 0 -.6rem;display:grid;justify-items:center;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000 55%,transparent);mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000 55%,transparent)}
 .mitte:has(h2.auf) .arten{gap:.35rem}

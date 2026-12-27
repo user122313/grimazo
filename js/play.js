@@ -1,25 +1,25 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
-import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=aa5804fc';
-import { RUNDEN_NAMEN } from './runde.js?v=aa5804fc';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=aa5804fc';
-import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=aa5804fc';
-import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=aa5804fc';
-import { PlayerNet } from './net.js?v=aa5804fc';
-import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=aa5804fc';
-import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=aa5804fc';
-import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=aa5804fc';
-import { makeThumb, fillHead } from './thumb.js?v=aa5804fc';
-import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=aa5804fc';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=aa5804fc';
-import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=aa5804fc';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=aa5804fc';
-import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=aa5804fc';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=aa5804fc';
-import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=aa5804fc';
-import { grund, stimmung } from './grund.js?v=aa5804fc';
-import { fuellen } from './fuell.js?v=aa5804fc';
-import { besuch } from './zaehler.js?v=aa5804fc';
+import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=d6a75c4e';
+import { RUNDEN_NAMEN } from './runde.js?v=d6a75c4e';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=d6a75c4e';
+import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=d6a75c4e';
+import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=d6a75c4e';
+import { PlayerNet } from './net.js?v=d6a75c4e';
+import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=d6a75c4e';
+import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=d6a75c4e';
+import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=d6a75c4e';
+import { makeThumb, fillHead } from './thumb.js?v=d6a75c4e';
+import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=d6a75c4e';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=d6a75c4e';
+import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=d6a75c4e';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=d6a75c4e';
+import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=d6a75c4e';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=d6a75c4e';
+import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=d6a75c4e';
+import { grund, stimmung } from './grund.js?v=d6a75c4e';
+import { fuellen } from './fuell.js?v=d6a75c4e';
+import { besuch } from './zaehler.js?v=d6a75c4e';
 besuch();
 
 const STORE_KEY = 'grimazo.player.v1';
@@ -462,7 +462,7 @@ $('btn-leave-2').addEventListener('click', leave);
 
 let faceLib = null;
 function loadFaceLib() {
-  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=aa5804fc'), import('./landmarker.js?v=aa5804fc')]).then(([store, lm]) => ({ ...store, ...lm }));
+  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=d6a75c4e'), import('./landmarker.js?v=d6a75c4e')]).then(([store, lm]) => ({ ...store, ...lm }));
   faceLib.catch(() => { faceLib = null; });
   return faceLib;
 }
@@ -644,7 +644,7 @@ function dropTargetFace() {
 
 async function getMask() {
   if (!state.mask) {
-    const { LiveMask } = await import('./mask-view.js?v=aa5804fc');
+    const { LiveMask } = await import('./mask-view.js?v=d6a75c4e');
     state.mask = new LiveMask({ canvas: $('mask-canvas'), video: $('cam'), onStats: onMaskStats });
     // Handy während der Aufnahme gedreht: Der Clip hätte das falsche Format. Aufnahme verwerfen und Bescheid sagen.
     state.mask.onResize = () => {
@@ -764,7 +764,7 @@ $('btn-swap').addEventListener('click', () => {
 
 let recLib = null;
 function loadRecLib() {
-  if (!recLib) recLib = import('./recorder.js?v=aa5804fc');
+  if (!recLib) recLib = import('./recorder.js?v=d6a75c4e');
   recLib.catch(() => { recLib = null; });
   return recLib;
 }
@@ -1005,7 +1005,7 @@ function cleanStage(st) {
     };
     const r = st.result;
     if (r && typeof r === 'object') {
-      const WHYS = ['erwischt', 'reingelegt', 'feigling'];
+      const WHYS = ['ende', 'erwischt', 'reingelegt', 'feigling'];
       out.result = {
         counts: Array.isArray(r.counts) ? r.counts.slice(0, 8).map((c) => ({ name: cleanName(text(c && c.name)), count: int(c && c.count, 0, 99), by: names(c && c.by) })) : [],
         accused: typeof r.accused === 'string' ? cleanName(text(r.accused)) : null, caught: r.caught === true,
@@ -1032,7 +1032,8 @@ function cleanStage(st) {
       bet: Number.isInteger(st.bet) && st.bet >= 0 && st.bet <= 3 ? st.bet : null, joker: st.joker === true, jokerLeft: st.jokerLeft === true,
       voteLeft: int(st.voteLeft, 0, 60000), strafe: typeof st.strafe === 'string' ? text(st.strafe, 160) : '', strafe2: typeof st.strafe2 === 'string' ? text(st.strafe2, 160) : '', punished: [],
     };
-    const WHYS = ['gewaehlt', 'wette', 'feigling'];
+    const WHYS = ['ende', 'gewaehlt'];
+    out.strafeKommt = st.strafeKommt === true;
     if (Array.isArray(st.punished)) out.punished = st.punished.slice(0, 8).map((x) => ({ name: cleanName(text(x && x.name)), why: Array.isArray(x && x.why) ? x.why.filter((w) => WHYS.includes(w)) : [], strafe: text(x && x.strafe, 160), strafe2: x && typeof x.strafe2 === 'string' ? text(x.strafe2, 160) : '' })).filter((x) => x.name);
     const r = st.result && typeof st.result === 'object' ? st.result : null;
     if (r && kind === 'wer' && Array.isArray(r.counts)) {
@@ -1375,7 +1376,7 @@ function showQuiz() {
   const modeName = MODE_LABELS[st.mode];
   $('quiz-kind').textContent = paket ? `${modeName} · Abstimmung` : `${modeName}${st.mode === 'jahr' ? '' : ' · ' + ohneBild(PACK_NAMES[st.pack])} · Frage ${st.n} von ${QUIZ_QUESTIONS}`;
   $('quiz-q').textContent = paket ? 'Welche Fragen wollt ihr?' : eo ? 'Was nimmst du?' : st.q;
-  $('quiz-kurz').textContent = st.mode === 'eo' ? 'Geheim wählen, dann wird alles aufgedeckt. Wer in der Minderheit ist, erklärt sich.' : 'Geheim wählen, dann wird alles aufgedeckt. Wer die meisten Stimmen hat, bekommt die Strafe.';
+  $('quiz-kurz').textContent = st.mode === 'eo' ? 'Geheim wählen, dann wird alles aufgedeckt. Wer in der Minderheit ist, erklärt sich.' : 'Geheim wählen, dann wird alles aufgedeckt. Wer die meisten Stimmen hat, verliert die Runde. Die Strafe kommt am Ende.';
   const wer = st.kind === 'wer';
   const voting = st.step === 'vote';
   // Immer nur eine Sache: erst den Namen wählen, dann kommen Angst-Wette und Joker dazu
@@ -1510,10 +1511,10 @@ function showQuiz() {
       const safe = st.result.safe.includes(state.name);
       const myBet = st.result.bets.find((b) => b.name === state.name);
       const coward = st.result.cowards.includes(state.name);
-      $('quiz-msg').textContent = (safe ? 'Dein Joker rettet dich! ' : me ? (st.mode === 'jahr' ? 'Stimmt das? Gleich erzählst du. ' : 'Verteidige dich! Danach kommt die Strafe. ')
+      $('quiz-msg').textContent = (safe ? 'Dein Joker rettet dich! ' : me ? (st.mode === 'jahr' ? 'Stimmt das? Gleich erzählst du. ' : 'Du verlierst die Runde. Verteidige dich! ')
         : byMe ? `Du hast ${byMe.name} gewählt. Sag laut, warum! ` : 'Jetzt wird diskutiert! ')
-        + (myBet ? (myBet.ok ? `Angst-Wette gewonnen (${myBet.actual}).` : `Angst-Wette verloren: ${myBet.bet === 3 ? '3+' : myBet.bet} getippt, ${myBet.actual} bekommen. Strafe kommt!`) : '')
-        + (coward ? ' Zu spät gewählt: Feigling! Strafe kommt.' : '');
+        + (myBet ? (myBet.ok ? `Angst-Wette gewonnen (${myBet.actual}).` : `Angst-Wette verloren: ${myBet.bet === 3 ? '3+' : myBet.bet} getippt, ${myBet.actual} bekommen. Runde verloren!`) : '')
+        + (coward ? ' Zu spät gewählt: Runde verloren.' : '');
       if (st.last) $('quiz-msg').textContent += ' Das war die letzte Frage!';
       // Die Lichter schreiben den Namen, erst dann kommen Ton, Vibration und Konfetti
       const los = oben.length ? stimmenFallen(oben[0].count, tv(), oben.length) : Promise.resolve(true); // erst fallen die Stimmen, dann kommt der Name
@@ -1604,7 +1605,7 @@ function sendBet(bet) {
 $('btn-joker').addEventListener('click', () => {
   const st = state.stage;
   if (!st || st.phase !== 'frage' || st.step !== 'vote' || !st.jokerLeft || st.joker) return;
-  if (!confirm('Joker setzen? Wenn du die meisten Stimmen bekommst, bekommst du keine Strafe. Geht nur 1× pro Runde.')) return;
+  if (!confirm('Joker setzen? Wenn du die meisten Stimmen bekommst, verlierst du die Runde nicht. Geht nur 1× pro Runde.')) return;
   if (!state.net || !state.net.send({ t: 'joker', round: st.round, n: st.n })) return;
   state.quizJoker = st.round + ':' + st.n;
   buzz([30, 30, 30]);
@@ -1622,7 +1623,7 @@ function renderStrafeHandy(st, key) {
   const card = $('quiz-strafe');
   card.textContent = '';
   const h = document.createElement('h3');
-  h.textContent = mine ? (mine.why.includes('gewaehlt') ? 'Du bist dran!' : mine.why.includes('wette') ? 'Wette verloren!' : 'Nicht gewählt!') : `${other ? other.name : ''} ist dran!`;
+  h.textContent = mine ? (mine.why.includes('gewaehlt') ? 'Du bist dran!' : 'Du hast am öftesten verloren!') : `${other ? other.name : ''} ist dran!`;
   const p = document.createElement('p');
   if (show && !mine && !show.strafe2) p.textContent = `„${show.strafe}“`; else strafText(p, show);
   card.classList.toggle('sicher', !mine);
@@ -1633,7 +1634,7 @@ function renderStrafeHandy(st, key) {
   if (mine) buzz([300, 100, 300, 100, 500]); else buzz(60);
   if (!tv()) { sfx.bass(); sfx.spiel('strafe', { delay: 0.15 }); if (!mine) sfx.spiel('lachen', { delay: 0.9 }); }
   // Bild zum Teilen gleich vorbereiten: Am iPhone muss das Teilen direkt auf den Tipp folgen
-  const dran = st.punished.find((x) => x.why.includes('gewaehlt'));
+  const dran = st.punished.find((x) => st.result && st.result.top.includes(x.name)); // nur wer gerade gewählt wurde, hat ein Bild mit Stimmen
   const zahl = dran && st.result ? st.result.counts.find((c) => c.name === dran.name) : null;
   $('btn-bild').hidden = !zahl;
   bildFertig(null);
@@ -1936,7 +1937,7 @@ function showFalsch() {
       $('falsch-titel').textContent = 'Erwischt! Letzte Chance: Welches Wort war es?';
       const mine = pick !== null ? pick : st.guess;
       falschChoices(st.guessOptions, (w) => w, mine, (w, i) => { if (st.guess === null && !(state.falschPick && state.falschPick.key === key)) sendFalsch('guess', i); }, st.guess !== null || pick !== null);
-      msg.textContent = 'Richtig geraten: Du rettest dich. Falsch: Strafe!';
+      msg.textContent = 'Richtig geraten: Du rettest dich. Falsch: Du verlierst die Runde.';
     } else {
       $('falsch-titel').textContent = `${r.imposter} rät jetzt das Wort …`;
       msg.textContent = 'Daumen drücken, dass er es nicht weiß!';
@@ -1954,15 +1955,15 @@ function showFalsch() {
       const h = document.createElement('h3');
       h.textContent = r.winner === 'crew' ? 'ERWISCHT!' : r.caught ? 'GERETTET!' : 'DER FALSCHE GEWINNT!';
       const p = document.createElement('p');
-      p.textContent = mine ? `Deine Strafe: ${mine.strafe}` : 'Du kommst davon.';
+      p.textContent = !mine ? 'Du kommst davon.' : mine.why.includes('ende') ? `Am öftesten verloren. Deine Strafe: ${mine.strafe}` : r.last ? 'Runde verloren, aber die Strafe kriegt ein anderer.' : 'Du verlierst die Runde. Die Strafe kommt am Ende.';
       box.classList.toggle('sicher', !mine);
       box.append(h, p);
       replay(box, 'fx-knall');
       buzz(mine ? [300, 100, 300, 100, 500] : 60);
-      if (!tv()) { sfx.reveal(2); sfx.spiel(r.winner === 'crew' ? 'jubel' : 'raunen', { delay: 0.35 }); if (mine) sfx.spiel('strafe', { delay: 1.2 }); }
+      if (!tv()) { sfx.reveal(2); sfx.spiel(r.winner === 'crew' ? 'jubel' : 'raunen', { delay: 0.35 }); if (mine && mine.why.includes('ende')) sfx.spiel('strafe', { delay: 1.2 }); }
     }
     const others = r.punished.filter((x) => x.name !== state.name).map((x) => x.name);
-    msg.textContent = `${r.imposter} war der Falsche.` + (others.length ? ` Auch dran: ${others.join(', ')}.` : '')
+    msg.textContent = `${r.imposter} war der Falsche.` + (others.length ? ` ${r.last && !(r.punished[0].name === state.name) && r.punished[0].why.includes('ende') ? `Die Strafe kriegt ${r.punished[0].name}.` : `Runde verloren: ${others.join(', ')}.`}` : '')
       + (r.last && r.table.length ? ` Endstand: ${r.table.map((x) => `${x.name} ${x.points}`).join(', ')}.` : '');
   }
   if (state.screen !== 's-falsch') show('s-falsch');
@@ -2427,7 +2428,7 @@ function leitungFor(st, lobby) {
     if (st.step === 'strafe') return { label: next, a: 'quiz' };
     const left = Math.ceil((state.discussEnd - Date.now()) / 1000);
     const r = st.result;
-    const toPenalty = st.kind === 'wer' && r && (r.accused.length || r.bets.some((b) => !b.ok) || r.cowards.length);
+    const toPenalty = st.strafeKommt;
     return { label: (toPenalty ? (st.mode === 'jahr' && r.accused.length ? 'Erzählen' : 'Zur Strafe') : next) + (left > 0 ? ` (${left})` : ''), a: 'quiz' };
   }
   if (phase === 'regeln' && st) return { label: 'Los geht’s', a: 'regeln' };
@@ -2583,7 +2584,7 @@ if (debug) {
     },
     /** Selfie mit einer gemalten Figur, die die echte Gesichtserkennung findet (echte 478 Punkte). */
     async drawnSelfie(variant = 0) {
-      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=aa5804fc'), loadFaceLib()]);
+      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=d6a75c4e'), loadFaceLib()]);
       const c = document.createElement('canvas'); c.width = 480; c.height = 640;
       fakeLib.drawFace(c, fakeLib.VARIANTS[variant % fakeLib.VARIANTS.length]);
       const face = await lib.createFace(c, state.name, 0.85);
@@ -2594,7 +2595,7 @@ if (debug) {
     },
     /** Kamera-Attrappe für diesen Tab: eine gemalte Figur, die sich bewegt. Danach laufen Maske und Aufnahme wie am Handy. */
     async fakeCamera(variant = 1, opts) {
-      const fakeLib = await import('./debug-fake.js?v=aa5804fc');
+      const fakeLib = await import('./debug-fake.js?v=d6a75c4e');
       fakeLib.installFakeCamera(variant, opts);
       return true;
     },

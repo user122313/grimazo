@@ -1,9 +1,9 @@
 // Rückwärts: Die App dreht Gesprochenes um. Aufnahmen bleiben im Speicher dieses Handys und sind nach der Runde weg.
-import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, strafsatz, strafeFuer, kasten, endstand, wumm, buzzer, nachHause, bild } from './kern.js?v=aa5804fc';
-import { RUECK } from './themen.js?v=aa5804fc';
-import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=aa5804fc';
-import { misch } from './regeln.js?v=aa5804fc';
-import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
+import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, abrechnung, lage, rundeVerloren, wumm, buzzer, nachHause, bild } from './kern.js?v=d6a75c4e';
+import { RUECK } from './themen.js?v=d6a75c4e';
+import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=d6a75c4e';
+import { misch } from './regeln.js?v=d6a75c4e';
+import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
 
 const zieh = merkZieher('rueck'), MAX_S = 7; let erlaubt = false;
 /** Runde Scheibe: dreht sich beim Abspielen rückwärts, wächst beim Aufnehmen mit der Stimme. */
@@ -20,9 +20,9 @@ export function rueck(o) {
       [kn('Ohne Mikrofon spielen', !kann ? 'p' : fehler ? '' : 'leise', () => { mikro = selbst = false; runde(); } /* Stand und Runde bleiben */), kann ? kn(fehler ? 'Nochmal versuchen' : 'Mikrofon erlauben', 'p', (b) => { b.disabled = true; aufnehmen().then((a) => { a.stop(); erlaubt = true; if (b.isConnected) runde(); }).catch(() => { if (b.isConnected) erlauben(true); }); }) : null], { zurueck: nachHause });
   }
   function runde() {
-    nr++; L = l[(nr - 1) % l.length]; S = l[nr % l.length]; x = zieh(vorrat).karte; strafe = strafsatz((nr - 1) / o.runden, schluss()); vor = zur = null; const laden = selbst ? null : satzTon(x).then((b) => { vor = b; zur = umdrehen(b); });
+    nr++; L = l[(nr - 1) % l.length]; S = l[nr % l.length]; x = zieh(vorrat).karte; vor = zur = null; const laden = selbst ? null : satzTon(x).then((b) => { vor = b; zur = umdrehen(b); });
     const los = kn(selbst ? `Handy zu ${S}` : `Handy zu ${L}`, 'p', (b) => { if (selbst) return vorsprechen(); b.disabled = true; laden.then(hoeren).catch(() => { nr--; zeig([el('h1', '', 'Der Satz lädt nicht'), el('p', '', 'Schau, ob du Internet hast.')], [kn('Nochmal', 'p', runde)]); }); });
-    zeig([figur('rueck'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', selbst ? `${S} spricht, ${L} macht’s nach` : `${L} ist dran`), el('p', '', mikro ? `${L} hört einen Satz rückwärts und spricht genau dieses Kauderwelsch nach. Dann drehen wir es um.` : `${L} hört einen Satz rückwärts und muss sagen, was es heißt.`), kasten('Das droht dir', strafe)], [los]); ton('auf');
+    zeig([figur('rueck'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', selbst ? `${S} spricht, ${L} macht’s nach` : `${L} ist dran`), el('p', '', mikro ? `${L} hört einen Satz rückwärts und spricht genau dieses Kauderwelsch nach. Dann drehen wir es um.` : `${L} hört einen Satz rückwärts und muss sagen, was es heißt.`)], [lage(strafen, nr, o.runden), los]); ton('auf');
   }
   /** Eigene Stimme: Die anderen dürfen den Satz nicht hören. */
   const vorsprechen = () => gib(S, 'Alle anderen halten sich die Ohren zu', () => zeig([el('p', '', `Nur für ${S}`), el('div', 'wort lesen auf', x), el('p', '', 'Geh ein paar Schritte weg und sprich leise, aber deutlich ins Handy.')], [kn('Anderer Satz', 'leise', () => { x = zieh(vorrat).karte; document.querySelector('.wort').textContent = x; }), kn('Aufnehmen', 'p', () => sprechen('Sprich den Satz', x, (b) => { vor = b; zur = umdrehen(b); zeig([el('h1', 'auf', 'Im Kasten!'), el('p', '', 'Alle dürfen die Ohren wieder aufmachen.')], [kn(`Handy zu ${L}`, 'p', hoeren)]); }, vorsprechen))]));
@@ -54,6 +54,6 @@ export function rueck(o) {
   function aufloesen(b) {
     zeig([el('p', '', 'Der Satz war'), el('h1', 'knall', `„${x}“`), el('h2', '', mikro ? `Hat man ${L} verstanden?` : `Hat ${L} es gewusst?`)], [b ? kn('Nochmal umgedreht hören', 'leise', () => abspielen(b)) : null, kn(mikro ? 'Nein, Kauderwelsch' : 'Nein', '', () => { still(); trifft(L); }), kn('Ja!', 'p', () => { still(); geschafft(); })], { nacht: true, zurueck: false }); wumm('hell'); beimGehen(still); spaeter(() => abspielen(vor), 350);
   }
-  function geschafft() { const rest = l.filter((n) => n !== L); ton('sieg'); buzzer(true); zeig([figur('geschafft'), el('h1', 'auf', `${L} hat’s geschafft!`), el('p', '', rest.length > 1 ? `${L} sucht aus, wen es trifft.` : `Dann kriegt ${rest[0]} die Strafe.`)], [kn(rest.length > 1 ? 'Einen aussuchen' : 'Zur Strafe', 'p', () => (rest.length > 1 ? werWar('Wer kriegt die Strafe?', rest, trifft) : trifft(rest[0])))], { zurueck: false }); }
-  const trifft = (n) => { strafen[n]++; strafeFuer(n, strafe, schluss() ? 'Erledigt: zum Ende' : 'Erledigt: nächste Runde', () => (schluss() ? endstand(strafen, true, () => rueck(o)) : runde())); };
+  function geschafft() { const rest = l.filter((n) => n !== L); ton('sieg'); buzzer(true); zeig([figur('geschafft'), el('h1', 'auf', `${L} hat’s geschafft!`), el('p', '', rest.length > 1 ? `${L} sucht aus, wen es trifft.` : `Dann verliert ${rest[0]} die Runde.`)], [kn(rest.length > 1 ? 'Einen aussuchen' : 'Weiter', 'p', () => (rest.length > 1 ? werWar('Wer verliert die Runde?', rest, trifft) : trifft(rest[0])))], { zurueck: false }); }
+  const trifft = (n) => { strafen[n]++; rundeVerloren([n], schluss(), () => (schluss() ? abrechnung(strafen, true, () => rueck(o)) : runde())); };
 }

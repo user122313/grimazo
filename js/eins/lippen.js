@@ -1,13 +1,13 @@
 // Lippenlesen: Einer sieht einen Satz und formt ihn stumm mit den Lippen, die anderen lesen. Die Uhr läuft.
-import { el, figur, kn, zeig, ton, gib, uhr, werWar, strafsatz, strafeFuer, kasten, endstand, abrechnung, zweiTeams, TEAM, wumm, buzzer } from './kern.js?v=aa5804fc';
-import { LIPPEN } from './themen.js?v=aa5804fc';
-import { misch, paarung } from './regeln.js?v=aa5804fc';
-import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
+import { el, figur, kn, zeig, ton, gib, uhr, werWar, abrechnung, lage, rundeVerloren, zweiTeams, TEAM, wumm, buzzer } from './kern.js?v=d6a75c4e';
+import { LIPPEN } from './themen.js?v=d6a75c4e';
+import { misch, paarung } from './regeln.js?v=d6a75c4e';
+import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
 
 const zieh = merkZieher('lippen'), NICHT = 'Schaut noch nicht aufs Handy.';
 export function lippen(o) {
   const l = misch(o.namen), vorrat = Object.fromEntries(o.themen.map((t) => [t, LIPPEN[t].l])), strafen = Object.fromEntries(l.map((n) => [n, 0])), punkte = Object.fromEntries(l.map((n) => [n, 0])), nochmal = () => lippen(o), satz = () => zieh(vorrat).karte;
-  let nr = 0, S, L, strafe; const schluss = () => nr >= o.runden, knopf = () => (schluss() ? 'Erledigt: zum Ende' : 'Erledigt: nächste Runde');
+  let nr = 0, S, L; const schluss = () => nr >= o.runden;
   /** Der Satz, nur für den Sprecher. Erst lesen, dann läuft die Uhr. fertig(ja, Satz) */
   function formen(wer, wen, sek, fertig) {
     let x = satz(); const w = el('div', 'wort lesen auf', x), u = uhr(sek * 1000, () => fertig(false, x)), h = el('p', '', `Zeig ${wen} dein Gesicht, nicht das Handy.`), anders = kn('Anderer Satz', 'leise', () => { x = satz(); w.textContent = x; w.classList.remove('auf'); void w.offsetWidth; w.classList.add('auf'); });
@@ -16,16 +16,16 @@ export function lippen(o) {
   }
   // ---------- Zu zweit: Einer formt, einer liest ----------
   function paar() {
-    nr++; [S, L] = paarung(l, nr); strafe = strafsatz((nr - 1) / o.runden, schluss());
-    zeig([figur('lippen'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', `${S} formt, ${L} liest`), el('p', '', 'Ganz ohne Ton. Setzt euch gegenüber.'), kasten('Das droht euch', strafe)], [kn(`Handy zu ${S}`, 'p', () => gib(S, `${L} setzt sich gegenüber`, () => formen(S, L, o.extra, (ja, x) => (ja ? gelesen(x) : zuSpaet(x))), false, NICHT))]); ton('auf');
+    nr++; [S, L] = paarung(l, nr);
+    zeig([figur('lippen'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', `${S} formt, ${L} liest`), el('p', '', 'Ganz ohne Ton. Setzt euch gegenüber.')], [lage(strafen, nr, o.runden), kn(`Handy zu ${S}`, 'p', () => gib(S, `${L} setzt sich gegenüber`, () => formen(S, L, o.extra, (ja, x) => (ja ? gelesen(x) : zuSpaet(x))), false, NICHT))]); ton('auf');
   }
   function gelesen(x) {
     const rest = l.filter((n) => n !== S && n !== L); ton('sieg'); buzzer(true);
-    zeig([figur('geschafft'), el('h1', 'auf', `${L} hat’s gelesen!`), el('p', '', `„${x}“`), el('p', '', rest.length ? `${S} und ${L} suchen aus, wen es trifft.` : 'Ihr seid beide sicher.')], [kn(rest.length ? 'Einen aussuchen' : schluss() ? 'Zum Ende' : 'Nächste Runde', 'p', () => (rest.length ? werWar('Wer kriegt die Strafe?', rest, trifft) : fertig()))], { zurueck: false });
+    zeig([figur('geschafft'), el('h1', 'auf', `${L} hat’s gelesen!`), el('p', '', `„${x}“`), el('p', '', rest.length ? `${S} und ${L} suchen aus, wen es trifft.` : 'Ihr seid beide sicher.')], [kn(rest.length ? 'Einen aussuchen' : schluss() ? 'Wer kriegt die Strafe?' : 'Nächste Runde', 'p', () => (rest.length ? werWar('Wer verliert die Runde?', rest, trifft) : fertig()))], { zurueck: false });
   }
   function zuSpaet(x) { ton('verloren2'); buzzer(false); zeig([figur('erwischt'), el('h1', 'auf', 'Zeit um!'), el('p', '', 'Der Satz war'), el('h2', '', `„${x}“`), el('p', '', 'Undeutlich geformt oder schlecht gelesen? Streitet!')], [kn('Wer ist schuld?', 'p', () => werWar('Wer ist schuld?', [S, L], trifft))], { zurueck: false }); wumm('rot'); }
-  const trifft = (n) => { strafen[n]++; strafeFuer(n, strafe, knopf(), fertig); };
-  const fertig = () => (schluss() ? endstand(strafen, true, nochmal) : paar());
+  const trifft = (n) => { strafen[n]++; rundeVerloren([n], schluss(), fertig); };
+  const fertig = () => (schluss() ? abrechnung(strafen, true, nochmal) : paar());
   // ---------- Alle raten: Wer es zuerst ruft, kriegt den Punkt ----------
   function alle() {
     nr++; S = l[(nr - 1) % l.length]; const rest = l.filter((n) => n !== S), weiter = () => (schluss() ? abrechnung(punkte, false, nochmal) : alle());
@@ -36,7 +36,7 @@ export function lippen(o) {
   }
   // ---------- Teams: So viele Sätze wie möglich ----------
   function team(T, zug, P) {
-    if (zug >= o.runden * 2) return abrechnung(P, false, nochmal, undefined, true); const wer = zug % 2 ? 'b' : 'a', r = Math.floor(zug / 2), leute = T[wer], sprecher = leute[r % leute.length], sek = o.extra * 2; let n = 0;
+    if (zug >= o.runden * 2) return abrechnung(P, false, nochmal, { team: true }); const wer = zug % 2 ? 'b' : 'a', r = Math.floor(zug / 2), leute = T[wer], sprecher = leute[r % leute.length], sek = o.extra * 2; let n = 0;
     zeig([figur('lippen'), el('p', '', `Runde ${r + 1} von ${o.runden}`), el('h1', 'auf', `${TEAM[wer]}: ${sprecher} formt`), el('p', '', `${sek} Sekunden. Das eigene Team liest so viele Sätze, wie es schafft.`), el('p', '', `Stand: ${P[TEAM.a]} zu ${P[TEAM.b]}`)], [kn(`Handy zu ${sprecher}`, 'p', () => gib(sprecher, `${TEAM[wer]} macht sich bereit`, () => {
       const w = el('div', 'wort lesen'), z = el('p', '', ''), neu = () => { w.textContent = satz(); z.textContent = n === 1 ? '1 Satz geschafft' : `${n} Sätze geschafft`; w.classList.remove('auf'); void w.offsetWidth; w.classList.add('auf'); }, u = uhr(sek * 1000, () => { P[TEAM[wer]] += n; ton(n ? 'sieg' : 'verloren2'); buzzer(n > 0); zeig([figur(n ? 'geschafft' : 'erwischt'), el('h1', 'auf', n === 1 ? 'Ein Satz!' : n ? `${n} Sätze!` : 'Kein einziger!'), el('p', '', `Stand: ${TEAM.a} ${P[TEAM.a]}, ${TEAM.b} ${P[TEAM.b]}`)], [kn(zug + 1 >= o.runden * 2 ? 'Zum Ende' : 'Anderes Team', 'p', () => team(T, zug + 1, P))], { zurueck: false }); });
       neu(); zeig([w, z, u.kiste], [kn('Geht nicht, weiter', '', () => { ton('klick'); neu(); }), kn('Erraten!', 'p zaehl', () => { n++; ton('hoch'); neu(); })]); u.los();

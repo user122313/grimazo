@@ -1,10 +1,10 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=aa5804fc';
-import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=aa5804fc';
-import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=aa5804fc';
-import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=aa5804fc';
-import { EDITIONS, WORDS } from './words.js?v=aa5804fc';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=d6a75c4e';
+import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=d6a75c4e';
+import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=d6a75c4e';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=d6a75c4e';
+import { EDITIONS, WORDS } from './words.js?v=d6a75c4e';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;
@@ -92,10 +92,16 @@ export const STRAFEN_BESTE = [
   'Du räumst heute alles auf. Allein. Die anderen geben Anweisungen.',
   'Die Runde stellt dir einen Wecker für den nächsten freien Tag, 7 Uhr. Er bleibt an.',
 ];
-/** Stufe in „Wer von uns?“: Frage 1 bis 3, 4 bis 7, 8 bis 10. */
-export const strafStufe = (n) => (n < 4 ? 0 : n < 8 ? 1 : 2);
-/** Wer in einer Pose stehen bleiben muss, kann nichts anderes machen: diese Strafe kommt nie in die doppelte. */
-const NICHT_DOPPELT = STRAFEN.filter((s) => s.includes('in eine Pose'));
+/** Samet, 27.12.2026: Eine Strafe pro Spiel, ganz am Schluss, für den mit den meisten verlorenen Runden. Nur Strafen, die keine nächste Auflösung brauchen. */
+export const ENDSTRAFEN = STRAFEN.filter((s) => !/Auflösung|der Nächste verliert/.test(s));
+export const ZAEHLT_DOPPELT = 'Diese Frage zählt doppelt.';
+const endStrafe = (rng) => ENDSTRAFEN[Math.floor(rng() * ENDSTRAFEN.length) % ENDSTRAFEN.length];
+/** Verlorene Runden mitzählen. */
+function verlorenZaehlen(room, namen, mal = 1) { room.konto = room.konto || {}; for (const n of new Set(namen)) room.konto[n] = (room.konto[n] || 0) + mal; }
+/** Wer hat gerade die meisten Runden verloren? Nur wer noch da ist. */
+export function hinten(room) { const k = room.konto || {}, da = room.players.map((p) => p.name).filter((n) => k[n]), m = Math.max(0, ...da.map((n) => k[n])); return { namen: da.filter((n) => k[n] === m), zahl: m }; }
+/** Bei Gleichstand entscheidet das Los. '' = keiner hat je verloren. */
+const amEnde = (room, rng) => { const l = hinten(room).namen; return l.length ? l[Math.floor(rng() * l.length) % l.length] : ''; };
 /** Doppelte Strafe: einmal pro Spiel „Wer von uns?“, zufällig in einer dieser Fragen. */
 export const DOPPELT_VON = 4, DOPPELT_BIS = 8;
 export const DOPPELT_MS = 5000;    // so viel mehr Zeit zum Wählen: erst der Lichtmoment, dann zwei Strafen lesen
@@ -325,11 +331,11 @@ export function assignRotation(order, round = 0) {
 // Jeder liest es einmal pro Spielart. Beim nächsten Mal geht es sofort los, nur Neue lesen es noch.
 
 export const REGELN = {
-  wer: ['Eine Frage kommt, z. B. „Wer kommt immer zu spät?“', 'Jeder wählt geheim einen von euch.', 'Die meisten Stimmen? Dann kriegst du die Strafe.'],
+  wer: ['Eine Frage kommt, z. B. „Wer kommt immer zu spät?“', 'Jeder wählt geheim einen von euch.', 'Die meisten Stimmen? Dann verlierst du die Runde. Wer am Ende die meisten verloren hat, kriegt die Strafe.'],
   eo: ['Zwei Sachen stehen zur Wahl.', 'Jeder tippt geheim auf eine.', 'Die Minderheit muss sich erklären.'],
   vorsatz: ['Jeder schreibt geheim, was er 2027 besser machen will.', 'Ein Zettel nach dem anderen: Von wem ist der?', 'Dein eigener? Tipp irgendwen und bleib ernst. Jeder, der falsch rät, bringt dir einen Punkt.'],
   jahr: ['Eine Frage zu 2026 kommt, zum Beispiel „Wer hatte den peinlichsten Moment?“', 'Jeder wählt geheim einen von euch.', 'Die meisten Stimmen? Dann erzählst du.'],
-  falsch: ['Alle sehen dasselbe Wort, z. B. „Pizza“. Nur einer sieht keins.', 'Reihum sagt jeder ein Wort dazu, z. B. „Käse“. Der Falsche blufft.', 'Dann streitet ihr: Wer hat nur so getan?'],
+  falsch: ['Alle sehen dasselbe Wort, z. B. „Pizza“. Nur einer sieht keins.', 'Reihum sagt jeder ein Wort dazu, z. B. „Käse“. Der Falsche blufft.', 'Dann streitet ihr: Wer hat nur so getan? Wer die meisten Runden verliert, kriegt am Ende die Strafe.'],
   gleich: ['Ein Bild und ein Wort kommen, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
   gleichf: ['Ein Fußball-Wort kommt, dazu vier ähnliche Antworten.', 'Jeder tippt geheim, woran die anderen denken.', 'Nicht einig? Dann streitet ihr und tippt nochmal. Überreden bringt 2 Punkte, Nachgeben 1.'],
   elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Das Duell kostet ein Leben. Ohne Leben bist du raus, die anderen spielen weiter. Wer zuerst raus ist, kriegt eure Strafe.'],
@@ -498,17 +504,19 @@ export function nextPoll(room, rng = Math.random, now = null) {
     room.poll.bets = {};
     room.poll.jokers = {};
     // Alle sehen beim Wählen, worum es geht. Nie zweimal hintereinander dieselbe Strafe.
+    if (!room.endStrafe) room.endStrafe = endStrafe(rng); // steht ab Frage 1 da, trifft aber erst am Schluss
     const zieh = (l) => { const list = [...l, ...l.filter((s) => STRAFEN_BESTE.includes(s))]; return list[Math.floor(rng() * list.length) % list.length]; };
     const doppelt = room.poll.n === room.doppeltBei;
-    const alle = (mode === 'jahr' ? ERZAEHLEN : STRAFEN_STUFEN[strafStufe(room.poll.n)]).filter((s) => s !== room.letzteStrafe && !(doppelt && NICHT_DOPPELT.includes(s)));
+    const alle = ERZAEHLEN.filter((s) => s !== room.letzteStrafe);
     // Erst alle anderen, dann wieder von vorne: So kommt keine Strafe zweimal, solange noch neue da sind.
     const neu = alle.filter((s) => !(room.strafenWeg || []).includes(s)), frei = neu.length >= (doppelt ? 2 : 1) ? neu : alle;
     if (frei === alle) room.strafenWeg = (room.strafenWeg || []).filter((s) => !alle.includes(s));
+    if (mode !== 'jahr') { room.poll.strafe = room.endStrafe; if (doppelt) room.poll.strafe2 = ZAEHLT_DOPPELT; } else {
     room.poll.strafe = zieh(frei);
     // Doppelte Strafe: Beide stehen ab Beginn der Frage da (Regel: Die Strafe steht vor der Wahl fest).
     if (doppelt) room.poll.strafe2 = zieh(frei.filter((s) => s !== room.poll.strafe));
     room.letzteStrafe = room.poll.strafe2 || room.poll.strafe;
-    room.strafenWeg = [...(room.strafenWeg || []), room.poll.strafe, room.poll.strafe2].filter(Boolean);
+    room.strafenWeg = [...(room.strafenWeg || []), room.poll.strafe, room.poll.strafe2].filter(Boolean); }
     if (Number.isFinite(now)) room.poll.voteUntil = now + VOTE_MS + (doppelt ? DOPPELT_MS : 0);
     // Erste Frage: jetzt würfeln, wann sie kommt. Gesagt wird es keinem.
     if (!room.doppeltBei) room.doppeltBei = DOPPELT_VON + Math.floor(rng() * (DOPPELT_BIS - DOPPELT_VON + 1)) % (DOPPELT_BIS - DOPPELT_VON + 1);
@@ -540,7 +548,7 @@ export function castBet(room, token, bet) {
   return { ok: true };
 }
 
-/** Joker: einmal pro Runde. Wer ihn setzt und am meisten Stimmen bekommt, bekommt die Strafe nicht. */
+/** Joker: einmal pro Runde. Wer ihn setzt und am meisten Stimmen bekommt, verliert die Runde nicht. */
 export function useJoker(room, token) {
   const { me, poll, msg } = werVote(room, token);
   if (!me) return { ok: false, msg };
@@ -631,6 +639,7 @@ export function revealPoll(room, rng = Math.random, now = null) {
   if (poll.kind !== 'paket') {
     if (Number.isFinite(now)) poll.discussUntil = now + DISCUSS_MS;
     // Wer in dieser Runde am öftesten dran war (für das Ende der Runde)
+    if (poll.kind === 'wer') verlorenZaehlen(room, [...poll.result.accused, ...poll.result.bets.filter((b) => !b.ok).map((b) => b.name), ...poll.result.cowards], poll.strafe2 ? 2 : 1);
     room.quizTally = room.quizTally || {};
     const hit = poll.kind === 'wer' ? poll.result.top : poll.result.explain;
     for (const name of hit) room.quizTally[name] = (room.quizTally[name] || 0) + 1;
@@ -639,23 +648,14 @@ export function revealPoll(room, rng = Math.random, now = null) {
   return poll.result;
 }
 
-/** Wer eine Strafe bekommt: die Meistgewählten die angekündigte, verlorene Wetten und Feiglinge eine andere. */
+/** Wer jetzt dran ist: beim Jahresrückblick erzählen die Meistgewählten, die Strafe kommt erst nach der letzten Frage. */
 function punishments(room, rng) {
-  const poll = room.poll;
-  const res = poll.result || {};
-  const list = new Map();
-  const add = (name, why) => { if (!list.has(name)) list.set(name, []); const w = list.get(name); if (!w.includes(why)) w.push(why); };
-  for (const n of res.accused || []) add(n, 'gewaehlt');
-  for (const b of res.bets || []) if (!b.ok) add(b.name, 'wette');
-  for (const n of res.cowards || []) add(n, 'feigling');
-  const deck = shuffle(STRAFEN.filter((s) => s !== poll.strafe && s !== poll.strafe2), rng);
-  let i = 0;
-  return [...list.entries()].map(([name, why]) => {
-    const x = { name, why, strafe: why.includes('gewaehlt') && poll.strafe ? poll.strafe : deck[i++ % deck.length] };
-    if (why.includes('gewaehlt') && poll.strafe2) x.strafe2 = poll.strafe2; // nur wer gewählt wurde, kriegt beide
-    return x;
-  });
+  const poll = room.poll, l = [], ende = lastQuestion(room) ? amEnde(room, rng) : '';
+  if (modeOf(room) === 'jahr') for (const n of (poll.result || {}).accused || []) l.push({ name: n, why: ['gewaehlt'], strafe: poll.strafe, ...(poll.strafe2 ? { strafe2: poll.strafe2 } : {}) });
+  if (!ende) return l; const x = l.find((y) => y.name === ende); if (x) { x.why.push('ende'); x.strafe2 = room.endStrafe; } else l.unshift({ name: ende, why: ['ende'], strafe: room.endStrafe }); return l;
 }
+/** Kommt nach dieser Auflösung noch ein Bildschirm mit Strafe oder Geschichte? */
+export function strafeKommt(room) { const p = room.poll; return !!p && p.kind === 'wer' && !!p.result && ((modeOf(room) === 'jahr' && p.result.accused.length > 0) || (lastQuestion(room) && hinten(room).zahl > 0)); }
 
 /** Nach dem Auflösen von „Wer von uns?“: 'strafe' (jemand ist dran) oder 'next' (nichts zu tun, nächste Frage). */
 export function afterReveal(room, rng = Math.random) {
@@ -737,7 +737,7 @@ function merkeFrage(room) {
 function merkeStrafen(room, punished) {
   const a = abend(room);
   for (const x of punished) a.strafen.push({ name: x.name, strafe: x.strafe });
-  const d = punished.filter((x) => x.strafe2);
+  const d = punished.filter((x) => x.strafe2 && !x.why.includes('ende'));
   if (d.length) a.doppelt = { namen: d.map((x) => x.name), strafen: [d[0].strafe, d[0].strafe2] };
 }
 
@@ -766,7 +766,7 @@ function rueckKarten(room, mode, rng) {
   if (a.doppelt) karte('doppelt', 'Die doppelte Strafe ging an', { namen: a.doppelt.namen }, a.doppelt.strafen.join(' Und: '));
   else if (a.strafen.length) {
     const s = a.strafen[Math.floor(rng() * a.strafen.length) % a.strafen.length];
-    karte('strafe', 'Eine Strafe von heute, vom Zufall gezogen', { namen: [s.name] }, s.strafe);
+    karte('strafe', a.strafen.length > 1 ? 'Eine Strafe von heute, vom Zufall gezogen' : 'Die Strafe ging an', { namen: [s.name] }, s.strafe);
   }
   const l = hoechste(a.luegner), d = hoechste(a.detektiv);
   if (l) karte('luegner', 'Bester Lügner', l, `${l.zahl}× davongekommen`);
@@ -801,7 +801,7 @@ export function rueckWeiter(room, alles = false) {
 function clearRound(room) {
   room.abend = null;
   room.rueck = null;
-  room.doppeltBei = null;
+  room.doppeltBei = null; room.konto = null; room.endStrafe = null;
   room.poll = null;
   room.falsch = null;
   room.vorsatz = null;
@@ -1069,7 +1069,7 @@ export function stageFor(room, token, now) {
       if (out.last) { out.victims = quizVictims(room); out.rueck = hatRueckblick(room); }
     }
     if (poll.step === 'reveal' && poll.kind !== 'paket') {
-      out.discussLeft = discussLeft(room, now);
+      out.discussLeft = discussLeft(room, now); out.strafeKommt = strafeKommt(room); out.hinten = hinten(room);
       out.last = lastQuestion(room);
       if (out.last) { out.victims = quizVictims(room); out.rueck = hatRueckblick(room); }
     }
@@ -1283,16 +1283,18 @@ function falschFinish(room, rng) {
     for (const p of room.players) if (p.id !== f.imposter && f.votes[p.id] !== undefined && f.votes[p.id] !== (imp && imp.name)) mark(p.name, 'reingelegt');
   }
   for (const n of r.cowards) mark(n, 'feigling');
-  const strafen = shuffle(STRAFEN, rng);
-  r.punished = [...why.entries()].map(([name, w], i) => ({ name, why: w, strafe: strafen[i % strafen.length] }));
+  verlorenZaehlen(room, why.keys());
   r.last = f.n >= FALSCH_ROUNDS;
+  r.punished = [...why.entries()].map(([name, w]) => ({ name, why: w, strafe: 'Runde verloren' }));
+  const ende = r.last ? amEnde(room, rng) : '';
+  if (ende) { const x = r.punished.find((y) => y.name === ende) || { name: ende, why: [] }; r.punished = [{ ...x, why: ['ende', ...x.why], strafe: endStrafe(rng) }, ...r.punished.filter((y) => y.name !== ende)]; }
   // Für den Rückblick mitzählen: wer davonkam, wer richtig lag, wer eine Strafe bekam
   const a = abend(room), plus = (z, name) => { if (name) z[name] = (z[name] || 0) + 1; };
   a.fragen += 1;
   if (r.winner === 'falsch') plus(a.luegner, imp && imp.name);
   for (const n of correct) plus(a.detektiv, n);
-  for (const x of r.punished) plus(a.dran, x.name);
-  merkeStrafen(room, r.punished);
+  for (const n of why.keys()) plus(a.dran, n);
+  merkeStrafen(room, r.punished.filter((x) => x.why.includes('ende')));
   merkeKnapp(room, `Runde ${f.n}, wer ist der Falsche?`, r.counts.map((c) => ({ name: c.name, zahl: c.count })));
   r.table = Object.entries(score).map(([name, points]) => ({ name, points })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'de'));
   f.step = 'ende';

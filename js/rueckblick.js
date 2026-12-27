@@ -2,15 +2,16 @@
 // Nur Anzeige. Was drinsteht, kommt aus game.js.
 
 export const KNAPP_TEXT = { eine: 'Nur eine Stimme Unterschied!', gleich: 'Gleichstand!' };
-export const DOPPELT_LICHT = 'Doppelte\nStrafe';
+export const DOPPELT_LICHT = 'Zählt\ndoppelt';
 
 /** Die angekündigte Strafe vor der Wahl. Bei der doppelten stehen beide untereinander. */
 export function strafeAngesagt($, poll) {
-  $('quiz-droht-wort').textContent = poll.mode === 'jahr' || poll.pack === 'jahr' ? (poll.strafe2 ? 'Zwei Aufgaben!' : 'Wen es trifft:') : poll.strafe2 ? 'Doppelte Strafe!' : 'Die Strafe:';
+  const jahr = poll.mode === 'jahr' || poll.pack === 'jahr', zwei = jahr && !!poll.strafe2;
+  $('quiz-droht-wort').textContent = jahr ? (poll.strafe2 ? 'Zwei Aufgaben!' : 'Wen es trifft:') : poll.strafe2 ? 'Zählt doppelt! Am Ende droht:' : 'Am Ende droht:';
   $('quiz-droht-text').textContent = poll.strafe || '';
-  $('quiz-droht-zwei').textContent = poll.strafe2 || '';
-  $('quiz-droht-zwei').hidden = !poll.strafe2;
-  $('quiz-droht').classList.toggle('zwei', !!poll.strafe2);
+  $('quiz-droht-zwei').textContent = zwei ? poll.strafe2 : '';
+  $('quiz-droht-zwei').hidden = !zwei;
+  $('quiz-droht').classList.toggle('zwei', zwei);
 }
 
 /** Die Strafe selbst, groß. x: { strafe, strafe2 } oder nichts. */

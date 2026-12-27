@@ -1,4 +1,4 @@
-import { weckeTon } from '../sfx.js?v=aa5804fc';
+import { weckeTon } from '../sfx.js?v=d6a75c4e';
 // Ton für den Modus mit einem Handy (Samet, 25.12.2026: „Hört sich holprig an“).
 // Gemessen am 25.12.2026: Dateien mit bis zu 0,25 s Stille vorne, 25 dB Unterschied in der Lautstärke, zwei Herzschläge in einer Datei, kein Begrenzer.
 // Deshalb: vorher laden, Stille vorne überspringen, gleich laut machen, Ausklang weich, und bei einem großen Moment treten die anderen Klänge zurück.

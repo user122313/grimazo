@@ -1,6 +1,6 @@
 // Punktlandung: Start, die Uhr verschwindet, im Kopf mitzählen, Stopp. Wer am weitesten daneben liegt, kriegt die Strafe.
-import { el, figur, kn, zeig, ton, spaeter, ruhig, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, wumm, puls, buzzer } from './kern.js?v=aa5804fc';
-import { misch, abstand, zieher, sekunden } from './regeln.js?v=aa5804fc';
+import { el, figur, kn, zeig, ton, spaeter, ruhig, rangliste, rangAuftritt, abrechnung, lage, rundenKnopf, zweiTeams, TEAM, kasten, wumm, puls, buzzer } from './kern.js?v=d6a75c4e';
+import { misch, abstand, zieher, sekunden } from './regeln.js?v=d6a75c4e';
 
 export const ZIELE = [5, 6.5, 7.77, 8, 9, 11, 12, 13.5, 15, 17, 20];
 export const STOERER = ['Zählt laut mit, aber falsch.', 'Ruft immer wieder „Jetzt!“', 'Klatscht einen Takt, der dauernd wechselt.', 'Stellt lauter Rechenaufgaben.', 'Zählt rückwärts von 20.', 'Flüstert „Zu spät, zu spät“.', 'Lacht so laut ihr könnt.', 'Ruft wilde Zahlen durcheinander.', 'Starrt ihn an und sagt kein Wort.', 'Zählt ganz, ganz langsam mit.', 'Summt alle ein anderes Lied.', 'Fragt ihn, was er heute gegessen hat.'];
@@ -14,7 +14,7 @@ export function punkt(o) {
   function runde() {
     nr++; Z = []; ziel = teams ? 30 : o.art === 'zufall' ? ziehZiel({ z: ZIELE }).karte : 10; stoer = o.extra ? ziehStoerer({ s: STOERER }).karte : 'Seid ganz still.';
     const dreh = (l) => l.map((_, i) => l[(i + nr - 1) % l.length]); L = teams ? [...dreh(T.a), ...dreh(T.b)] : dreh(ich);
-    zeig([figur('punkt'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', teams ? 'Zusammen 30 Sekunden' : `Stopp bei ${kurz(ziel)} Sekunden`), el('p', '', teams ? 'Jeder im Team stoppt ein Stück. Alle Stücke zusammen sollen genau 30 Sekunden sein. Keine Absprache mehr, sobald es losgeht!' : 'Die Uhr siehst du nicht. Zähl im Kopf und drück im richtigen Moment.'), kasten('Alle anderen', stoer)], [kn(`Handy zu ${L[0]}`, 'p', () => dran(0))]); ton('auf');
+    zeig([figur('punkt'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', teams ? 'Zusammen 30 Sekunden' : `Stopp bei ${kurz(ziel)} Sekunden`), el('p', '', teams ? 'Jeder im Team stoppt ein Stück. Alle Stücke zusammen sollen genau 30 Sekunden sein. Keine Absprache mehr, sobald es losgeht!' : 'Die Uhr siehst du nicht. Zähl im Kopf und drück im richtigen Moment.'), kasten('Alle anderen', stoer)], [lage(strafen, nr, o.runden), kn(`Handy zu ${L[0]}`, 'p', () => dran(0))]); ton('auf');
   }
   function dran(i) {
     const n = L[i], best = !teams && Z.length ? abstand(Z, ziel).liste[0] : null;
@@ -30,7 +30,7 @@ export function punkt(o) {
     spaeter(() => stopp(performance.now()), (ziel * 2 + 10) * 1000);
   }
   function merken(i, s) { Z.push({ n: L[i], zahl: s }); ton('swoosh'); if (i + 1 < L.length) { const wechsel = i + 1 === T.a.length; zeig([el('h1', 'auf', 'Gestoppt!'), el('p', '', wechsel ? `Jetzt ist ${TEAM.b} dran. Wie viel ${TEAM.a} hat, seht ihr erst am Schluss.` : 'Wie viel es war, erfahrt ihr erst am Schluss.')], [kn(`Handy zu ${L[i + 1]}`, 'p', () => dran(i + 1))], { nacht: true }); } else stille(teamRang); }
-  const stille = (danach) => { zeig([el('h1', 'eng', teams ? 'Wer war näher dran?' : 'Wer kriegt die Strafe?')], [kn('Auflösen', 'p', danach)], { nacht: true, zurueck: false }); ton('puls', 0.5); };
+  const stille = (danach) => { zeig([el('h1', 'eng', teams ? 'Wer war näher dran?' : 'Wer verliert die Runde?')], [kn('Auflösen', 'p', danach)], { nacht: true, zurueck: false }); ton('puls', 0.5); };
   /** Kurz still, dann knallt die Zahl rein. */
   function zahl(i, s) {
     Z.push({ n: L[i], zahl: s }); const d = Math.round(Math.abs(s - ziel) * 100) / 100, z = el('div', 'zahl', '…'), h = el('h2', '', '\u00a0'), p = el('p', '', '\u00a0'), k = kn(i + 1 < L.length ? `Handy zu ${L[i + 1]}` : 'Zur Rangliste', 'p', () => (i + 1 < L.length ? dran(i + 1) : stille(rang))); k.style.visibility = 'hidden';
@@ -46,10 +46,7 @@ export function punkt(o) {
     zeigRang(r, r.liste.map((x) => [x.n, z2(x.zahl), (x.n === TEAM.a ? T.a : T.b).map((n) => `${n} ${z2(Z.find((y) => y.n === n).zahl)}`).join(' + '), r.verl.includes(x.n) ? 'schlecht' : '']), 'Ziel: zusammen 30,00 Sekunden');
   }
   function zeigRang(r, zeilen, kopf) {
-    const g = rangliste(zeilen, 0.35); zeig([el('p', '', kopf), g, r.verl.length ? null : kasten('Glück gehabt', 'Alle gleich weit weg. Keiner kriegt eine Strafe.')], [kn('Weiter', 'p', () => {
-      if (!r.verl.length) return fertig(); for (const n of r.verl) strafen[n]++;
-      strafwahl({ verl: r.verl, best: r.best, chef: teams ? [] : r.genau, team: teams, schluss: nr >= o.runden, knopf: nr >= o.runden ? 'Erledigt: zum Ende' : 'Erledigt: nächste Runde', weiter: fertig });
-    })], { nacht: true, zurueck: false }); rangAuftritt(g, r.verl.length > 0);
+    const g = rangliste(zeilen, 0.35); for (const n of r.verl) strafen[n]++; zeig([el('p', '', kopf), g, r.verl.length ? null : kasten('Glück gehabt', 'Alle gleich weit weg. Keiner verliert die Runde.')], [kn(rundenKnopf(nr >= o.runden), 'p', () => fertig())], { nacht: true, zurueck: false }); rangAuftritt(g, r.verl.length > 0);
   }
-  const fertig = () => (nr >= o.runden ? endstand(strafen, true, () => punkt(o), { zusatz: treffer }) : runde());
+  const fertig = () => (nr >= o.runden ? abrechnung(strafen, true, () => punkt(o), { zusatz: treffer, team: teams }) : runde());
 }

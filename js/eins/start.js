@@ -1,63 +1,64 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=aa5804fc';
-import { PAARE } from './paare.js?v=aa5804fc';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=aa5804fc';
-import { silvester } from '../spiele.js?v=aa5804fc';
-import { normalizeCode } from '../game.js?v=aa5804fc';
-import '../frisch.js?v=aa5804fc';
-import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=aa5804fc';
-import { raten } from './raten.js?v=aa5804fc';
-import { bieten } from './bieten.js?v=aa5804fc';
-import { falsch } from './falsch.js?v=aa5804fc';
-import { kartoffel } from './kartoffel.js?v=aa5804fc';
-import { wer, eo, gleich } from './waehlen.js?v=aa5804fc';
-import { vorsatz } from './vorsatz.js?v=aa5804fc';
-import { elfer } from './elfer.js?v=aa5804fc';
-import { lippen } from './lippen.js?v=aa5804fc';
-import { rueck } from './rueck.js?v=aa5804fc';
-import { punkt } from './punkt.js?v=aa5804fc';
-import { sitzung } from './aufnahme.js?v=aa5804fc';
-import { NAMENSTRAFEN } from './inhalt.js?v=aa5804fc';
-import { elferLeben, leseDuell } from './regeln.js?v=aa5804fc';
-import { duellStart, neueRunde } from './mitnehmen.js?v=aa5804fc';
-import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=aa5804fc';
-import { leiste, hinweis } from './abend.js?v=aa5804fc';
-import { profi, vereine, top5 } from './fussball.js?v=aa5804fc';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=d6a75c4e';
+import { PAARE } from './paare.js?v=d6a75c4e';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=d6a75c4e';
+import { silvester } from '../spiele.js?v=d6a75c4e';
+import { normalizeCode } from '../game.js?v=d6a75c4e';
+import '../frisch.js?v=d6a75c4e';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=d6a75c4e';
+import { raten } from './raten.js?v=d6a75c4e';
+import { bieten } from './bieten.js?v=d6a75c4e';
+import { falsch } from './falsch.js?v=d6a75c4e';
+import { kartoffel } from './kartoffel.js?v=d6a75c4e';
+import { wer, eo, gleich } from './waehlen.js?v=d6a75c4e';
+import { vorsatz } from './vorsatz.js?v=d6a75c4e';
+import { elfer } from './elfer.js?v=d6a75c4e';
+import { lippen } from './lippen.js?v=d6a75c4e';
+import { rueck } from './rueck.js?v=d6a75c4e';
+import { punkt } from './punkt.js?v=d6a75c4e';
+import { sitzung } from './aufnahme.js?v=d6a75c4e';
+import { NAMENSTRAFEN } from './inhalt.js?v=d6a75c4e';
+import { elferLeben, leseDuell } from './regeln.js?v=d6a75c4e';
+import { duellStart, neueRunde } from './mitnehmen.js?v=d6a75c4e';
+import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=d6a75c4e';
+import { leiste, hinweis } from './abend.js?v=d6a75c4e';
+import { profi, vereine, top5 } from './fussball.js?v=d6a75c4e';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */
 const passend = (T) => () => Object.fromEntries(Object.entries(T).filter(([k]) => k !== 'jahr' && (fest || k !== 'feiern')));
+const ENDE = 'Wer die meisten Runden verliert, kriegt am Ende die Strafe.'; // Samet, 27.12.2026: nie nach jeder Runde
 const R = [3, 5, 10], RR = [5, 10, 15], sek = (...l) => l.map((n) => [n, `${n} Sek.`]);
 /** art: [Schlüssel, Name, Satz, ab wie vielen]. themen kann von der Art abhängen. extra: [Frage, [[Wert, Name], …], normal]. */
 export const SPIELE = [
-  { id: 'schaetzen', name: 'Richtig oder Strafe', satz: 'Wer daneben liegt, kriegt’s ab.', min: 2, gruppe: 'Neu', los: raten, runden: R, themen: passend(SCHAETZEN), frage: 'Worüber schätzt ihr?', extra: ['Wen trifft die Strafe?', [[1, 'Den Letzten'], [2, 'Die letzten zwei']], 1],
+  { id: 'schaetzen', name: 'Richtig oder Strafe', satz: 'Wer daneben liegt, kriegt’s ab.', min: 2, gruppe: 'Neu', los: raten, runden: R, themen: passend(SCHAETZEN), frage: 'Worüber schätzt ihr?', extra: ['Wer verliert die Runde?', [[1, 'Der Letzte'], [2, 'Die letzten zwei']], 1],
     arten: [['geheim', 'Geheim', 'Handy geht herum. Keiner sieht deine Zahl.', 2], ['laut', 'Laut', 'Jeder sagt seine Zahl laut. Keine Zahl zweimal.', 2], ['hoch', 'Höher, tiefer', 'Einer schätzt, alle anderen zeigen mit dem Daumen: mehr oder weniger?', 3], ['teams', 'Teams', 'Zwei Teams einigen sich auf je eine Zahl.', 4]],
-    regeln: ['Eine Frage kommt, die Antwort ist eine Zahl.', 'Jeder schätzt.', 'Wer am weitesten daneben liegt, kriegt die Strafe.'] },
+    regeln: ['Eine Frage kommt, die Antwort ist eine Zahl.', 'Jeder schätzt.', 'Wer am weitesten daneben liegt, verliert die Runde.', ENDE] },
   { id: 'elfer', name: 'Elfmeter', satz: 'Lüg den Tormann an.', min: 2, gruppe: 'Lügen', los: elfer, runden: [1, 2, 3, 5], einheit: 'Leben', von: (n, art) => (art === 'teams' ? 3 : elferLeben(n)),
     arten: [['alle', 'Jeder gegen jeden', 'Wer keine Leben mehr hat, ist raus. Der Rest spielt um Platz 1.', 2], ['teams', 'Teams', 'Zwei Teams mit gemeinsamen Leben.', 4]],
     regeln: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Tor: Der Tormann verliert ein Leben. Gehalten: der Schütze.', 'Ohne Leben bist du raus. Wer zuerst raus ist, kriegt eure Strafe.'] },
   { id: 'rueck', name: 'Rückwärts', satz: 'Sprich Kauderwelsch, bis es Sinn ergibt.', min: 2, gruppe: 'Neu', los: rueck, runden: R, von: (n) => (n > 5 ? 10 : 5) /* jeder soll drankommen */, themen: () => RUECK, frage: 'Was wird umgedreht?', extra: ['Wie oft darf man anhören?', [[1, 'Einmal'], [3, 'Dreimal'], [99, 'Egal']], 3],
     arten: [['nach', 'Klassisch', 'Hör den Satz rückwärts und sprich ihn nach. Umgedreht muss man dich verstehen.', 2], ['selbst', 'Eigene Stimme', 'Einer von euch spricht den Satz, der Nächste macht ihn rückwärts nach.', 2], ['raten', 'Nur raten', 'Hör den Satz rückwärts und sag, was er heißt. Geht ohne Mikrofon.', 2]],
-    regeln: ['Du hörst einen Satz rückwärts.', 'Sprich genau das Kauderwelsch nach.', 'Wir drehen deine Aufnahme um. Versteht man dich nicht, kriegst du die Strafe.'] },
+    regeln: ['Du hörst einen Satz rückwärts.', 'Sprich genau das Kauderwelsch nach.', 'Wir drehen deine Aufnahme um. Versteht man dich nicht, verlierst du die Runde.', ENDE] },
   { id: 'lippen', name: 'Lippenlesen', satz: 'Kein Ton. Nur der Mund.', min: 2, gruppe: 'Neu', los: lippen, runden: R, von: (n, art) => (art === 'alle' && n > 5 ? 10 : 5), themen: () => LIPPEN, frage: 'Welche Sätze?', extra: ['Wie viel Zeit? Teams kriegen doppelt.', sek(20, 30, 45), 30],
     arten: [['paar', 'Zu zweit', 'Einer formt, einer liest. Klappt es nicht, streitet ihr, wer schuld ist.', 2], ['alle', 'Alle lesen', 'Wer den Satz zuerst ruft, kriegt den Punkt.', 3], ['teams', 'Teams', 'So viele Sätze wie möglich, bevor die Zeit um ist.', 4]],
-    regeln: ['Einer sieht einen Satz am Handy.', 'Er formt ihn mit den Lippen, ganz ohne Ton.', 'Die anderen lesen, bevor die Zeit um ist. Sonst gibt es eine Strafe.'] },
+    regeln: ['Einer sieht einen Satz am Handy.', 'Er formt ihn mit den Lippen, ganz ohne Ton.', 'Die anderen lesen, bevor die Zeit um ist. Sonst verliert einer die Runde.', 'Wer am Ende hinten liegt, kriegt die Strafe.'] },
   { id: 'punkt', name: 'Punktlandung', satz: 'Stopp bei genau 10 Sekunden.', min: 2, gruppe: 'Neu', los: punkt, runden: [1, 3, 5], extra: ['Dürfen die anderen stören?', [[1, 'Ja, voll'], [0, 'Nein, still']], 1],
     arten: [['zehn', 'Genau 10', 'Immer 10 Sekunden. Klingt leicht.', 2], ['zufall', 'Andere Zeiten', 'Jede Runde ein neues Ziel, von 5 bis 20 Sekunden.', 2], ['teams', 'Teams', 'Jeder stoppt ein Stück. Zusammen genau 30 Sekunden.', 4]],
-    regeln: ['Drück Start. Die Uhr siehst du nicht.', 'Zähl im Kopf. Die anderen stören dich.', 'Drück Stopp. Wer am weitesten daneben liegt, kriegt die Strafe.'] },
+    regeln: ['Drück Start. Die Uhr siehst du nicht.', 'Zähl im Kopf. Die anderen stören dich.', 'Drück Stopp. Wer am weitesten daneben liegt, verliert die Runde.', ENDE] },
   { id: 'falsch', name: 'Der Falsche', satz: 'Einer kennt das Wort nicht.', min: 3, gruppe: 'Lügen', los: falsch, runden: [1, 3, 5], themen: (art) => (art === 'anders' ? passend(PAARE)() : passend(FALSCH)()), frage: 'Welche Wörter?', extra: ['Wie oft redet jeder?', [[1, 'Einmal'], [2, 'Zweimal'], [3, 'Dreimal']], 2],
     arten: [['einer', 'Ein Falscher', 'Er sieht das Wort nicht und muss bluffen.', 3], ['anders', 'Anderes Wort', 'Einer hat ein ähnliches Wort und weiß es nicht.', 3], ['hinweis', 'Mit Hinweis', 'Der Falsche kennt wenigstens das Thema.', 3], ['zwei', 'Zwei Falsche', 'Sie wissen nichts voneinander.', 6]],
-    regeln: ['Alle sehen dasselbe Wort. Nur der Falsche nicht.', 'Reihum sagt jeder etwas dazu.', 'Dann streitet ihr und zeigt auf einen.'] },
+    regeln: ['Alle sehen dasselbe Wort. Nur der Falsche nicht.', 'Reihum sagt jeder etwas dazu.', 'Dann streitet ihr und zeigt auf einen. Erwischt? Der Falsche verliert die Runde.', ENDE] },
   { id: 'kartoffel', name: 'Heiße Kartoffel', satz: 'Das Handy geht gleich hoch.', min: 2, gruppe: 'Adrenalin', los: kartoffel, runden: R, frage: 'Was müsst ihr sagen?', gemischt: 'Jede Runde ein anderes Thema', themen: (art) => (art === 'wort' ? passend(KARTOFFEL)() : art === 'abc' ? ABC : passend(SAMMELN)()), extra: ['Wie lange brennt sie?', [[0.5, 'Kurz'], [1, 'Normal'], [1.8, 'Lang']], 1],
     arten: [['wort', 'Was fehlt?', 'Am Handy steht „Salz und …“. Du sagst „Pfeffer“ und gibst weiter.', 2], ['sammeln', 'Sammeln', 'Ein Thema pro Runde. Jeder nennt etwas Neues, nichts doppelt.', 2], ['abc', 'Buchstabe', '„Ein Tier mit B“. Nach jedem Weitergeben kommt ein neuer Buchstabe.', 2]],
-    regeln: ['Das Handy ist die Kartoffel.', 'Sag laut etwas Richtiges, tipp und gib es sofort weiter.', 'Wer es hat, wenn es hochgeht, kriegt die Strafe. Wann, weiß keiner.'] },
+    regeln: ['Das Handy ist die Kartoffel.', 'Sag laut etwas Richtiges, tipp und gib es sofort weiter.', 'Wer es hat, wenn es hochgeht, verliert die Runde. Wann, weiß keiner.', ENDE] },
   { id: 'bieten', name: 'Bieten', satz: 'Wer verspricht zu viel?', min: 2, gruppe: 'Adrenalin', los: bieten, runden: [3, 5, 8], frage: 'Worum bietet ihr?', themen: passend(SAMMELN), extra: ['Wie viel Zeit zum Beweisen?', sek(20, 30, 45), 30],
     arten: [['mitte', 'Gegenüber', 'Zwei Teams, das Handy liegt in der Mitte.', 4], ['seite', 'Auf einer Seite', 'Zwei Teams, alle schauen aufs gleiche Bild.', 4], ['jeder', 'Jeder für sich', 'Reihum höher, bis einer zweifelt.', 2]],
-    regeln: ['Ein Thema kommt, zum Beispiel „Pizzasorten“.', 'Bietet immer höher, wie viele ihr nennen könnt.', '„Beweis es!“ startet die Uhr. Geschafft? Strafe für die Zweifler. Sonst für den, der geboten hat.'] },
+    regeln: ['Ein Thema kommt, zum Beispiel „Pizzasorten“.', 'Bietet immer höher, wie viele ihr nennen könnt.', '„Beweis es!“ startet die Uhr. Geschafft? Die Zweifler verlieren die Runde. Sonst der, der geboten hat.', ENDE] },
   { id: 'wer', name: 'Wer von uns?', satz: 'Einer kriegt’s ab.', min: 3, gruppe: 'Streiten', los: wer, runden: RR, frage: 'Wie hart soll es werden?', themen: passend(WER), extra: ['Darf man sich rausreden?', [[0, 'Nein'], [1, 'Ja, 15 Sekunden']], 0],
     arten: [['finger', 'Zeigen', 'Auf null zeigt jeder auf einen.', 3], ['geheim', 'Geheim', 'Handy geht herum. Keiner weiß, wer dich gewählt hat.', 3]],
-    regeln: ['Eine Frage kommt, zum Beispiel „Wer kommt immer zu spät?“', 'Jeder wählt einen von euch.', 'Die meisten Stimmen? Dann kriegst du die Strafe.'] },
+    regeln: ['Eine Frage kommt, zum Beispiel „Wer kommt immer zu spät?“', 'Jeder wählt einen von euch.', 'Die meisten Stimmen? Dann verlierst du die Runde.', ENDE] },
   { id: 'eo', name: 'Entweder-oder', satz: 'Die Minderheit erklärt sich.', min: 3, gruppe: 'Streiten', los: eo, runden: RR, frage: 'Wie hart soll es werden?', themen: passend(EO), extra: ['Wie lange erklären?', sek(10, 20, 30), 20],
     arten: [['hand', 'Hand hoch', 'Alle gleichzeitig, links oder rechts.', 3], ['geheim', 'Geheim', 'Handy geht herum.', 3]],
     regeln: ['Zwei Sachen stehen zur Wahl.', 'Die Minderheit muss sich erklären, solange die Uhr läuft.', 'Wer am öftesten in der Minderheit war, kriegt am Ende die Strafe.'] },
@@ -66,13 +67,13 @@ export const SPIELE = [
     regeln: ['Ein Wort kommt, dazu vier Antworten.', 'Nimm die, an die die meisten denken.', 'Die größte Gruppe kriegt Punkte. Wer am Ende hinten liegt, kriegt die Strafe.'] },
   { id: 'profi', name: 'Wer ist der Profi?', satz: 'Wenige Fragen, ein Fußballer.', min: 2, gruppe: 'Fußball', los: profi, runden: [2, 4, 6], themen: passend(PROFI), frage: 'Welche Fußballer?', extra: ['Wie viele Fragen?', [[5, '5'], [10, '10'], [15, '15']], 10],
     arten: [['reihum', 'Reihum', 'Jede Runde ist ein anderer der Profi.', 2]],
-    regeln: ['Einer wird geheim ein Fußballer.', 'Ihr fragt reihum. Er sagt nur Ja oder Nein.', 'Erraten? Strafe für ihn. Sonst sucht er aus, wen es trifft.'] },
+    regeln: ['Einer wird geheim ein Fußballer.', 'Ihr fragt reihum. Er sagt nur Ja oder Nein.', 'Erraten? Er verliert die Runde. Sonst sucht er aus, wen es trifft.', ENDE] },
   { id: 'vereine', name: 'Zwei Vereine', satz: 'Wer war bei beiden?', min: 2, gruppe: 'Fußball', los: vereine, runden: [1, 2, 3], extra: ['Wie viel Zeit?', sek(15, 25, 40), 25],
     arten: [['alle', 'Jeder gegen jeden', 'Wer richtig ruft, ist sicher.', 2]],
-    regeln: ['Zwei Vereine erscheinen.', 'Ruf einen Spieler, der bei beiden war. Dann bist du sicher.', 'Wer übrig bleibt, kriegt die Strafe.'] },
+    regeln: ['Zwei Vereine erscheinen.', 'Ruf einen Spieler, der bei beiden war. Dann bist du sicher.', 'Wer übrig bleibt, verliert die Runde.', ENDE] },
   { id: 'top5', name: 'Blinde Top 5', satz: 'Setz ihn, bevor du den Nächsten kennst.', min: 3, gruppe: 'Fußball', los: top5, runden: [2, 3, 5], themen: passend(PROFI), frage: 'Welche Fußballer?', gemischt: 'Jede Runde ein anderes Thema',
     arten: [['reihum', 'Reihum', 'Jeder setzt einen Namen, die anderen schreien.', 3]],
-    regeln: ['Fünf Namen kommen einzeln.', 'Wer dran ist, setzt den Namen sofort auf Platz 1 bis 5.', 'Am Ende zeigt ihr auf den, der es verbockt hat. Strafe!'] },
+    regeln: ['Fünf Namen kommen einzeln.', 'Wer dran ist, setzt den Namen sofort auf Platz 1 bis 5.', 'Dann zeigt ihr auf den, der es verbockt hat. Er verliert die Runde.', ENDE] },
   ...(fest ? [
     { id: 'vorsatz', name: 'Vorsätze-Raten', satz: 'Von wem ist dieser Vorsatz?', min: 3, gruppe: 'Silvester', los: vorsatz, regeln: ['Jeder schreibt geheim, was er 2027 besser machen will.', 'Ihr lest die Zettel vor und zeigt auf einen.', 'Falsch geraten? Punkt für den Schreiber. Wer am wenigsten Punkte hat, kriegt die Strafe. Zwei Zettel bleiben geheim.'] },
     { id: 'jahr', name: 'Das war 2026', satz: 'Wen es trifft, der erzählt.', min: 3, gruppe: 'Silvester', los: (o) => wer({ ...o, jahr: true }), runden: [5, 10, 15],
@@ -175,7 +176,7 @@ function reihe(liste, jetzt, setz) {
 function mehr(s, w) {
   const zu = () => blatt(s, w), S = strafen(), eigene = S.eigene.length;
   zeig([el('p', '', s.name), el('h2', '', s.einheit ? `Wie viele ${s.einheit}?` : 'Wie viele Runden?'), reihe(s.runden.map((n) => [n, String(n)]), w.runden, (n) => { w.runden = n; w.fest = true; }), s.extra ? el('h2', '', s.extra[0]) : null, s.extra ? reihe(s.extra[1], w.extra, (n) => { w.extra = n; }) : null,
-    s.id === 'elfer' ? null : el('h2', '', 'Wie krass sind die Strafen?'), s.id === 'elfer' ? null : reihe([['locker', 'Locker'], ['mix', 'Wird krasser'], ['krass', 'Sofort krass']], S.stufe, (n) => setStrafen({ ...strafen(), stufe: n }))],
+    s.id === 'elfer' ? null : el('h2', '', 'Wie krass sind die Strafen?'), s.id === 'elfer' ? null : reihe([['locker', 'Locker'], ['mix', 'Gemischt'], ['krass', 'Nur krasse']], S.stufe, (n) => setStrafen({ ...strafen(), stufe: n }))],
   [s.id === 'elfer' ? null : kn(eigene ? `Eure eigenen Strafen (${eigene})` : 'Eigene Strafen dazuschreiben', '', () => eigeneStrafen(s, w)), kn('Fertig', 'p', zu)], { zurueck: zu, bild: s.id });
 }
 /** Eigene Strafen der Runde. Sie bleiben nur auf diesem Handy. */

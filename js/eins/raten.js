@@ -1,9 +1,9 @@
-// Richtig oder Strafe: Alle schätzen eine Zahl, wer am weitesten daneben liegt, kriegt die Strafe.
-import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, strafwahl, endstand, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=aa5804fc';
-import { SCHAETZEN } from './themen.js?v=aa5804fc';
-import { merkeSchaetzung, duellEnde } from './mitnehmen.js?v=aa5804fc';
-import { misch, und, abstand, abgespaced, wild } from './regeln.js?v=aa5804fc';
-import { merkZieher } from './gedaechtnis.js?v=aa5804fc';
+// Richtig oder Strafe: Alle schätzen eine Zahl, wer am weitesten daneben liegt, verliert die Runde. Die Strafe kommt am Schluss.
+import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, abrechnung, lage, rundenKnopf, verliert, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=d6a75c4e';
+import { SCHAETZEN } from './themen.js?v=d6a75c4e';
+import { merkeSchaetzung, duellEnde } from './mitnehmen.js?v=d6a75c4e';
+import { misch, und, abstand, abgespaced, wild } from './regeln.js?v=d6a75c4e';
+import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
 
 const zieh = merkZieher('raten');
 const zahl = (n, jahr) => (jahr ? String(n) : n.toLocaleString('de-AT', { maximumFractionDigits: 2 }).replace(/\u00a0|\u202f/g, '.'));
@@ -16,7 +16,7 @@ export function raten(o) {
 
   function runde() {
     F = zieh(vorrat).karte; Z = []; nr++; if (o.art === 'hoch') return einer(); dran = wer.map((_, i) => wer[(i + nr - 1) % wer.length]);
-    zeig([el('p', '', `Runde ${nr} von ${o.runden}. ${SCHAETZEN[F[0]].name}`), el('h1', 'auf', F[1]), el('p', '', o.art === 'laut' ? 'Lest es laut vor. Dann sagt jeder reihum seine Zahl.' : o.art === 'teams' ? 'Lest es laut vor. Jedes Team flüstert und einigt sich.' : 'Lest es laut vor. Dann geht das Handy herum.')], [kn(`Handy zu ${dran[0]}`, 'p', () => feld(0))], { karte: true }); ton('auf', 0.7);
+    zeig([el('p', '', `Runde ${nr} von ${o.runden}. ${SCHAETZEN[F[0]].name}`), el('h1', 'auf', F[1]), el('p', '', o.art === 'laut' ? 'Lest es laut vor. Dann sagt jeder reihum seine Zahl.' : o.art === 'teams' ? 'Lest es laut vor. Jedes Team flüstert und einigt sich.' : 'Lest es laut vor. Dann geht das Handy herum.')], [lage(strafen, nr, o.runden), kn(`Handy zu ${dran[0]}`, 'p', () => feld(0))], { karte: true }); ton('auf', 0.7);
   }
   // Höher oder tiefer: Einer sagt eine Zahl, alle anderen setzen mit dem Daumen dagegen.
   function einer() {
@@ -24,13 +24,13 @@ export function raten(o) {
     const aufloesen = (oben) => {
       const x = Z[0].zahl, a = F[2], falsch = a === x ? rest : rest.filter((n) => oben.includes(n) !== a > x), verl = falsch.length ? falsch : [s]; for (const n of verl) strafen[n]++; if (a === x) treffer[s] = (treffer[s] || 0) + 1; merkeSchaetzung(F, Math.round(Math.abs(a - x) * 100) / 100);
       ton('verloren2', 0.7); buzzer(false);
-      zeig([figur('erwischt'), el('h1', 'auf', a === x ? `${s} hat es genau!` : falsch.length ? `${und(falsch)} ${falsch.length > 1 ? 'liegen' : 'liegt'} falsch!` : 'Alle anderen haben recht!'), el('p', '', `Richtig: ${zahl(a, jahr)}${jahr ? '' : ' ' + F[3]}. ${s} hat ${zahl(x, jahr)} gesagt.`), el('h2', '', `Strafe für ${und(verl)}`)], [kn('Zur Strafe', 'p', () => strafwahl({ verl, best: falsch.length ? [s] : rest, chef: falsch.length ? [s] : [], schluss: nr >= o.runden, knopf: nr >= o.runden ? 'Erledigt: zum Ende' : 'Erledigt: nächste Runde', weiter: fertig }))], { zurueck: false });
+      zeig([figur('erwischt'), el('h1', 'auf', a === x ? `${s} hat es genau!` : falsch.length ? `${und(falsch)} ${falsch.length > 1 ? 'liegen' : 'liegt'} falsch!` : 'Alle anderen haben recht!'), el('p', '', `Richtig: ${zahl(a, jahr)}${jahr ? '' : ' ' + F[3]}. ${s} hat ${zahl(x, jahr)} gesagt.`), el('h2', '', verliert(verl))], [kn(rundenKnopf(nr >= o.runden), 'p', fertig)], { zurueck: false });
     };
     const setzen = (oben) => zaehlen(() => aufloesen(oben));
     zeigZahl = () => {
       const x = Z[0].zahl, t = zahl(x, jahr); zeig([el('p', '', `${s} sagt`), el('div', 'zahl eingabe auf' + (t.length > 8 ? ' lang' : ''), t), el('h2', '', F[1]), el('p', '', `Daumen hoch: Es ist ${mehr}. Daumen runter: Es ist ${weniger}.`)], [kn('Alle bereit', 'p', () => aufNull('Daumen hoch oder runter?', () => werAlles('Wer hat den Daumen oben?', `Oben heißt: ${mehr} als ${t}.`, rest, rest.length, setzen, kn('Keiner', '', () => setzen([])))))], { karte: true });
     };
-    zeig([el('p', '', `Runde ${nr} von ${o.runden}. ${SCHAETZEN[F[0]].name}`), el('h1', 'auf', F[1]), el('p', '', `Lest es laut vor. ${s} schätzt, die anderen setzen dagegen.`)], [kn(`${s} tippt die Zahl`, 'p', () => feld(0))], { karte: true }); ton('auf', 0.7);
+    zeig([el('p', '', `Runde ${nr} von ${o.runden}. ${SCHAETZEN[F[0]].name}`), el('h1', 'auf', F[1]), el('p', '', `Lest es laut vor. ${s} schätzt, die anderen setzen dagegen.`)], [lage(strafen, nr, o.runden), kn(`${s} tippt die Zahl`, 'p', () => feld(0))], { karte: true }); ton('auf', 0.7);
   }
   function weiter(i) { if (o.duell) return zaehlen(() => (o.duell.tag ? o.duell.tag(Z[0].zahl) : duellEnde(o.duell, Z[0].zahl, `Richtig: ${zahl(F[2], F[3] === 'Jahr')}${F[3] === 'Jahr' ? '' : ' ' + F[3]}`, o.danach))); if (o.art === 'hoch') return zeigZahl(); if (i >= dran.length) return stille(); if (o.art === 'laut') return feld(i); gib(dran[i], fertigText(i, dran.length), () => feld(i), o.art === 'teams'); }
   function feld(i) {
@@ -65,19 +65,16 @@ export function raten(o) {
     }; dreh();
   }
   function rang() {
-    const jahr = F[3] === 'Jahr', r = abstand(Z, F[2], o.extra === 2 && Z.length >= 5 ? 2 : 1); for (const n of r.genau) treffer[n] = (treffer[n] || 0) + 1; merkeSchaetzung(F, Math.round(r.liste[0].d * 100) / 100);
-    const g = rangliste(r.liste.map((x) => [x.n, zahl(x.zahl, jahr), x.d === 0 ? 'genau richtig!' : `${zahl(Math.round(x.d * 100) / 100)} daneben`, r.verl.includes(x.n) ? 'schlecht' : x.d === 0 ? 'genau' : '']), 0.35);
-    zeig([el('p', '', `Richtig: ${zahl(F[2], jahr)}${jahr ? '' : ' ' + F[3]}`), g, r.verl.length ? null : kasten('Glück gehabt', 'Alle gleich weit weg. Keiner kriegt eine Strafe.')], [kn('Weiter', 'p', () => {
-      if (!r.verl.length) return fertig(); for (const n of r.verl) strafen[n]++;
-      const schlecht = r.liste.filter((x) => r.verl.includes(x.n)), wie = schlecht.length === 1 ? abgespaced(schlecht[0].zahl, F[2], jahr) : ''; if (wie) lacher(schlecht[0], wie, jahr, wahl); else wahl();
-    })], { nacht: true, zurueck: false });
+    const jahr = F[3] === 'Jahr', r = abstand(Z, F[2], o.extra === 2 && Z.length >= 5 ? 2 : 1); for (const n of r.genau) treffer[n] = (treffer[n] || 0) + 1; for (const n of r.verl) strafen[n]++; merkeSchaetzung(F, Math.round(r.liste[0].d * 100) / 100);
+    const schlecht = r.liste.filter((x) => r.verl.includes(x.n)), wie = schlecht.length === 1 ? abgespaced(schlecht[0].zahl, F[2], jahr) : '';
+    const g = rangliste(r.liste.map((x) => [x.n, zahl(x.zahl, jahr), x.d === 0 ? 'genau richtig!' : `${zahl(Math.round(x.d * 100) / 100)} daneben${!wie && r.verl.includes(x.n) ? ', verloren' : ''}`, r.verl.includes(x.n) ? 'schlecht' : x.d === 0 ? 'genau' : '']), 0.35);
+    zeig([el('p', '', `Richtig: ${zahl(F[2], jahr)}${jahr ? '' : ' ' + F[3]}`), g, r.verl.length ? null : kasten('Glück gehabt', 'Alle gleich weit weg. Keiner verliert die Runde.')], [kn(wie ? 'Weiter' : rundenKnopf(nr >= o.runden), 'p', () => (wie ? lacher(schlecht[0], wie, jahr, fertig) : fertig()))], { nacht: true, zurueck: false });
     rangAuftritt(g, r.verl.length > 0);
-    const wahl = () => strafwahl({ verl: r.verl, best: r.best, chef: r.genau, team: o.art === 'teams', schluss: nr >= o.runden, ohne: o.art === 'laut' ? ['Totalausfall'] : [], knopf: nr >= o.runden ? 'Erledigt: zum Ende' : 'Erledigt: nächste Runde', weiter: fertig });
   }
   // Samet, 25.12.2026: „einer macht zum Beispiel eine richtig abgespacede Zahl“. Eigener Moment, damit alle (und die Kamera) lachen können.
   function lacher(x, wie, jahr, weiter) {
     const t = zahl(x.zahl, jahr), z = el('div', 'zahl eingabe auf' + (t.length > 8 ? ' lang' : ''), t);
-    zeig([figur('erwischt'), el('p', '', F[1]), el('h1', '', `${x.n} sagt ernsthaft`), z, el('h2', 'auf spaet', `${wie}!`), el('p', '', `Richtig: ${zahl(F[2], jahr)}${jahr ? '' : ' ' + F[3]}`)], [kn('Zur Strafe', 'p', weiter)], { nacht: true, zurueck: false });
+    zeig([figur('erwischt'), el('p', '', F[1]), el('h1', '', `${x.n} sagt ernsthaft`), z, el('h2', 'auf spaet', `${wie}!`), el('p', '', `Richtig: ${zahl(F[2], jahr)}${jahr ? '' : ' ' + F[3]}. ${verliert([x.n])}.`)], [kn(rundenKnopf(nr >= o.runden), 'p', weiter)], { nacht: true, zurueck: false });
   }
-  const fertig = () => (nr >= o.runden ? endstand(strafen, true, nochmal, { zusatz: treffer }) : runde());
+  const fertig = () => (nr >= o.runden ? abrechnung(strafen, true, nochmal, { zusatz: treffer, team: o.art === 'teams' }) : runde());
 }
