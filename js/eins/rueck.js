@@ -1,9 +1,9 @@
 // Rückwärts: Die App dreht Gesprochenes um. Aufnahmen bleiben im Speicher dieses Handys und sind nach der Runde weg.
-import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, abrechnung, lage, rundeVerloren, wumm, buzzer, nachHause, bild } from './kern.js?v=45d5733b';
-import { RUECK } from './themen.js?v=45d5733b';
-import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=45d5733b';
-import { misch } from './regeln.js?v=45d5733b';
-import { merkZieher } from './gedaechtnis.js?v=45d5733b';
+import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, abrechnung, lage, rundeVerloren, wumm, buzzer, nachHause, bild } from './kern.js?v=4fd2a4b2';
+import { RUECK } from './themen.js?v=4fd2a4b2';
+import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=4fd2a4b2';
+import { misch } from './regeln.js?v=4fd2a4b2';
+import { merkZieher } from './gedaechtnis.js?v=4fd2a4b2';
 
 const zieh = merkZieher('rueck'), MAX_S = 7; let erlaubt = false;
 export const frischRueck = (t) => zieh.neu(t, RUECK[t].l);

@@ -1,9 +1,9 @@
 // Verbindung über PeerJS (WebRTC). Stern: jeder Spieler spricht nur mit dem Host.
 // Der PeerJS-Server vermittelt nur den Verbindungsaufbau. Fotos laufen direkt von Gerät zu Gerät.
 // "Peer" kommt als globale Variable aus peerjs.min.js (siehe HTML).
-import { pack, Unpacker } from './chunk.js?v=45d5733b';
-import { hostPeerId } from './game.js?v=45d5733b';
-import { RTC, holeUmleitung } from './relay.js?v=45d5733b';
+import { pack, Unpacker } from './chunk.js?v=4fd2a4b2';
+import { hostPeerId } from './game.js?v=4fd2a4b2';
+import { RTC, holeUmleitung } from './relay.js?v=4fd2a4b2';
 
 const PEER_OPTIONS = { debug: 1, config: RTC };
 const PING_EVERY_MS = 2000;

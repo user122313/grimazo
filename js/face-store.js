@@ -1,6 +1,6 @@
 // Gesicht aufnehmen, Maske (Alpha) bauen, im Browser speichern (localStorage).
-import { detectImage } from './landmarker.js?v=45d5733b';
-import { FACE_OVAL, LEFT_EYE, RIGHT_EYE, SKIN_SAMPLES } from './mesh.js?v=45d5733b';
+import { detectImage } from './landmarker.js?v=4fd2a4b2';
+import { FACE_OVAL, LEFT_EYE, RIGHT_EYE, SKIN_SAMPLES } from './mesh.js?v=4fd2a4b2';
 
 const STORE_KEY = 'grimazo.faces.v1';
 const MAX_SIDE = 1024;

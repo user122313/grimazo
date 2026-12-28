@@ -1,12 +1,15 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=45d5733b';
-import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=45d5733b';
-import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=45d5733b';
-import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=45d5733b';
-import { EDITIONS, WORDS } from './words.js?v=45d5733b';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=4fd2a4b2';
+import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=4fd2a4b2';
+import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=4fd2a4b2';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=4fd2a4b2';
+import { EDITIONS, WORDS } from './words.js?v=4fd2a4b2';
 
 export const MIN_PLAYERS = 3;
+/** Diese Spiele gehen im Raum auch zu zweit (Samet, 28.12.2026). Alle anderen brauchen drei, sonst weiß jeder, wer es war. */
+export const ZU_ZWEIT = ['schaetzen', 'elfer'];
+export const minFuer = (mode) => (ZU_ZWEIT.includes(mode) ? 2 : MIN_PLAYERS);
 export const MAX_PLAYERS = 8;
 export const NAME_MAX = 16;
 export const PROTOCOL = 1;
@@ -110,7 +113,7 @@ export const JUDGE_WEIGHT = 2;
 /** Nur diese Spiele brauchen ein Selfie. Alle anderen starten ohne (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“). */
 export const GESICHT_MODES = ['karte', 'frei', 'alle'];
 const brauchtGesicht = (room) => GESICHT_MODES.includes(modeOf(room));
-const modeOf = (room) => (MODES.includes(room.mode) ? room.mode : 'karte');
+export const modeOf = (room) => (MODES.includes(room.mode) ? room.mode : 'karte');
 /** Clips bei der Premiere auch am Handy zeigen: ohne Ton (alle sitzen zusammen), mit Ton (jeder woanders) oder gar nicht. */
 export const PHONE_CLIPS = ['stumm', 'ton', 'aus'];
 /** Reaktionen, die man während eines Clips schicken kann. Nur Spaß, keine Punkte. */
@@ -284,7 +287,7 @@ export function removePlayer(room, token) {
   // Fragen-Runde: Sie läuft ohne ihn weiter, seine Stimme fällt weg (Stimmen für ihn zählen nicht mehr).
   if (room.phase === 'frage' && room.poll && room.players.length >= MIN_PLAYERS) { delete room.poll.votes[gone.id]; return true; }
   if (room.phase === 'vorsatz' && room.vorsatz && room.players.length >= MIN_PLAYERS) { vorsatzWeg(room, gone); return true; }
-  if (room.phase === 'runde' && room.runde && room.players.length >= MIN_PLAYERS) { rundeWeg(room, gone); return true; }
+  if (room.phase === 'runde' && room.runde && room.players.length >= minFuer(room.runde.mode)) { rundeWeg(room, gone); return true; }
   if (room.phase === 'rueckblick' && room.players.length >= MIN_PLAYERS) return true; // das Spiel ist schon vorbei
   if (room.phase !== 'lobby') backToLobby(room); // Zuteilung stimmt nicht mehr
   return true;
@@ -293,7 +296,8 @@ export function removePlayer(room, token) {
 export function canStart(room, now) {
   const n = room.players.length;
   if (room.phase !== 'lobby') return { ok: false, why: 'Die Runde läuft schon.' };
-  if (n < MIN_PLAYERS) return { ok: false, why: `Noch ${MIN_PLAYERS - n} Spieler nötig (mindestens ${MIN_PLAYERS}).` };
+  const min = minFuer(modeOf(room));
+  if (n < min) return { ok: false, why: `Noch ${min - n} Spieler nötig (mindestens ${min}).` };
   if (n > MAX_PLAYERS) return { ok: false, why: `Zu viele Spieler (höchstens ${MAX_PLAYERS}).` };
   const noFace = brauchtGesicht(room) ? room.players.filter((p) => !p.face) : [];
   if (noFace.length) return { ok: false, why: `Selfie fehlt noch: ${noFace.map((p) => p.name).join(', ')}.` };
@@ -864,7 +868,7 @@ export function publicLobby(room, now) {
     // Gibt es einen großen Bildschirm? Ohne ihn zeigen die Handys die Knöpfe zum Steuern.
     tv: room.tv !== false,
     clips: PHONE_CLIPS.includes(room.phoneClips) ? room.phoneClips : 'stumm',
-    min: MIN_PLAYERS,
+    min: minFuer(modeOf(room)),
     max: MAX_PLAYERS,
     players: room.players.map((p) => ({ name: p.name, ready: !!p.face || !brauchtGesicht(room), online: isOnline(p, now), clip: !!(room.clips && room.clips[p.id]) })),
   };

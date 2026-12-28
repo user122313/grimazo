@@ -3,7 +3,7 @@
 // Alles hier ist nur Anzeige, wie in fx.js. Ohne Effekte oder mit „Bewegung reduzieren“ passiert nichts,
 // der Text darunter steht immer sofort da. Bewusst ohne ctx.filter: das kann Safari am iPhone nicht verlässlich.
 
-import { fxOn } from './fx.js?v=45d5733b';
+import { fxOn } from './fx.js?v=4fd2a4b2';
 
 const TAU = Math.PI * 2;
 const klemm = (x) => Math.max(0, Math.min(1, x));

@@ -1,6 +1,6 @@
 // Mikrofon und Rückwärts-Ton für „Rückwärts“ (26.12.2026). Alles bleibt im Speicher dieses Handys: kein Server, keine Datei.
-import { werk } from './klang.js?v=45d5733b';
-import { zuschneiden, kurzname } from './regeln.js?v=45d5733b';
+import { werk } from './klang.js?v=4fd2a4b2';
+import { zuschneiden, kurzname } from './regeln.js?v=4fd2a4b2';
 
 /** iPhone: ohne das läuft der Ton nach einer Aufnahme leise aus der Hörmuschel. 'auto' = wieder wie vorher. */
 export const sitzung = (typ) => { try { if (navigator.audioSession) navigator.audioSession.type = typ; } catch { /* nur Safari kennt das */ } };

@@ -1,10 +1,10 @@
 // Vorrat für „Richtig oder Strafe“ im Raum (28.12.2026): dieselben Fragen wie mit einem Handy, dazu Strafen, die jeder für sich zuhause machen kann.
 // Nur der Host lädt diese Datei. Die Handys bekommen immer nur die eine Frage, die gerade dran ist, und die Lösung erst bei der Auflösung.
-import { setzeVorrat } from './runde.js?v=45d5733b';
-import { SCHAETZEN } from './eins/themen.js?v=45d5733b';
-import { NAMENSTRAFEN } from './eins/inhalt.js?v=45d5733b';
-import { MEHR } from './mehr.js?v=45d5733b';
-import { merkZieher } from './eins/gedaechtnis.js?v=45d5733b';
+import { setzeVorrat } from './runde.js?v=4fd2a4b2';
+import { SCHAETZEN } from './eins/themen.js?v=4fd2a4b2';
+import { NAMENSTRAFEN } from './eins/inhalt.js?v=4fd2a4b2';
+import { MEHR } from './mehr.js?v=4fd2a4b2';
+import { merkZieher } from './eins/gedaechtnis.js?v=4fd2a4b2';
 
 /** Bild je Strafen-Gruppe, wenn die Strafe kein eigenes hat (wie in eins/kern.js). */
 const BILD = { koerper: 'sport', kopf: 'schule', regel: 'wort', diener: 'alltag', mut: 'verrueckt', extrem: 'feuer' };

@@ -1,10 +1,10 @@
 // Vier Spiele mit einem Baukasten (Samet, 23.12.2026): Denken wir gleich?, Elfmeter, Bieten, Heiße Kartoffel.
 // Reine Spiellogik ohne Bildschirm. rundeStage() liefert je Handy nur, was es sehen darf.
-import { findPlayer, playerById, isOnline, shuffle } from './game.js?v=45d5733b';
-import { endstrafen } from './vorsatz.js?v=45d5733b';
-import { GLEICH, GLEICH_FUSSBALL } from './rundenliste.js?v=45d5733b';
-import { BIETEN_PAKETE, KARTOFFEL_PAKETE, paketeVon } from './pakete.js?v=45d5733b';
-import { duellPaar, zaehlerNeu, elferLeben, abstand, abgespaced } from './eins/regeln.js?v=45d5733b';
+import { findPlayer, playerById, isOnline, shuffle } from './game.js?v=4fd2a4b2';
+import { endstrafen } from './vorsatz.js?v=4fd2a4b2';
+import { GLEICH, GLEICH_FUSSBALL } from './rundenliste.js?v=4fd2a4b2';
+import { BIETEN_PAKETE, KARTOFFEL_PAKETE, paketeVon } from './pakete.js?v=4fd2a4b2';
+import { duellPaar, zaehlerNeu, elferLeben, abstand, abgespaced } from './eins/regeln.js?v=4fd2a4b2';
 
 export { elferLeben };
 

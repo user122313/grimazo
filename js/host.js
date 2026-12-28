@@ -1,9 +1,9 @@
 // Host-Seite (Laptop/TV): Raum öffnen, Lobby zeigen, Runde starten.
 // Der Host ist die Mitte des Sterns. Er hält den Spielstand und alle Selfies im Speicher
 // dieses Browser-Tabs. Nichts davon geht an einen Server.
-import { KOMMT } from './spiele.js?v=45d5733b';
+import { KOMMT } from './spiele.js?v=4fd2a4b2';
 import {
-  PROTOCOL, MIN_PLAYERS, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
+  PROTOCOL, minFuer, modeOf, MAX_PLAYERS, makeRoomCode, createRoom, join, touch, setFace, removePlayer,
   canStart, start, GESICHT_MODES, backToLobby, publicLobby, assignmentFor, findPlayer, isOnline, playerById,
   swapCard, setClip, clipStatus, startPremiere, currentClip, castVote, voteStatus, closeVote, nextClip,
   standings, stageFor, nextRound, CLIP_SECONDS, setOptions, MODES, PHONE_CLIPS, REACTIONS, THEMES, THEME_NAMES, PODIUM, podium,
@@ -13,24 +13,24 @@ import {
   castBet, useJoker, afterReveal, strafeKommt, hinten, voteLeft, VOTE_MS, startRueckblick, rueckWeiter, hatRueckblick,
   REGELN, brauchtRegeln, startRegeln, gelesen, regelnStatus, regelnFertig, WORT_RUNDEN,
   castFalsch, falschStatus, falschLeft, falschNext, FALSCH_ROUNDS,
-} from './game.js?v=45d5733b';
-import { HostNet } from './net.js?v=45d5733b';
-import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=45d5733b';
-import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=45d5733b';
-import { makeThumb, fillHead } from './thumb.js?v=45d5733b';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=45d5733b';
-import { belebe } from './bewegung.js?v=45d5733b';
-import { grund, stimmung } from './grund.js?v=45d5733b';
-import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=45d5733b';
-import './schaetzen.js?v=45d5733b'; // füllt den Vorrat für „Richtig oder Strafe“
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=45d5733b';
-import { besuch, raumStand, zaehl } from './zaehler.js?v=45d5733b';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=45d5733b';
-import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=45d5733b';
-import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=45d5733b';
-import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=45d5733b';
-import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=45d5733b';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=45d5733b';
+} from './game.js?v=4fd2a4b2';
+import { HostNet } from './net.js?v=4fd2a4b2';
+import { checkHello, cleanFace, cleanClip, cleanVote, cleanReact, cleanNeed, cleanPick, cleanRevenge, cleanBet, cleanFalsch, cleanMeinung, RateLimit } from './validate.js?v=4fd2a4b2';
+import { sfx, unlockAudio, setMuted, weckeTon } from './sfx.js?v=4fd2a4b2';
+import { makeThumb, fillHead } from './thumb.js?v=4fd2a4b2';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, schreibDauer } from './lichter.js?v=4fd2a4b2';
+import { belebe } from './bewegung.js?v=4fd2a4b2';
+import { grund, stimmung } from './grund.js?v=4fd2a4b2';
+import { RUNDEN_MODI, RUNDEN_NAMEN, castRunde, cleanRunde, rundeNext, rundeStage, rundeStatus, rundeLeft, STREIT_MS, STREIT_MIN_MS } from './runde.js?v=4fd2a4b2';
+import './schaetzen.js?v=4fd2a4b2'; // füllt den Vorrat für „Richtig oder Strafe“
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=4fd2a4b2';
+import { besuch, raumStand, zaehl } from './zaehler.js?v=4fd2a4b2';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg, rundeSperre, EO_DAUER, WORT_DAUER, VORSATZ_DAUER } from './drama.js?v=4fd2a4b2';
+import { castVorsatz, cleanVorsatz, vorsatzNext, vorsatzStatus, vorsatzLeft } from './vorsatz.js?v=4fd2a4b2';
+import { rueckKarte, rueckDauer, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=4fd2a4b2';
+import { setFx, fxOn, confetti, confettiRain, clearConfetti, replay, shake, floatEmoji, countUp, countdown, curtain, applyTheme, CURTAIN_SWAP_MS, nebel, pruefTakt, pruefDauer, duellStart, DUELL_MS } from './fx.js?v=4fd2a4b2';
+import { PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=4fd2a4b2';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=4fd2a4b2';
 
 const STORE_KEY = 'grimazo.host.v1';
 const THEME_KEY = 'grimazo.theme';   // zuletzt gewählte Farbwelt (bleibt für den nächsten Raum)
@@ -2044,18 +2044,18 @@ function render() {
   }
 
   // Freie Plätze (nur in der Lobby)
-  const frei = playing ? '' : room.players.length + '/' + Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, room.players.length + 1));
+  const mindest = minFuer(modeOf(room)), frei = playing ? '' : mindest + '/' + room.players.length;
   if (heads.dataset.frei !== frei) heads.querySelectorAll('.head.frei').forEach((el) => el.remove());
   if (!playing && heads.dataset.frei !== frei) {
     // Nur so viele leere Plätze, wie bis zum Start fehlen, plus einer für den Nächsten (Lobby wie Stilbild 2, 21.12.2026)
-    const shown = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, room.players.length + 1));
+    const shown = Math.min(MAX_PLAYERS, Math.max(mindest, room.players.length + 1));
     for (let i = room.players.length; i < shown; i++) {
       const el = makeHead();
       el.classList.add('frei');
       el.querySelector('.head-foto').textContent = '?';
       el.querySelector('.head-name').remove();
       el.querySelector('.head-weg').remove();
-      el.querySelector('.head-status').textContent = i < MIN_PLAYERS ? 'fehlt noch' : 'frei';
+      el.querySelector('.head-status').textContent = i < mindest ? 'fehlt noch' : 'frei';
       heads.appendChild(el);
     }
   }

@@ -2,8 +2,8 @@
 // Ablauf überall: Spannung, kurze Stille, Ergebnis, Reaktion. Was gezeigt wird, ist in jedem Spiel anders.
 // Handy und großer Bildschirm laufen gleich lang, deshalb stehen die Zeiten nur hier.
 // Ohne Bewegung (fxOn() === false) gibt es keine Bühne: Das Ergebnis steht sofort da.
-import { fxOn, buzz } from './fx.js?v=45d5733b';
-import { sfx } from './sfx.js?v=45d5733b';
+import { fxOn, buzz } from './fx.js?v=4fd2a4b2';
+import { sfx } from './sfx.js?v=4fd2a4b2';
 
 export const STILLE = 650;
 const stimmenTakt = (i, n) => 620 - Math.min(260, (i / Math.max(1, n)) * 260); // wird schneller

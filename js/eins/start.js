@@ -1,29 +1,29 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=45d5733b';
-import { PAARE } from './paare.js?v=45d5733b';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, RAUS, PROFI, LIPPEN, RUECK } from './themen.js?v=45d5733b';
-import { silvester } from '../spiele.js?v=45d5733b';
-import { normalizeCode } from '../game.js?v=45d5733b';
-import '../frisch.js?v=45d5733b';
-import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=45d5733b';
-import { raten, frisch } from './raten.js?v=45d5733b';
-import { bieten, frischBieten } from './bieten.js?v=45d5733b';
-import { falsch, frischFalsch } from './falsch.js?v=45d5733b';
-import { kartoffel, frischKartoffel } from './kartoffel.js?v=45d5733b';
-import { wer, eo, gleich, frischWer, frischEo, frischGleich } from './waehlen.js?v=45d5733b';
-import { vorsatz } from './vorsatz.js?v=45d5733b';
-import { elfer } from './elfer.js?v=45d5733b';
-import { lippen, frischLippen } from './lippen.js?v=45d5733b';
-import { rueck, frischRueck } from './rueck.js?v=45d5733b';
-import { punkt } from './punkt.js?v=45d5733b';
-import { sitzung } from './aufnahme.js?v=45d5733b';
-import { NAMENSTRAFEN } from './inhalt.js?v=45d5733b';
-import { elferLeben, leseDuell } from './regeln.js?v=45d5733b';
-import { duellStart, neueRunde } from './mitnehmen.js?v=45d5733b';
-import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=45d5733b';
-import { leiste, hinweis } from './abend.js?v=45d5733b';
-import { profi, vereine, top5, frischProfi } from './fussball.js?v=45d5733b';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=4fd2a4b2';
+import { PAARE } from './paare.js?v=4fd2a4b2';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, RAUS, PROFI, LIPPEN, RUECK } from './themen.js?v=4fd2a4b2';
+import { silvester, GRUPPEN } from '../spiele.js?v=4fd2a4b2';
+import { normalizeCode, cleanName, minFuer, MAX_PLAYERS } from '../game.js?v=4fd2a4b2';
+import '../frisch.js?v=4fd2a4b2';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=4fd2a4b2';
+import { raten, frisch } from './raten.js?v=4fd2a4b2';
+import { bieten, frischBieten } from './bieten.js?v=4fd2a4b2';
+import { falsch, frischFalsch } from './falsch.js?v=4fd2a4b2';
+import { kartoffel, frischKartoffel } from './kartoffel.js?v=4fd2a4b2';
+import { wer, eo, gleich, frischWer, frischEo, frischGleich } from './waehlen.js?v=4fd2a4b2';
+import { vorsatz } from './vorsatz.js?v=4fd2a4b2';
+import { elfer } from './elfer.js?v=4fd2a4b2';
+import { lippen, frischLippen } from './lippen.js?v=4fd2a4b2';
+import { rueck, frischRueck } from './rueck.js?v=4fd2a4b2';
+import { punkt } from './punkt.js?v=4fd2a4b2';
+import { sitzung } from './aufnahme.js?v=4fd2a4b2';
+import { NAMENSTRAFEN } from './inhalt.js?v=4fd2a4b2';
+import { elferLeben, leseDuell } from './regeln.js?v=4fd2a4b2';
+import { duellStart, neueRunde } from './mitnehmen.js?v=4fd2a4b2';
+import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=4fd2a4b2';
+import { leiste, hinweis } from './abend.js?v=4fd2a4b2';
+import { profi, vereine, top5, frischProfi } from './fussball.js?v=4fd2a4b2';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */
@@ -106,7 +106,8 @@ function start() {
     const gitter = (l) => { const d = el('div', 'gitter'); d.append(...l); return d; }, [erstes, ...rest] = SPIELE.filter(FILTER[filter][1]), extras = leiste({ SPIELE, SCHAETZEN, oeffne, start, zahl: () => zahl, tagSpielen });
     g.replaceChildren(gitter([karte(erstes, 0), extras])); if (filter) g.append(gitter(rest.map((s) => karte(s, 1))));
     else for (const a of ABTEILUNGEN) { const l = rest.filter((s) => s.gruppe === a); if (l.length) g.append(el('h2', '', a), gitter(l.map((s) => karte(s, 1)))); }
-    g.append(hinweis()); if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Ein Raum für alle, auch zum Gesichter tauschen.'), kn('Raum öffnen oder beitreten', '', raum)); const a = el('a', 'erklaert', 'Alle Spiele kurz erklärt'); a.href = 'spiele/'; g.append(c, a); }
+    if (!window.DATEN && !filter) { const t = kn('', 'spiel', () => mitHandys(TAUSCH)), s = el('span'); t.dataset.spiel = 'karte'; s.append(el('b', '', TAUSCH.name), el('small', '', TAUSCH.satz)); t.append(spielbild('karte'), el('i', '', `${minFuer('karte')}–${MAX_PLAYERS}`), s); g.append(el('h2', '', 'Jeder braucht ein Handy'), gitter([t])); }
+    g.append(hinweis()); if (!window.DATEN) { const c = el('div', 'eigene'); c.append(el('b', '', 'Euer eigener Raum'), el('small', '', 'Mit euren Handys, auch von zuhause.'), kn('Raum öffnen oder beitreten', '', raum)); const a = el('a', 'erklaert', 'Alle Spiele kurz erklärt'); a.href = 'spiele/'; g.append(c, a); }
   };
   zeig([el('h1', '', 'Ein Handy reicht'), f, g], [], { zurueck: false, klasse: 'heim', rechts: window.DATEN ? null : ['Code eingeben', raum] }); mal();
 }
@@ -124,6 +125,21 @@ function raum() {
   i.placeholder = 'CODE'; i.maxLength = 4; i.autocomplete = 'off'; i.autocapitalize = 'characters'; i.spellcheck = false; i.setAttribute('aria-label', 'Raumcode'); i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; f.append(i, ok);
   f.onsubmit = (e) => { e.preventDefault(); const c = normalizeCode(i.value); if (c) location.href = 'play.html?r=' + c; else { h.textContent = 'Der Code hat vier Buchstaben.'; i.focus(); } };
   zeig([el('h1', '', 'Jeder mit seinem Handy'), el('p', '', 'Du hast einen Code?'), f, h], [kn('Neuen Raum öffnen', 'p', () => { location.href = 'play.html?neu=1'; }), kn('Am Fernseher oder Laptop zeigen', 'leise', () => { location.href = 'host.html?neu=1'; })], { zurueck: start });
+}
+
+/** Gibt es nur im Raum. Die anderen Raum-Spiele gehen auch mit einem Handy. */
+const TAUSCH = { id: 'karte', name: 'Gesichter tauschen', satz: 'Du bist ein Freund.' }, IM_RAUM = GRUPPEN.flatMap(([, l]) => l.map(([id]) => id));
+/** Vor dem Start klar sagen, dass jeder ein Handy braucht, dann sofort der Raum (Samet, 28.12.2026). Der Name geht über den Speicher dieses Tabs, nie über die Adresse. */
+function mitHandys(s, zurueck = start) {
+  document.body.dataset.spiel = s.id; const l = el('ol', 'regeln kurz'), f = el('form', 'zeile'), i = el('input'), h = el('p', 'hinweis', '');
+  for (const x of ['Du machst den Raum auf.', 'Deine Freunde öffnen deinen Link am eigenen Handy.', `Ab ${minFuer(s.id)} Leuten geht’s los. Jeder woanders? Ruft euch dabei an.`]) l.append(el('li', '', x));
+  i.placeholder = 'Dein Name'; i.maxLength = 16; i.autocomplete = 'given-name'; i.enterKeyHint = 'go'; i.setAttribute('aria-label', 'Dein Name'); try { i.value = localStorage.getItem('grimazo-ich') || ''; } catch { /* leer */ } f.append(i);
+  const los = () => {
+    const name = cleanName(i.value); if (!name) { h.textContent = 'Wie heißt du?'; i.focus(); return; }
+    try { localStorage.setItem('grimazo-ich', name); sessionStorage.setItem('grimazo-raum', JSON.stringify({ name, spiel: s.id })); } catch { /* dann fragt der Raum noch einmal */ } location.href = 'play.html?neu=1';
+  };
+  f.onsubmit = (e) => { e.preventDefault(); los(); };
+  zeig([el('p', '', s.name), el('h1', '', 'Jeder braucht sein Handy'), l, f, h], [kn('Raum erstellen', 'p', los), kn('Ich habe einen Code', 'leise', raum)], { zurueck, bild: s.id });
 }
 
 function oeffne(s) {
@@ -164,7 +180,8 @@ function blatt(s, w) {
     if (viele) { m.replaceChildren(...s.arten.map((a) => { const da = zahl >= a[3], b = kn('', 'ch' + (w.art === a[0] ? ' an' : ''), () => { w.art = a[0]; mal(); }); b.append(el('b', '', a[1]), da ? '' : el('small', '', `ab ${a[3]}`)); b.disabled = !da; b.setAttribute('aria-pressed', w.art === a[0]); return b; })); ms.textContent = s.arten.find((a) => a[0] === w.art)[2]; }
     kacheln(); zeile();
   };
-  zeig([el('p', 'worum', s.satz), wo ? l : null, viele ? el('h2', 'frage', 'Wie spielt ihr?') : null, viele ? m : null, viele ? ms : null, t, wo ? null : l], [z, e, kn('Los geht’s', 'p', () => { const { k, an } = gewaehlt(s, w); merkWahl(s.id, w); begonnen({ spiel: s.id, modus: 'ein', art: w.art, leute: zahl, themen: k.length ? (an.length === k.length ? ['gemischt'] : an) : [] }); s.los({ namen: dabei(), art: w.art, runden: w.runden, extra: w.extra, themen: an }); })], { zurueck: start, hilfe: wo ? auf : el('span'), titel: s.name, bild: s.id, klasse: 'blatt' + (viele || wo ? ' offen' : '') }); mal();
+  let jeder = null; if (!window.DATEN && IM_RAUM.includes(s.id)) { const x = el('span'); x.append(el('b', '', 'Jeder mit seinem Handy'), el('small', '', 'Auch von zuhause')); jeder = kn('', 'jeder', () => mitHandys(s, () => oeffne(s))); jeder.append(bild('bilder/symbole/handy.webp'), x, el('em', '', 'Raum')); }
+  zeig([el('p', 'worum', s.satz), jeder, wo ? l : null, viele ? el('h2', 'frage', 'Wie spielt ihr?') : null, viele ? m : null, viele ? ms : null, t, wo ? null : l], [z, e, kn('Los geht’s', 'p', () => { const { k, an } = gewaehlt(s, w); merkWahl(s.id, w); begonnen({ spiel: s.id, modus: 'ein', art: w.art, leute: zahl, themen: k.length ? (an.length === k.length ? ['gemischt'] : an) : [] }); s.los({ namen: dabei(), art: w.art, runden: w.runden, extra: w.extra, themen: an }); })], { zurueck: start, hilfe: wo ? auf : el('span'), titel: s.name, bild: s.id, klasse: 'blatt' + (viele || wo ? ' offen' : '') }); mal();
 }
 
 function leute(s, w) {

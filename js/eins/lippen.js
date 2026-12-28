@@ -1,8 +1,8 @@
 // Lippenlesen: Einer sieht einen Satz und formt ihn stumm mit den Lippen, die anderen lesen. Die Uhr läuft.
-import { el, figur, kn, zeig, ton, gib, uhr, werWar, abrechnung, lage, rundeVerloren, zweiTeams, TEAM, wumm, buzzer } from './kern.js?v=45d5733b';
-import { LIPPEN } from './themen.js?v=45d5733b';
-import { misch, paarung } from './regeln.js?v=45d5733b';
-import { merkZieher } from './gedaechtnis.js?v=45d5733b';
+import { el, figur, kn, zeig, ton, gib, uhr, werWar, abrechnung, lage, rundeVerloren, zweiTeams, TEAM, wumm, buzzer } from './kern.js?v=4fd2a4b2';
+import { LIPPEN } from './themen.js?v=4fd2a4b2';
+import { misch, paarung } from './regeln.js?v=4fd2a4b2';
+import { merkZieher } from './gedaechtnis.js?v=4fd2a4b2';
 
 const zieh = merkZieher('lippen'), NICHT = 'Schaut noch nicht aufs Handy.';
 export const frischLippen = (t) => zieh.neu(t, LIPPEN[t].l);

@@ -1,10 +1,10 @@
 // Richtig oder Strafe: Alle schätzen eine Zahl, wer am weitesten daneben liegt, verliert die Runde. Die Strafe kommt am Schluss.
-import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, abrechnung, lage, rundenKnopf, verliert, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=45d5733b';
-import { SCHAETZEN } from './themen.js?v=45d5733b';
-import { merkeSchaetzung, duellEnde } from './mitnehmen.js?v=45d5733b';
-import { misch, und, abstand, abgespaced, wild } from './regeln.js?v=45d5733b';
-import { merkZieher } from './gedaechtnis.js?v=45d5733b';
-import { koepfeWahl, einsatzWahl, einsatz, tippTafel, aufloesung, zwischenstand, entscheidung } from './film.js?v=45d5733b';
+import { el, figur, kn, zeig, ton, spaeter, ruhig, gib, rangliste, rangAuftritt, abrechnung, lage, rundenKnopf, verliert, zweiTeams, TEAM, kasten, fertigText, wumm, puls, aufNull, werAlles, buzzer } from './kern.js?v=4fd2a4b2';
+import { SCHAETZEN } from './themen.js?v=4fd2a4b2';
+import { merkeSchaetzung, duellEnde } from './mitnehmen.js?v=4fd2a4b2';
+import { misch, und, abstand, abgespaced, wild } from './regeln.js?v=4fd2a4b2';
+import { merkZieher } from './gedaechtnis.js?v=4fd2a4b2';
+import { koepfeWahl, einsatzWahl, einsatz, tippTafel, aufloesung, zwischenstand, entscheidung } from './film.js?v=4fd2a4b2';
 
 const zieh = merkZieher('raten', (f) => f[3]);
 /** Wie viele Fragen aus diesem Thema auf diesem Handy noch nie dran waren. */

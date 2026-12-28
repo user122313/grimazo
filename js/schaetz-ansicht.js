@@ -1,9 +1,9 @@
 // Bildschirme für „Richtig oder Strafe“ im Raum (28.12.2026). Zahlenfeld, Rattern und Auflösung wie im Spiel mit einem Handy (eins/raten.js), nur dass jeder sein eigenes hat.
 // runde-ansicht.js ruft das hier auf, Handy und großer Bildschirm nutzen dieselbe Ansicht.
-import { wild, und } from './eins/regeln.js?v=45d5733b';
-import { SCHAETZ, schaetzDauer } from './drama.js?v=45d5733b';
-import { buzz, confetti, fxOn, nebel } from './fx.js?v=45d5733b';
-import { sfx } from './sfx.js?v=45d5733b';
+import { wild, und } from './eins/regeln.js?v=4fd2a4b2';
+import { SCHAETZ, schaetzDauer } from './drama.js?v=4fd2a4b2';
+import { buzz, confetti, fxOn, nebel } from './fx.js?v=4fd2a4b2';
+import { sfx } from './sfx.js?v=4fd2a4b2';
 
 const el = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
 export const zahlText = (n, jahr) => (jahr ? String(n) : n.toLocaleString('de-AT', { maximumFractionDigits: 2 }).replace(/\u00a0|\u202f/g, '.'));
