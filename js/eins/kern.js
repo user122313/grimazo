@@ -1,13 +1,13 @@
 // Bausteine für den Modus mit einem Handy: Bildschirm, Knöpfe, Ton, Weitergeben, Strafe, Ende.
-import { und, erste, zieher, misch } from './regeln.js?v=21526219';
-import { merkZieher, merkSpiel, merkStrafe } from './gedaechtnis.js?v=21526219';
-import { NAMENSTRAFEN } from './inhalt.js?v=21526219';
-import { MEHR } from '../mehr.js?v=21526219';
-import { confetti, clearConfetti, buzz } from '../fx.js?v=21526219';
-import { ton, ausklingen } from './klang.js?v=21526219';
-import { zaehl, vorbei, wieder } from '../zaehler.js?v=21526219';
-import { teiler } from './teilen.js?v=21526219';
-import { mitnehmen } from './mitnehmen.js?v=21526219';
+import { und, erste, zieher, misch } from './regeln.js?v=4d522b00';
+import { merkZieher, merkSpiel, merkStrafe } from './gedaechtnis.js?v=4d522b00';
+import { NAMENSTRAFEN } from './inhalt.js?v=4d522b00';
+import { MEHR } from '../mehr.js?v=4d522b00';
+import { confetti, clearConfetti, buzz } from '../fx.js?v=4d522b00';
+import { ton, ausklingen } from './klang.js?v=4d522b00';
+import { zaehl, vorbei, wieder } from '../zaehler.js?v=4d522b00';
+import { teiler } from './teilen.js?v=4d522b00';
+import { mitnehmen } from './mitnehmen.js?v=4d522b00';
 
 /** Ein neuer Bildschirm nimmt kurz keinen Tipp an, sonst löst ein Doppeltipp schon den nächsten Knopf aus. */
 const SPERRE = 400; let seit = 0;
@@ -136,7 +136,7 @@ export function strafwahl(o) {
   while (drei.length < 3) { const s = ziehName({ [film ? 'film' : S.stufe + (best.length ? '' : 'ohnebest')]: liste }).karte; if (!drei.includes(s)) drei.push(s); }
   let geschafft = ''; const mach = (s, bildname) => { if (o.nimm) return o.nimm([s[0], s[1], bildname]); const k = kasten(v, satz(s, einer)); if (o.team) k.append(el('p', '', 'Das andere Team sucht aus, wer sie macht.')); strafeZeigen(s[0], bildname, k, kn(o.knopf, 'p', () => { if (geschafft) merkStrafe(geschafft); o.weiter(); })); };
   for (const s of drei) { const b = kn('', 'art', () => { if (s[0] !== 'Eure Strafe') geschafft = s[0]; zaehl('strafe', s[0] === 'Eure Strafe' ? 'eigene' : s[0]); mach(s, s[2] || 'strafe'); }); b.append(el('b', '', s[0]), el('small', '', satz(s, einer))); g.append(b); }
-  zeig([el('p', '', o.nimm ? 'Zuerst die Strafe' : 'Die Runde sucht aus'), el('h1', 'auf', o.nimm ? 'Worum spielt ihr?' : `Strafe für ${v}`), g], [kn('Wir denken uns selbst eine aus', '', () => { zaehl('strafe', 'selbst ausgedacht'); mach(['Eure eigene Strafe', 'Einigt euch laut. Nichts, was wehtut, und keiner muss etwas posten.'], 'strafe'); }), o.nimm ? zweiKnoepfe(kn('Drei andere', 'leise', () => strafwahl(o)), kn('Alle ansehen', 'leise', () => alleStrafen(film, einer, mach, () => strafwahl(o)))) : kn('Drei andere', 'leise', () => strafwahl(o))], { zurueck: o.nimm ? undefined : false }); ton('bass', 0.7);
+  zeig([el('p', '', o.nimm ? 'Zuerst die Strafe' : 'Die Runde sucht aus'), el('h1', 'auf', o.nimm ? 'Worum spielt ihr?' : `Strafe für ${v}`), g], [kn('Wir denken uns selbst eine aus', '', () => { if (o.selbst) return o.selbst(); zaehl('strafe', 'selbst ausgedacht'); mach(['Eure eigene Strafe', 'Einigt euch laut. Nichts, was wehtut, und keiner muss etwas posten.'], 'strafe'); }), o.nimm ? zweiKnoepfe(kn('Drei andere', 'leise', () => strafwahl(o)), kn('Alle ansehen', 'leise', () => alleStrafen(film, einer, mach, () => strafwahl(o)))) : kn('Drei andere', 'leise', () => strafwahl(o))], { zurueck: o.nimm ? undefined : false }); ton('bass', 0.7);
 }
 const zweiKnoepfe = (...l) => { const z = el('div', 'zeile'); z.append(...l); return z; };
 /** Video-Modus: alle Strafen, die man vor der Kamera sieht, zum Durchscrollen. So findet man die für die geplante Folge. */
@@ -196,7 +196,7 @@ export function endstand(punkte, viel, nochmal, o = {}) {
   // Geteilt wird der, der die Strafe hatte. Bei Punkten steht der Sieger vorne.
   const lustig = v.length && (viel || arm), hoch = [...v, ...l.slice().reverse().filter((n) => !v.includes(n))];
   const karte = lustig ? { titel: `${v[0]} hat verloren!`, bildname: 'erwischt', liste: hoch.map((n) => [n, text(punkte[n])]), rot: 1 } : { titel: gleich ? 'Unentschieden!' : b.length > 3 ? `${b.length} gewinnen!` : `${und(b)} ${b.length > 1 ? 'gewinnen' : 'gewinnt'}!`, bildname: gleich ? 'gleichstand' : 'sieger', liste: l.map((n) => [n, text(punkte[n])]) };
-  zeig([o.gesichter && !(gleich && !arm) ? o.gesichter(arm ? v : b.slice(0, 3), !!arm) : figur(arm ? 'erwischt' : gleich ? 'gleichstand' : 'sieger'), el('h1', 'auf', arm ? `${v[0]} hat verloren!` : gleich ? 'Unentschieden!' : b.length > 3 ? `${b.length} gewinnen!` : `${und(b)} ${b.length > 1 ? 'gewinnen' : 'gewinnt'}!`), rangliste(l.map((n) => [n, text(punkte[n]), zu[n] ? `${zu[n]}-mal genau richtig` : '']))], schlussKnoepfe(kn('Nochmal', 'p', () => { wieder(); nochmal(); }), () => endstand(punkte, viel, nochmal, { ...o, still: true })), { zurueck: false, rechts: teilen(karte) });
+  zeig([o.gesichter && !(gleich && !arm) ? o.gesichter(arm ? v : b.slice(0, 3), !!arm) : figur(arm ? 'erwischt' : gleich ? 'gleichstand' : 'sieger'), el('h1', 'auf', arm ? `${v[0]} hat verloren!` : gleich ? 'Unentschieden!' : b.length > 3 ? `${b.length} gewinnen!` : `${und(b)} ${b.length > 1 ? 'gewinnen' : 'gewinnt'}!`), rangliste(l.map((n) => [n, text(punkte[n]), zu[n] ? `${zu[n]}-mal genau richtig` : ''])), o.gefilmt && l.length < (innerHeight < 700 ? 4 : 5) ? el('p', '', 'Gefilmt? Schreib #RichtigOderStrafe dazu, dann finden wir euch.') : null], schlussKnoepfe(kn('Nochmal', 'p', () => { wieder(); nochmal(); }), () => endstand(punkte, viel, nochmal, { ...o, still: true })), { zurueck: false, rechts: teilen(karte) });
   if (o.still) return; merkSpiel({ spiel: document.body.dataset.spiel || '', strafen: Object.fromEntries(Object.keys(punkte).map((n) => [n, v.includes(n) ? 1 : 0])), sieger: gleich || b.length > 3 ? [] : b }); ton('sieg'); if (!gleich) { confetti({ count: 50, x: 0.1, y: 0.4 }); confetti({ count: 50, x: 0.9, y: 0.4 }); }
 }
 /** Schluss von jedem Spiel: Rangliste, der Letzte knallt rein, er kriegt die Strafe, dann kommt der Endstand. o: { text, team, zusatz } */

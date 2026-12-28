@@ -1,8 +1,8 @@
 // Drei Spiele, die nur mit Fußball gehen (Samet, 25.12.2026): Wer ist der Profi?, Zwei Vereine, Blinde Top 5. Die Strafe kommt ganz am Schluss.
-import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, abrechnung, lage, rundenKnopf, rundeVerloren, kasten, wumm, puls, buzzer } from './kern.js?v=21526219';
-import { PROFI, VEREINE } from './themen.js?v=21526219';
-import { misch } from './regeln.js?v=21526219';
-import { merkZieher } from './gedaechtnis.js?v=21526219';
+import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, abrechnung, lage, rundenKnopf, rundeVerloren, kasten, wumm, puls, buzzer } from './kern.js?v=4d522b00';
+import { PROFI, VEREINE } from './themen.js?v=4d522b00';
+import { misch } from './regeln.js?v=4d522b00';
+import { merkZieher } from './gedaechtnis.js?v=4d522b00';
 
 const karten = (themen) => Object.fromEntries(themen.map((t) => [t, PROFI[t].l])), ohne = (l, n) => l.filter((x) => x !== n);
 /** Erst Spannung, dann kurz Stille, dann die Auflösung. */
@@ -10,6 +10,7 @@ function gleich(text, weiter) { zeig([el('h1', 'eng', text)], [], { nacht: true,
 
 // ---------- Wer ist der Profi? ----------
 const ziehProfi = merkZieher('fussball-profi');
+export const frischProfi = (t) => ziehProfi.neu(t, PROFI[t].l);
 export function profi(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), l = misch(o.namen); let nr = 0, P, wer;
   const runde = () => { P = l[nr % l.length]; nr++; gib(P, `Runde ${nr} von ${o.runden}. ${P} wird ein Fußballer.`, waehlen); };
@@ -44,7 +45,7 @@ export function vereine(o) {
   const paar = () => aufNull(drin.length === 2 ? `${drin[0]} gegen ${drin[1]}` : 'Gleich kommen zwei Vereine', zeigen, 1);
   function zeigen() {
     V = ziehPaar({ alle: VEREINE }).karte; const p = el('div', 'paar'); p.append(el('div', 'a', V[0]), el('span', '', 'und'), el('div', 'b', V[1]));
-    const u = uhr((o.extra || 25) * 1000,() => loesung(false), 5); zeig([el('p', '', drin.length === 2 ? 'Finale!' : `Noch ${drin.length} in Gefahr`), el('h2', '', 'Wer war bei beiden?'), p, u.kiste], [kn('Gerufen!', 'p', () => loesung(true))]); u.los(); ton('auf');
+    const u = uhr((o.extra || 25) * 1000,() => loesung(false), 5); zeig([el('p', '', drin.length === 2 ? 'Finale!' : `Noch ${drin.length} in Gefahr`), el('h2', '', 'Wer war bei beiden?'), p, u.kiste], [kn('Andere Vereine', 'leise', paar), kn('Gerufen!', 'p', () => loesung(true))]); u.los(); ton('auf');
   }
   function loesung(gerufen) {
     const g = el('div', 'rang'); V[2].forEach((x) => { const r = el('div', 'r'); r.append(el('b', '', x)); g.append(r); }); ton(gerufen ? 'schock' : 'verloren2');
@@ -63,7 +64,7 @@ const ziehThema = merkZieher('fussball-thema');
 export function top5(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), l = misch(o.namen); let nr = 0, start = 0, platz, fuenf, i, frage, setzer;
   const runde = () => { nr++; const t = ziehThema({ alle: o.themen }).karte; frage = PROFI[t].frage; fuenf = misch(PROFI[t].l).slice(0, 5); platz = Array(5).fill(null); setzer = []; i = 0;
-    zeig([figur('top5'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', frage), el('p', '', 'Fünf Namen kommen einzeln. Wer dran ist, setzt sofort. Tauschen geht nicht.')], [lage(strafen, nr, o.runden), kn(`${l[start % l.length]} fängt an`, 'p', setzen)]); ton('auf', 0.7); };
+    zeig([figur('top5'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', 'auf', frage), el('p', '', 'Fünf Namen kommen einzeln. Wer dran ist, setzt sofort. Tauschen geht nicht.')], [lage(strafen, nr, o.runden), o.themen.length > 1 ? kn('Anderes Thema', 'leise', () => { nr--; runde(); }) : null, kn(`${l[start % l.length]} fängt an`, 'p', setzen)]); ton('auf', 0.7); };
   const tafel = (tippen) => { const g = el('div', 'tafel'); platz.forEach((x, k) => { const b = x ? el('div', 'platz voll') : kn('', 'platz', () => tippen(k)); if (!x) b.setAttribute('aria-label', 'Platz ' + (k + 1)); b.append(el('b', '', String(k + 1)), el('span', '', x ? x.name : 'frei')); if (x) b.append(el('small', '', x.wer)); g.append(b); }); return g; };
   function setzen() {
     const wer = l[(start + i) % l.length], name = fuenf[i], t = tafel((k) => { platz[k] = { name, wer }; if (!setzer.includes(wer)) setzer.push(wer); i++; ton('impact', 0.6); wumm('spiel'); if (i < 5) setzen(); else fertig(); });

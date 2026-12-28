@@ -1,11 +1,12 @@
 // Rückwärts: Die App dreht Gesprochenes um. Aufnahmen bleiben im Speicher dieses Handys und sind nach der Runde weg.
-import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, abrechnung, lage, rundeVerloren, wumm, buzzer, nachHause, bild } from './kern.js?v=21526219';
-import { RUECK } from './themen.js?v=21526219';
-import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=21526219';
-import { misch } from './regeln.js?v=21526219';
-import { merkZieher } from './gedaechtnis.js?v=21526219';
+import { el, figur, kn, zeig, ton, gib, spaeter, takt, beimGehen, ruhig, werWar, abrechnung, lage, rundeVerloren, wumm, buzzer, nachHause, bild } from './kern.js?v=4d522b00';
+import { RUECK } from './themen.js?v=4d522b00';
+import { aufnehmen, umdrehen, satzTon, abspielen, still, kannAufnehmen } from './aufnahme.js?v=4d522b00';
+import { misch } from './regeln.js?v=4d522b00';
+import { merkZieher } from './gedaechtnis.js?v=4d522b00';
 
 const zieh = merkZieher('rueck'), MAX_S = 7; let erlaubt = false;
+export const frischRueck = (t) => zieh.neu(t, RUECK[t].l);
 /** Runde Scheibe: dreht sich beim Abspielen rückwärts, wächst beim Aufnehmen mit der Stimme. */
 const scheibe = (n) => { const s = el('div', 'scheibe'); s.append(bild(`bilder/symbole/${n}.webp`)); return s; };
 

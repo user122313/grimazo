@@ -1,10 +1,10 @@
 // Gründe zum Wiederkommen (Samet, 26.12.2026): Euer Abend, ewige Bilanz, Strafen-Sammlung, Frage des Tages, Überrasch uns.
 // Ohne Druck: keine Serie, die man verlieren kann, keine Mitteilungen, nichts läuft ab.
-import { el, kn, zeig, bild, figur, spielbild, ton, spaeter, ruhig, rangliste, teilen, strafText, buzzer, STRAFENLISTE } from './kern.js?v=21526219';
-import { und, daneben, abgespaced } from './regeln.js?v=21526219';
-import { verlauf, letzterAbend, tabelle, kassierer, gluecklich, vergiss, tagesfrage, tagAntwort, merkTag, tagText, dazulegen, keinSymbol } from './gedaechtnis.js?v=21526219';
-import { fordern } from './mitnehmen.js?v=21526219';
-import { zaehl } from '../zaehler.js?v=21526219';
+import { el, kn, zeig, bild, figur, spielbild, ton, spaeter, ruhig, rangliste, teilen, strafText, buzzer, STRAFENLISTE } from './kern.js?v=4d522b00';
+import { und, daneben, abgespaced } from './regeln.js?v=4d522b00';
+import { verlauf, letzterAbend, tabelle, kassierer, gluecklich, vergiss, tagesfrage, tagAntwort, merkTag, tagText, dazulegen, keinSymbol, vorschlag } from './gedaechtnis.js?v=4d522b00';
+import { fordern } from './mitnehmen.js?v=4d522b00';
+import { zaehl } from '../zaehler.js?v=4d522b00';
 
 const spieleText = (n) => (n === 1 ? '1 Spiel' : `${n} Spiele`), wert = (z, x) => `${x[3] === 'Jahr' ? z : daneben(z)}${x[3] === 'Jahr' ? '' : ' ' + x[3]}`;
 const kachel = (symbol, titel, klein, f) => { const b = kn('', 'extra', f), t = el('span'); t.append(el('b', '', titel), el('small', '', klein)); b.append(bild(`bilder/symbole/${symbol}.webp`), t); return b; };
@@ -43,7 +43,7 @@ export function sammlung(o, zurueck) {
 
 /** Das Spiel sucht aus. Erst eins, das zu eurer Anzahl passt und das ihr noch nicht kennt. */
 export function ueberraschen(o) {
-  zaehl('extra', 'ueberraschung'); const v = verlauf().gespielt, zahl = o.zahl(), geht = o.SPIELE.filter((s) => s.min <= zahl), neu = geht.filter((s) => !v[s.id]), topf = neu.length ? neu : geht, s = topf[Math.floor(Math.random() * topf.length)]; if (ruhig()) return o.oeffne(s);
+  zaehl('extra', 'ueberraschung'); const v = verlauf().gespielt, zahl = o.zahl(), geht = o.SPIELE.filter((s) => s.min <= zahl), a = letzterAbend(), topf = vorschlag(geht.map((s) => s.id), v, a && a.heute ? a.spiele : []).map((id) => geht.find((s) => s.id === id)), s = topf[Math.floor(Math.random() * topf.length)]; if (ruhig()) return o.oeffne(s);
   const h = el('h1', 'rolle', ''); zeig([el('p', '', 'Ihr spielt'), h], [], { nacht: true, zurueck: false }); let i = 0; const los = () => { h.textContent = geht[(i * 5 + 1) % geht.length].name; ton('tick', 0.5); i++; spaeter(i < 11 ? los : () => o.oeffne(s), i < 11 ? 70 + i * i * 2.4 : 420); if (i === 11) { h.textContent = s.name; h.classList.add('knall'); ton('impact', 0.6); } }; los();
 }
 

@@ -1,12 +1,18 @@
 // Was sich dieses Handy merkt (Samet, 26.12.2026: „sodass Kunden wiederkommen und Mehrwert haben“): der Abend, die Bilanz, geschaffte Strafen, gesehene Karten, Einstellungen.
 // Alles bleibt auf diesem Handy, nichts davon wird gesendet. Löschen geht in der App unter „Euer Abend“.
-import { zieher, kurz } from './regeln.js?v=21526219';
+import { zieher, kurz } from './regeln.js?v=4d522b00';
 const K = { runde: 'grimazo-verlauf', karten: 'grimazo-gesehen', wahl: 'grimazo-wahl' }, PAUSE = 8 * 3600e3, MAX_ABENDE = 12;
 const lies = (k) => { try { const d = JSON.parse(localStorage.getItem(k) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch { return {}; } };
 const schreib = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d)); } catch { /* dann gilt es nur jetzt */ } };
 
 /** Wie zieher(), aber über Abende hinweg: Eine Karte kommt erst wieder, wenn alle anderen dran waren. */
 export function merkZieher(name, art) { return zieher({ lies: () => { const l = lies(K.karten)[name]; return Array.isArray(l) ? l : []; }, schreib: (l) => { const d = lies(K.karten); d[name] = l; schreib(K.karten, d); } }, art); }
+
+/** Überrasch uns (getestet): zuerst Spiele, die ihr noch nie hattet, dann die, die an diesem Abend noch nicht dran waren, sonst alle außer dem letzten. */
+export function vorschlag(ids, gespielt, heute) {
+  const nie = ids.filter((x) => !gespielt[x]); if (nie.length) return nie;
+  const offen = ids.filter((x) => !heute.includes(x)), ohne = ids.filter((x) => x !== heute[heute.length - 1]); return offen.length ? offen : ohne.length ? ohne : ids;
+}
 
 // ---------- Verlauf ----------
 const leer = () => ({ abende: [], ewig: {}, gespielt: {}, strafen: [] });

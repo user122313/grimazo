@@ -1,10 +1,11 @@
 // Lippenlesen: Einer sieht einen Satz und formt ihn stumm mit den Lippen, die anderen lesen. Die Uhr läuft.
-import { el, figur, kn, zeig, ton, gib, uhr, werWar, abrechnung, lage, rundeVerloren, zweiTeams, TEAM, wumm, buzzer } from './kern.js?v=21526219';
-import { LIPPEN } from './themen.js?v=21526219';
-import { misch, paarung } from './regeln.js?v=21526219';
-import { merkZieher } from './gedaechtnis.js?v=21526219';
+import { el, figur, kn, zeig, ton, gib, uhr, werWar, abrechnung, lage, rundeVerloren, zweiTeams, TEAM, wumm, buzzer } from './kern.js?v=4d522b00';
+import { LIPPEN } from './themen.js?v=4d522b00';
+import { misch, paarung } from './regeln.js?v=4d522b00';
+import { merkZieher } from './gedaechtnis.js?v=4d522b00';
 
 const zieh = merkZieher('lippen'), NICHT = 'Schaut noch nicht aufs Handy.';
+export const frischLippen = (t) => zieh.neu(t, LIPPEN[t].l);
 export function lippen(o) {
   const l = misch(o.namen), vorrat = Object.fromEntries(o.themen.map((t) => [t, LIPPEN[t].l])), strafen = Object.fromEntries(l.map((n) => [n, 0])), punkte = Object.fromEntries(l.map((n) => [n, 0])), nochmal = () => lippen(o), satz = () => zieh(vorrat).karte;
   let nr = 0, S, L; const schluss = () => nr >= o.runden;

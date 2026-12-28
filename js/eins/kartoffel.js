@@ -1,11 +1,13 @@
 // Heiße Kartoffel: Das Handy selbst ist die Kartoffel. Wann sie hochgeht, weiß keiner.
-import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, abrechnung, lage, rundeVerloren, buzzer, kasten } from './kern.js?v=21526219';
-import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=21526219';
-import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=21526219';
-import { misch, zieher } from './regeln.js?v=21526219';
-import { merkZieher } from './gedaechtnis.js?v=21526219';
+import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, abrechnung, lage, rundeVerloren, buzzer, kasten } from './kern.js?v=4d522b00';
+import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=4d522b00';
+import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=4d522b00';
+import { misch, zieher } from './regeln.js?v=4d522b00';
+import { merkZieher } from './gedaechtnis.js?v=4d522b00';
 
 const ziehWort = merkZieher('kartoffel-wort'), ziehThema = merkZieher('kartoffel-thema'), ziehAbc = merkZieher('kartoffel-abc'), ziehBuch = zieher();
+/** Wie viele Karten aus diesem Thema auf diesem Handy noch nie dran waren. Buchstaben gehen nie aus. */
+export const frischKartoffel = (t, art) => (art === 'wort' ? ziehWort.neu(t, KARTOFFEL[t].l) : art === 'sammeln' ? ziehThema.neu(t, SAMMELN[t].l.map((x) => x[1])) : null);
 const trenner = (q, [, nach, t]) => (t !== undefined ? t : q.trenn === '' && /^[A-ZÄÖÜ]/.test(nach) ? ' ' : q.trenn === undefined ? ' ' : q.trenn);
 export function kartoffel(o) {
   const strafen = Object.fromEntries(o.namen.map((n) => [n, 0])), wort = o.art === 'wort', abc = o.art === 'abc', schnur = o.extra || 1; let vorrat = Object.fromEntries(o.themen.map((t) => [t, wort ? KARTOFFEL[t].l : abc ? ABC[t].l : SAMMELN[t].l.map((x) => x[1])])); let nr = 0, start = misch(o.namen)[0], K, zahl, buch = '';
@@ -13,7 +15,7 @@ export function kartoffel(o) {
   // Ein Thema pro Runde, mit Beispiel davor (Samet, 25.12.2026: „Es kamen irgendwelche Sätze … viel übersichtlicher“).
   const ziehRunde = zieher(), alle = vorrat; let thema;
   const beispiel = () => { if (!wort) return `Thema: ${(abc ? ABC : SAMMELN)[thema].name}`; const q = KARTOFFEL[thema], [a, b] = q.l[Math.floor(Math.random() * q.l.length)]; return `${q.name}. Steht da „${a}“, sagst du „${b}“.`; };
-  const runde = () => { nr++; zahl = 0; thema = ziehRunde({ t: o.themen }).karte; vorrat = { [thema]: alle[thema] }; zeig([figur('kartoffel'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', '', `${start} hat die Kartoffel`), el('p', '', abc ? 'Sag etwas mit dem Buchstaben, tipp und gib das Handy sofort weiter.' : wort ? 'Sag, was fehlt, tipp und gib das Handy sofort weiter.' : 'Nenne etwas, tipp und gib das Handy sofort weiter. Nichts doppelt!'), kasten('Diese Runde', beispiel())], [lage(strafen, nr, o.runden), kn('Zünden!', 'p', heiss)]); };
+  const runde = () => { nr++; zahl = 0; thema = ziehRunde({ t: o.themen }).karte; vorrat = { [thema]: alle[thema] }; zeig([figur('kartoffel'), el('p', '', `Runde ${nr} von ${o.runden}`), el('h1', '', `${start} hat die Kartoffel`), el('p', '', abc ? 'Sag etwas mit dem Buchstaben, tipp und gib das Handy sofort weiter.' : wort ? 'Sag, was fehlt, tipp und gib das Handy sofort weiter.' : 'Nenne etwas, tipp und gib das Handy sofort weiter. Nichts doppelt!'), kasten('Diese Runde', beispiel())], [lage(strafen, nr, o.runden), o.themen.length > 1 ? kn('Anderes Thema', 'leise', () => { nr--; runde(); }) : null, kn('Zünden!', 'p', heiss)]); };
   const heiss = () => {
     if (wort) neu(); else if (abc) { K = ziehAbc(vorrat); neu(); } else K = ziehThema(vorrat); let davor = null, sperre = 0; const k = el('div', 'heiss'), f = el('p', ''), t = el('h1', ''), c = el('p', 'hinweis', ''), g = kn('Gesagt! Weitergeben', 'p zaehl', () => {
       if (Date.now() < sperre) return; zahl++; ton('swoosh', 0.8); if (wort) davor = K; if (wort || abc) neu(); zu(800); mal(true);

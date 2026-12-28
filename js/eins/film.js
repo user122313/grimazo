@@ -1,9 +1,10 @@
 // Video-Modus von Richtig oder Strafe (Samet, 27.12.2026: „wir werden nur Videos machen zu Richtig oder Strafe“).
 // Einer hält das Handy und tippt, alle anderen reden. Die Strafe steht von Anfang an fest, nach jeder Runde kommt ein großer Zwischenstand.
-import { el, kn, zeig, ton, spaeter, ruhig, bild, wumm, puls, buzzer, strafwahl, kasten, figur, losen, strafeMachen, endstand, satz } from './kern.js?v=21526219';
-import { tafel, hinten, standSatz, kopf, verteilen, KOEPFE as ANZAHL } from './stand.js?v=21526219';
-import { erste } from './regeln.js?v=21526219';
-import { buzz } from '../fx.js?v=21526219';
+import { el, kn, zeig, ton, spaeter, ruhig, bild, wumm, puls, buzzer, strafwahl, kasten, figur, losen, strafeMachen, endstand, satz } from './kern.js?v=4d522b00';
+import { tafel, hinten, standSatz, kopf, verteilen, KOEPFE as ANZAHL } from './stand.js?v=4d522b00';
+import { erste } from './regeln.js?v=4d522b00';
+import { buzz } from '../fx.js?v=4d522b00';
+import { zaehl } from '../zaehler.js?v=4d522b00';
 
 const pfad = (p) => (window.DATEN ? window.DATEN[p] : p), K = 'grimazo-koepfe';
 const lies = () => { try { const d = JSON.parse(localStorage.getItem(K) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch { return {}; } };
@@ -38,7 +39,13 @@ function alsBild(datei) {
 }
 
 /** 2. Zuerst die Strafe. weiter([Name, Text, Bild]) */
-export const einsatzWahl = (weiter) => strafwahl({ nur: FILMBAR, nimm: (s) => { strafeSteht(s, () => weiter(s)); } });
+export function einsatzWahl(weiter) {
+  // Samet, 28.12.2026: Die Strafe suchen sich die Leute selbst aus, sie kommt nicht von uns. Deshalb steht das eigene Feld vorne, Vorschläge nur auf Wunsch. Der Text bleibt im Speicher der Seite.
+  const nimm = (s) => strafeSteht(s, () => weiter(s)), selbst = () => einsatzWahl(weiter), f = el('form', 'zeile'), i = el('input');
+  i.placeholder = 'Eure Strafe'; i.maxLength = 40; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', 'Eure Strafe'); f.append(i);
+  const fertig = () => { zaehl('strafe', 'selbst ausgedacht'); nimm([i.value.trim() || 'Eure Strafe', 'Habt ihr euch selbst ausgesucht.', 'strafe']); }; f.onsubmit = (e) => { e.preventDefault(); fertig(); };
+  zeig([figur('strafe'), el('h1', 'auf', 'Worum spielt ihr?'), f, el('p', '', 'Ihr entscheidet selbst. Nur, was für alle okay ist und keinem wehtut.')], [kn('Vorschläge ansehen', 'leise', () => strafwahl({ nur: FILMBAR, nimm, selbst })), kn('Steht!', 'p', fertig)], { klasse: 'film' }); ton('bass', 0.7);
+}
 /** 3. Darum geht’s: in die Kamera halten. */
 function strafeSteht(s, weiter) {
   zeig([figur(s[2]), el('p', '', 'Wer am Ende hinten liegt, kriegt'), el('h1', 'auf', s[0]), kasten('Die Strafe', satz(s, 'Der Sieger'))], [kn('Start', 'p', () => schrei(weiter))], { klasse: 'strafzeit' }); ton('impact', 0.8); buzz([120, 60, 240]);
@@ -80,7 +87,7 @@ export function zwischenstand({ namen, k, verlauf, runden, strafe, nr }, weiter)
 /** 8. Nach der letzten Lösung sofort: alter Stand, Stille, dann fallen die Kreuze. Vorher verrät nichts, wen es trifft, auch der Knopf nicht. o.satz: was in der letzten Frage passiert ist */
 export function entscheidung(o, nochmal) {
   const { namen, k, verlauf, runden, strafe, treffer } = o, neu = stand(namen, k, verlauf), alt = stand(namen, k, verlauf, runden - 1), felder = runden + 1, kreuze = (n) => (n > 1 ? `${n} Kreuze` : n ? '1 Kreuz' : 'kein Kreuz'), punkte = Object.fromEntries(neu.map((x) => [x.n, x.runden.filter((r) => r === false).length])), max = Math.max(...Object.values(punkte)), l = namen.filter((n) => punkte[n] === max);
-  const ende = (verl) => endstand(punkte, true, nochmal, { text: kreuze, zusatz: treffer, verl, gesichter: gesichter(k) }); if (!max) return ende('');
+  const ende = (verl) => endstand(punkte, true, nochmal, { text: kreuze, zusatz: treffer, verl, gesichter: gesichter(k), gefilmt: true }); if (!max) return ende('');
   const best = erste(punkte, true), machen = (n) => strafeMachen(strafe, n, best, () => ende(n), kopf(k[n], true, pfad)), h = el('h1', '', 'Wer kriegt die Strafe?'), w = kn(l.length === 1 ? 'Zur Strafe' : 'Das Los entscheidet', 'p', () => (l.length === 1 ? machen(l[0]) : losen(l, machen))); let t = tafel(alt, { runden: felder, pfad, doppelt: true }); const p = el('p', 'nachsatz weg', o.satz);
   zeig([h, p, t, einsatz(strafe)], [w], { nacht: true, klasse: 'film', zurueck: false }); w.disabled = true; w.classList.add('weg'); ton('puls', 0.5); puls(0.7); if (!ruhig()) { spaeter(() => ton('herz'), 700); spaeter(() => ton('herz'), 1300); }
   spaeter(() => { const n = tafel(neu, { runden: felder, pfad, doppelt: true }); n.classList.add('sofort'); t.replaceWith(n); t = n; h.textContent = l.length === 1 ? `${l[0]} kriegt die Strafe!` : l.length === namen.length ? 'Alle gleich schlecht!' : 'Gleichstand!'; ton('verloren2'); ton('impact', 0.8); wumm('rot'); buzzer(false); w.disabled = false; w.classList.remove('weg'); p.classList.remove('weg'); }, ruhig() ? 1 : 2000);

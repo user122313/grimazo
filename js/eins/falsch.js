@@ -1,12 +1,14 @@
 // Der Falsche: Handy geht herum, einer (oder zwei) kennt das Wort nicht.
-import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, abrechnung, lage, rundeVerloren, gib } from './kern.js?v=21526219';
-import { FALSCH } from './themen.js?v=21526219';
-import { PAARE } from './paare.js?v=21526219';
-import { streitMs } from '../game.js?v=21526219';
-import { misch } from './regeln.js?v=21526219';
-import { merkZieher } from './gedaechtnis.js?v=21526219';
+import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, abrechnung, lage, rundeVerloren, gib } from './kern.js?v=4d522b00';
+import { FALSCH } from './themen.js?v=4d522b00';
+import { PAARE } from './paare.js?v=4d522b00';
+import { streitMs } from '../game.js?v=4d522b00';
+import { misch } from './regeln.js?v=4d522b00';
+import { merkZieher } from './gedaechtnis.js?v=4d522b00';
 
 const zieh = merkZieher('falsch');
+/** Wie viele Wörter aus diesem Thema auf diesem Handy noch nie dran waren. */
+export const frischFalsch = (t, art) => zieh.neu(t, (art === 'anders' ? PAARE : FALSCH)[t].l);
 export function falsch(o) {
   // „Anderes Wort“: Der Falsche weiß nicht, dass er es ist. Beide Wörter stammen aus einer Karte mit vier sehr ähnlichen Antworten.
   const anders = o.art === 'anders', Q = anders ? PAARE : FALSCH, wieOft = ['', 'eine Runde', 'zwei Runden', 'drei Runden'][o.extra || 2];
@@ -21,7 +23,7 @@ export function falsch(o) {
       zeig([el('h2', '', `Nur für ${n}`), k, el('p', '', anders ? 'Einer hat ein anderes Wort. Vielleicht du.' : 'Merk es dir und lass dir nichts anmerken.')], [b]);
     });
   };
-  const reden = () => zeig([figur('falsch'), el('h1', '', `${erst} fängt an`), el('p', '', anders ? `Reihum sagt jeder etwas zu seinem Wort, ${wieOft} lang. Hört genau hin: Vielleicht bist du selbst der Falsche.` : `Reihum sagt jeder ein Wort dazu, ${wieOft} lang. Nicht zu leicht, sonst ${o.art === 'zwei' ? 'wissen es die Falschen' : 'weiß es der Falsche'}.`)], [lage(strafen, nr, o.runden), kn('Alle waren dran: streiten!', 'p', streit)]);
+  const reden = () => zeig([figur('falsch'), el('h1', '', `${erst} fängt an`), el('p', '', anders ? `Reihum sagt jeder etwas zu seinem Wort, ${wieOft} lang. Hört genau hin: Vielleicht bist du selbst der Falsche.` : `Reihum sagt jeder ein Wort dazu, ${wieOft} lang. Nicht zu leicht, sonst ${o.art === 'zwei' ? 'wissen es die Falschen' : 'weiß es der Falsche'}.`)], [lage(strafen, nr, o.runden), kn('Neues Wort, neue Rollen', 'leise', () => { nr--; runde(); }), kn('Alle waren dran: streiten!', 'p', streit)]);
   const streit = () => { const u = uhr(streitMs(o.namen.length), zeigen); zeig([el('h1', '', anders ? 'Wer hat ein anderes Wort?' : 'Wer hat nur so getan?'), u.kiste], [kn('Wir sind bereit', 'p', zeigen)], { nacht: true }); u.los(); ton('puls', 0.6); };
   const zeigen = () => aufNull('Auf null zeigt jeder auf einen', () => werWar('Auf wen zeigen die meisten?', o.namen, auf, [kn('Gleich viele: nochmal zeigen', '', zeigen)]));
   const auf = (n) => {
