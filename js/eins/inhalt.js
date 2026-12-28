@@ -120,7 +120,7 @@ export const NAMENSTRAFEN = [
   ["Die Wahrheit","Jeder stellt dir eine Frage. Du antwortest ehrlich. Nichts Privates, einmal passen.","wort"],
   ["Vor die Tür","Geh vor die Tür. Die Runde denkt sich deine Strafe aus, solange du weg bist.","strafe"],
   ["Das Sperrbild","Die Runde macht jetzt ein Foto von dir. Es ist eine Woche lang dein Sperrbildschirm.","s-handyhaft"],
-  ["Die neue Frisur","Die Runde macht dir eine neue Frisur, ohne Schere. Sie bleibt bis zum Ende des Abends.","verrueckt"],
+  ["Die neue Frisur","Die Runde macht dir eine neue Frisur, ohne Schere. Sie bleibt bis zum Ende des Abends.","s-frisur"],
   ["Der Putztrupp","Du räumst heute alles auf. Allein. Die anderen geben Anweisungen.","alltag"],
   ["Der Wecker","Die Runde stellt dir einen Wecker für den nächsten freien Tag, 7 Uhr. Er bleibt an.","strafe"],
 ];

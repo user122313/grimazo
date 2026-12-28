@@ -1,9 +1,9 @@
 // Heiße Kartoffel: Das Handy selbst ist die Kartoffel. Wann sie hochgeht, weiß keiner.
-import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, abrechnung, lage, rundeVerloren, buzzer, kasten } from './kern.js?v=d6a75c4e';
-import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=d6a75c4e';
-import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=d6a75c4e';
-import { misch, zieher } from './regeln.js?v=d6a75c4e';
-import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
+import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, abrechnung, lage, rundeVerloren, buzzer, kasten } from './kern.js?v=21526219';
+import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=21526219';
+import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=21526219';
+import { misch, zieher } from './regeln.js?v=21526219';
+import { merkZieher } from './gedaechtnis.js?v=21526219';
 
 const ziehWort = merkZieher('kartoffel-wort'), ziehThema = merkZieher('kartoffel-thema'), ziehAbc = merkZieher('kartoffel-abc'), ziehBuch = zieher();
 const trenner = (q, [, nach, t]) => (t !== undefined ? t : q.trenn === '' && /^[A-ZÄÖÜ]/.test(nach) ? ' ' : q.trenn === undefined ? ' ' : q.trenn);

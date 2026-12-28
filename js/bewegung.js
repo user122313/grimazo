@@ -1,8 +1,8 @@
 // Bewegung bei allem: Antippen macht Licht, Bildschirme gehen weich raus und der nächste kommt herein.
 // Nur Anzeige. Ohne Effekte oder mit „Bewegung reduzieren“ wechselt alles sofort.
 
-import { fxOn } from './fx.js?v=d6a75c4e';
-import { autoAnimate } from './lib-auto-animate.js?v=d6a75c4e';
+import { fxOn } from './fx.js?v=21526219';
+import { autoAnimate } from './lib-auto-animate.js?v=21526219';
 
 const RAUS_MS = 160;
 let tipp = null;

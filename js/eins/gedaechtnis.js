@@ -1,12 +1,12 @@
 // Was sich dieses Handy merkt (Samet, 26.12.2026: „sodass Kunden wiederkommen und Mehrwert haben“): der Abend, die Bilanz, geschaffte Strafen, gesehene Karten, Einstellungen.
 // Alles bleibt auf diesem Handy, nichts davon wird gesendet. Löschen geht in der App unter „Euer Abend“.
-import { zieher, kurz } from './regeln.js?v=d6a75c4e';
+import { zieher, kurz } from './regeln.js?v=21526219';
 const K = { runde: 'grimazo-verlauf', karten: 'grimazo-gesehen', wahl: 'grimazo-wahl' }, PAUSE = 8 * 3600e3, MAX_ABENDE = 12;
 const lies = (k) => { try { const d = JSON.parse(localStorage.getItem(k) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch { return {}; } };
 const schreib = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d)); } catch { /* dann gilt es nur jetzt */ } };
 
 /** Wie zieher(), aber über Abende hinweg: Eine Karte kommt erst wieder, wenn alle anderen dran waren. */
-export function merkZieher(name) { return zieher({ lies: () => { const l = lies(K.karten)[name]; return Array.isArray(l) ? l : []; }, schreib: (l) => { const d = lies(K.karten); d[name] = l; schreib(K.karten, d); } }); }
+export function merkZieher(name, art) { return zieher({ lies: () => { const l = lies(K.karten)[name]; return Array.isArray(l) ? l : []; }, schreib: (l) => { const d = lies(K.karten); d[name] = l; schreib(K.karten, d); } }, art); }
 
 // ---------- Verlauf ----------
 const leer = () => ({ abende: [], ewig: {}, gespielt: {}, strafen: [] });
@@ -32,7 +32,7 @@ export function letzterAbend() { const v = verlauf(), a = v.abende[v.abende.leng
 /** Eine Strafe ist geschafft. Nur Strafen aus der App, nie eigene Texte. */
 export function merkStrafe(titel) { const v = verlauf(); if (!v.strafen.includes(titel)) { v.strafen.push(titel); schreib(K.runde, v); } }
 /** Alles weg: Verlauf, Sammlung, Einstellungen, Namen und eigene Strafen. Danach neu laden, sonst schreiben die Zieher ihre Karten zurück. */
-export function vergiss() { try { for (const k of [...Object.values(K), 'grimazo-runde', 'grimazo-strafen']) localStorage.removeItem(k); } catch { /* nichts da */ } }
+export function vergiss() { try { for (const k of [...Object.values(K), 'grimazo-runde', 'grimazo-strafen', 'grimazo-koepfe']) localStorage.removeItem(k); } catch { /* nichts da */ } }
 
 // ---------- Frage des Tages ----------
 export const tagText = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

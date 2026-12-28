@@ -1,12 +1,14 @@
 // Alle Themen für den Modus mit einem Handy: die bisherigen Listen und die große Datenbank (mehr.js) zusammen.
 // Jedes Thema: { name, l: Einträge, bsp: Beispiel für das Startblatt, stufe: true bei „wie hart“ }
-import { WHO, EITHER, PACKS, PACK_NAMES } from '../questions.js?v=d6a75c4e';
-import { EDITIONS, EDITION_NAMES, WORDS } from '../words.js?v=d6a75c4e';
-import { GLEICH, GLEICH_FUSSBALL } from '../rundenliste.js?v=d6a75c4e';
-import { BIETEN_PAKETE, KARTOFFEL_PAKETE, PAKET_NAMEN } from '../pakete.js?v=d6a75c4e';
-import { FRAGEN, SCHAETZ_THEMEN } from './inhalt.js?v=d6a75c4e';
-import { ZWEI_VEREINE, PROFIS, PROFI_THEMEN, TOP5_FRAGE } from './fussballinhalt.js?v=d6a75c4e';
-import { MEHR } from '../mehr.js?v=d6a75c4e';
+import { WHO, EITHER, PACKS, PACK_NAMES } from '../questions.js?v=21526219';
+import { EDITIONS, EDITION_NAMES, WORDS } from '../words.js?v=21526219';
+import { GLEICH, GLEICH_FUSSBALL } from '../rundenliste.js?v=21526219';
+import { BIETEN_PAKETE, KARTOFFEL_PAKETE, PAKET_NAMEN } from '../pakete.js?v=21526219';
+import { FRAGEN, SCHAETZ_THEMEN } from './inhalt.js?v=21526219';
+import { NEUE_FRAGEN } from './fragen-neu.js?v=21526219';
+import { FLACH } from './flach.js?v=21526219';
+import { ZWEI_VEREINE, PROFIS, PROFI_THEMEN, TOP5_FRAGE } from './fussballinhalt.js?v=21526219';
+import { MEHR } from '../mehr.js?v=21526219';
 
 const kurz = (l, text = (x) => x) => l.map(text).sort((a, b) => a.length - b.length)[0];
 /** alt: { key: Thema }, dazu die neuen. Gleicher Schlüssel: Einträge kommen dazu. */
@@ -22,6 +24,10 @@ export const GLEICHWORT = dazu({ bunt: { name: PAKET_NAMEN.bunt, l: GLEICH }, fu
 export const SAMMELN = dazu(aus(Object.keys(BIETEN_PAKETE), (k) => ({ name: PAKET_NAMEN[k], l: BIETEN_PAKETE[k] })), MEHR.bieten, (t) => `„${t.l[0][1]}“`);
 export const KARTOFFEL = dazu(aus(Object.keys(KARTOFFEL_PAKETE), (k) => ({ name: PAKET_NAMEN[k], frage: KARTOFFEL_PAKETE[k].frage, trenn: KARTOFFEL_PAKETE[k].trenn, l: KARTOFFEL_PAKETE[k].karten })), MEHR.kartoffel, (t) => `„${t.l[0][0]}${t.trenn === '' ? '…' : ' …'}“`);
 export const SCHAETZEN = dazu(aus(Object.keys(SCHAETZ_THEMEN), (k) => ({ name: SCHAETZ_THEMEN[k], l: FRAGEN.filter((f) => f[0] === k) })), aus(Object.keys(MEHR.schaetzen || {}), (k) => ({ ...MEHR.schaetzen[k], l: MEHR.schaetzen[k].l.map((f) => [k, ...f]) })), (t) => `„${kurz(t.l, (f) => f[1])}“`);
+for (const f of NEUE_FRAGEN) SCHAETZEN[f[0]].l.push(f.slice(0, 4)); // seit 27.12.2026, mit Quelle in fragen-neu.js
+/** Schwache Fragen, die Samet am 27.12.2026 ganz rausgeworfen hat. Nur alte Herausforderungs-Links kennen sie noch. */
+export const RAUS = Object.values(SCHAETZEN).flatMap((t) => t.l).filter((f) => FLACH.has(f[1]));
+for (const t of Object.values(SCHAETZEN)) { t.l = t.l.filter((f) => !FLACH.has(f[1])); t.bsp = `„${kurz(t.l, (f) => f[1])}“`; }
 export const PROFI = dazu(aus(Object.keys(PROFIS), (k) => ({ name: PROFI_THEMEN[k], frage: TOP5_FRAGE[k], l: PROFIS[k] })), MEHR.profis, (t) => t.l.slice(0, 2).join(', '));
 export const LIPPEN = dazu({}, MEHR.lippen, (t) => `„${kurz(t.l)}“`);
 export const RUECK = dazu({}, MEHR.rueck, (t) => `„${t.l[0]}“`);

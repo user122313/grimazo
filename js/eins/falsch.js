@@ -1,10 +1,10 @@
 // Der Falsche: Handy geht herum, einer (oder zwei) kennt das Wort nicht.
-import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, abrechnung, lage, rundeVerloren, gib } from './kern.js?v=d6a75c4e';
-import { FALSCH } from './themen.js?v=d6a75c4e';
-import { PAARE } from './paare.js?v=d6a75c4e';
-import { streitMs } from '../game.js?v=d6a75c4e';
-import { misch } from './regeln.js?v=d6a75c4e';
-import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
+import { el, kn, zeig, ton, spaeter, figur, uhr, aufNull, werWar, abrechnung, lage, rundeVerloren, gib } from './kern.js?v=21526219';
+import { FALSCH } from './themen.js?v=21526219';
+import { PAARE } from './paare.js?v=21526219';
+import { streitMs } from '../game.js?v=21526219';
+import { misch } from './regeln.js?v=21526219';
+import { merkZieher } from './gedaechtnis.js?v=21526219';
 
 const zieh = merkZieher('falsch');
 export function falsch(o) {

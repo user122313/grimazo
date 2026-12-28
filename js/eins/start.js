@@ -1,29 +1,29 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=d6a75c4e';
-import { PAARE } from './paare.js?v=d6a75c4e';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, PROFI, LIPPEN, RUECK } from './themen.js?v=d6a75c4e';
-import { silvester } from '../spiele.js?v=d6a75c4e';
-import { normalizeCode } from '../game.js?v=d6a75c4e';
-import '../frisch.js?v=d6a75c4e';
-import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=d6a75c4e';
-import { raten } from './raten.js?v=d6a75c4e';
-import { bieten } from './bieten.js?v=d6a75c4e';
-import { falsch } from './falsch.js?v=d6a75c4e';
-import { kartoffel } from './kartoffel.js?v=d6a75c4e';
-import { wer, eo, gleich } from './waehlen.js?v=d6a75c4e';
-import { vorsatz } from './vorsatz.js?v=d6a75c4e';
-import { elfer } from './elfer.js?v=d6a75c4e';
-import { lippen } from './lippen.js?v=d6a75c4e';
-import { rueck } from './rueck.js?v=d6a75c4e';
-import { punkt } from './punkt.js?v=d6a75c4e';
-import { sitzung } from './aufnahme.js?v=d6a75c4e';
-import { NAMENSTRAFEN } from './inhalt.js?v=d6a75c4e';
-import { elferLeben, leseDuell } from './regeln.js?v=d6a75c4e';
-import { duellStart, neueRunde } from './mitnehmen.js?v=d6a75c4e';
-import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=d6a75c4e';
-import { leiste, hinweis } from './abend.js?v=d6a75c4e';
-import { profi, vereine, top5 } from './fussball.js?v=d6a75c4e';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=21526219';
+import { PAARE } from './paare.js?v=21526219';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, RAUS, PROFI, LIPPEN, RUECK } from './themen.js?v=21526219';
+import { silvester } from '../spiele.js?v=21526219';
+import { normalizeCode } from '../game.js?v=21526219';
+import '../frisch.js?v=21526219';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=21526219';
+import { raten, frisch } from './raten.js?v=21526219';
+import { bieten } from './bieten.js?v=21526219';
+import { falsch } from './falsch.js?v=21526219';
+import { kartoffel } from './kartoffel.js?v=21526219';
+import { wer, eo, gleich } from './waehlen.js?v=21526219';
+import { vorsatz } from './vorsatz.js?v=21526219';
+import { elfer } from './elfer.js?v=21526219';
+import { lippen } from './lippen.js?v=21526219';
+import { rueck } from './rueck.js?v=21526219';
+import { punkt } from './punkt.js?v=21526219';
+import { sitzung } from './aufnahme.js?v=21526219';
+import { NAMENSTRAFEN } from './inhalt.js?v=21526219';
+import { elferLeben, leseDuell } from './regeln.js?v=21526219';
+import { duellStart, neueRunde } from './mitnehmen.js?v=21526219';
+import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=21526219';
+import { leiste, hinweis } from './abend.js?v=21526219';
+import { profi, vereine, top5 } from './fussball.js?v=21526219';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */
@@ -32,8 +32,8 @@ const ENDE = 'Wer die meisten Runden verliert, kriegt am Ende die Strafe.'; // S
 const R = [3, 5, 10], RR = [5, 10, 15], sek = (...l) => l.map((n) => [n, `${n} Sek.`]);
 /** art: [Schlüssel, Name, Satz, ab wie vielen]. themen kann von der Art abhängen. extra: [Frage, [[Wert, Name], …], normal]. */
 export const SPIELE = [
-  { id: 'schaetzen', name: 'Richtig oder Strafe', satz: 'Wer daneben liegt, kriegt’s ab.', min: 2, gruppe: 'Neu', los: raten, runden: R, themen: passend(SCHAETZEN), frage: 'Worüber schätzt ihr?', extra: ['Wer verliert die Runde?', [[1, 'Der Letzte'], [2, 'Die letzten zwei']], 1],
-    arten: [['geheim', 'Geheim', 'Handy geht herum. Keiner sieht deine Zahl.', 2], ['laut', 'Laut', 'Jeder sagt seine Zahl laut. Keine Zahl zweimal.', 2], ['hoch', 'Höher, tiefer', 'Einer schätzt, alle anderen zeigen mit dem Daumen: mehr oder weniger?', 3], ['teams', 'Teams', 'Zwei Teams einigen sich auf je eine Zahl.', 4]],
+  { id: 'schaetzen', name: 'Richtig oder Strafe', satz: 'Wer daneben liegt, kriegt’s ab.', min: 2, gruppe: 'Neu', los: raten, runden: R, themen: passend(SCHAETZEN), frisch, frage: 'Worüber schätzt ihr?', extra: ['Wer verliert die Runde?', [[1, 'Der Letzte'], [2, 'Die letzten zwei']], 1],
+    arten: [['geheim', 'Geheim', 'Handy geht herum. Keiner sieht deine Zahl.', 2], ['laut', 'Laut', 'Jeder sagt seine Zahl laut. Keine Zahl zweimal.', 2], ['hoch', 'Höher, tiefer', 'Einer schätzt, alle anderen zeigen mit dem Daumen: mehr oder weniger?', 3], ['teams', 'Teams', 'Zwei Teams einigen sich auf je eine Zahl.', 4], ['video', 'Video', 'Zum Filmen: Einer tippt, alle sagen ihre Zahl laut. Die Strafe steht von Anfang an fest.', 2]], von: (n, art) => (art === 'video' ? 3 : 5),
     regeln: ['Eine Frage kommt, die Antwort ist eine Zahl.', 'Jeder schätzt.', 'Wer am weitesten daneben liegt, verliert die Runde.', ENDE] },
   { id: 'elfer', name: 'Elfmeter', satz: 'Lüg den Tormann an.', min: 2, gruppe: 'Lügen', los: elfer, runden: [1, 2, 3, 5], einheit: 'Leben', von: (n, art) => (art === 'teams' ? 3 : elferLeben(n)),
     arten: [['alle', 'Jeder gegen jeden', 'Wer keine Leben mehr hat, ist raus. Der Rest spielt um Platz 1.', 2], ['teams', 'Teams', 'Zwei Teams mit gemeinsamen Leben.', 4]],
@@ -146,8 +146,9 @@ function blatt(s, w) {
       if (id === '*') n = k; else if (alle) n = [id]; else n = an.includes(id) ? an.filter((x) => x !== id) : [...an, id];
       w.themen[key] = new Set(n.length ? n : k); setz(); }); b.dataset.t = id; const zeile1 = el('span', 'mitbild'); if (SYMBOL[id]) zeile1.append(bild(`bilder/symbole/${SYMBOL[id]}.webp`)); zeile1.append(el('b', '', name)); b.append(zeile1, el('small', '', bsp)); return b; };
     const gruppe = (titel, l) => { if (!l.length) return; t.append(el('h2', '', titel)); const g = el('div', 'kacheln'); g.append(...l); t.append(g); };
-    const stufen = k.filter((x) => T[x].stufe), rest = k.filter((x) => !T[x].stufe), alles = kachel('*', 'Alles gemischt', s.gemischt || `Aus allen ${k.length} Themen`);
-    if (stufen.length) { gruppe(s.frage, [alles, ...stufen.map((x) => kachel(x, T[x].name, T[x].bsp))]); gruppe('Oder ein Thema', rest.map((x) => kachel(x, T[x].name, T[x].bsp))); } else gruppe(s.frage, [alles, ...rest.map((x) => kachel(x, T[x].name, T[x].bsp))]);
+    const noch = (l) => { const n = l.reduce((a, x) => a + s.frisch(x), 0); return n ? `Noch ${n} neue ${n === 1 ? 'Frage' : 'Fragen'}` : 'Alle schon gespielt'; }; // was dieses Handy schon hatte, kommt erst wieder, wenn alles dran war
+    const stufen = k.filter((x) => T[x].stufe), rest = k.filter((x) => !T[x].stufe), alles = kachel('*', 'Alles gemischt', s.frisch ? noch(k) : s.gemischt || `Aus allen ${k.length} Themen`);
+    if (stufen.length) { gruppe(s.frage, [alles, ...stufen.map((x) => kachel(x, T[x].name, T[x].bsp))]); gruppe('Oder ein Thema', rest.map((x) => kachel(x, T[x].name, T[x].bsp))); } else gruppe(s.frage, [alles, ...rest.map((x) => kachel(x, T[x].name, s.frisch && s.frisch(x) < T[x].l.length ? noch([x]) : T[x].bsp))]);
     setz();
   };
   const zeile = () => { if (!e) return; const { T, k, an } = gewaehlt(s, w), was = !k.length ? '' : an.length === k.length ? 'Alles gemischt' : an.length < 3 ? an.map((x) => T[x].name).join(' und ') : an.length + ' Themen'; e.replaceChildren(el('span', '', `${was ? was + ' · ' : ''}${w.runden} ${s.einheit || (w.runden === 1 ? 'Runde' : 'Runden')}`), el('u', '', 'Mehr einstellen')); };
@@ -190,7 +191,7 @@ function eigeneStrafen(s, w) {
 // Alte Links und QR-Codes mit ?r=CODE führen weiter direkt in den Raum.
 const code = window.DATEN ? '' : normalizeCode(new URLSearchParams(location.search).get('r'));
 if (code) location.replace('play.html?r=' + code); else if (B) {
-  besuch(); const q = new URLSearchParams(location.search), D = window.DATEN ? null : leseDuell(location.search, SCHAETZEN), s = SPIELE.find((x) => x.id === q.get('spiel'));
+  besuch(); const q = new URLSearchParams(location.search), D = window.DATEN ? null : leseDuell(location.search, { ...SCHAETZEN, raus: { l: RAUS } }), s = SPIELE.find((x) => x.id === q.get('spiel'));
   if (D || s) history.replaceState(null, '', location.pathname); // Neu laden zeigt dann wieder die Startseite
   if (D) { document.body.dataset.spiel = 'schaetzen'; setSpielName(SPIELE[0].name); duellStart(D, () => raten({ duell: D, themen: [], danach: () => oeffne(SPIELE[0]) }), start); } else if (s) oeffne(s); else start();
 }

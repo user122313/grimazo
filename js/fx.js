@@ -2,7 +2,7 @@
 // Alles hier ist nur Anzeige. Der Spielstand ändert sich dadurch nie, und ohne Effekte läuft das Spiel genauso.
 // Wer im Gerät „Bewegung reduzieren“ eingestellt hat oder die Effekte am Host ausschaltet, bekommt ruhige Bilder.
 
-import { THEMES } from './game.js?v=d6a75c4e';
+import { THEMES } from './game.js?v=21526219';
 
 const COLORS = ['#e8182d', '#17c95a', '#0f6cf5', '#ffd21f', '#10cfc0', '#ffffff']; // Farben der Spiele (Look 1, Samet, 25.12.2026)
 const MAX_PARTS = 420;

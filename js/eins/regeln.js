@@ -3,15 +3,22 @@ export const misch = (l, rng = Math.random) => { l = l.slice(); for (let i = l.l
 export const und = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1]);
 
 /** Zieht aus mehreren Themen, ohne dass etwas doppelt kommt. Erst das Thema auslosen, sonst käme fast nur das größte.
- *  merk: { lies, schreib } hält die gezogenen Karten über den Abend hinaus fest. Waren alle dran, wird die ältere Hälfte wieder frei. lieb: diese Karten kommen dreimal so oft. */
-export function zieher(merk) {
-  const weg = new Set(merk ? merk.lies() : []), id = (k, i, x) => (merk ? kurz(JSON.stringify(x)) : `${k}:${i}`);
-  return (themen, rng = Math.random, lieb = []) => { // themen: { key: [Karten] }
+ *  merk: { lies, schreib } hält die gezogenen Karten über den Abend hinaus fest. Waren alle dran, wird die ältere Hälfte wieder frei. lieb: diese Karten kommen dreimal so oft.
+ *  Abwechslung (Samet, 27.12.2026: „eine Intelligenz im Spiel, sodass es schon weiß, welche Fragen drangekommen sind“): nie zweimal hintereinander dasselbe Thema, und mit art(karte) auch nicht dieselbe Sorte (zwei Jahreszahlen, zweimal Meter), solange es etwas anderes gibt.
+ *  zieh.merke(karte): kam woanders schon dran. zieh.neu(k, liste): so viele waren noch nie dran. */
+export function zieher(merk, art) {
+  const weg = new Set(merk ? merk.lies() : []), id = (k, i, x) => (merk ? kurz(JSON.stringify(x)) : `${k}:${i}`); let vorher = null;
+  const zieh = (themen, rng = Math.random, lieb = []) => { // themen: { key: [Karten] }
     const da = Object.entries(themen).map(([k, l]) => [k, l.map((x, i) => [i, id(k, i, x)])]), offen = () => da.map(([k, l]) => [k, l.filter((x) => !weg.has(x[1]))]).filter(([, l]) => l.length); let frei = offen();
     if (!frei.length) { const alle = new Set(da.flatMap(([, l]) => l.map((x) => x[1]))), alt = [...weg].filter((x) => alle.has(x)); for (const x of alt.slice(0, Math.ceil(alt.length / 2))) weg.delete(x); frei = offen(); }
+    if (vorher && frei.length > 2) frei = frei.filter(([k]) => k !== vorher.k);
+    if (vorher && art) { const g = frei.map(([k, l]) => [k, l.filter(([i]) => art(themen[k][i]) !== vorher.a)]).filter(([, l]) => l.length); if (g.length) frei = g; }
     const [k, l0] = frei[Math.floor(rng() * frei.length)], beste = l0.filter(([i]) => lieb.includes(themen[k][i])), l = [...l0, ...beste, ...beste], [i, n] = l[Math.floor(rng() * l.length)];
-    weg.add(n); if (merk) merk.schreib([...weg]); return { thema: k, karte: themen[k][i] };
+    weg.add(n); vorher = { k, a: art && art(themen[k][i]) }; if (merk) merk.schreib([...weg]); return { thema: k, karte: themen[k][i] };
   };
+  zieh.merke = (karte) => { const n = id('', 0, karte); weg.delete(n); weg.add(n); if (merk) merk.schreib([...weg]); };
+  zieh.neu = (k, l) => l.filter((x, i) => !weg.has(id(k, i, x))).length;
+  return zieh;
 }
 /** Schätzen: z = [{ n: Name, zahl }]. Alle gleich weit weg heißt: keiner verliert. */
 export function abstand(z, richtig, wieViele = 1) { // wieViele 2: auch der Vorletzte verliert, außer er ist gleichzeitig der Beste
@@ -24,7 +31,7 @@ export function wild(jahr, zufall = Math.random) { if (jahr) return 1 + Math.flo
 export function abgespaced(zahl, richtig, jahr) {
   if (jahr) return Math.abs(zahl - richtig) >= 100 ? `${Math.abs(zahl - richtig).toLocaleString('de-AT').replace(/\u00a0|\u202f/g, '.')} Jahre daneben` : '';
   if (zahl === 0) return 'Null. Einfach null.';
-  const viel = zahl > richtig, m = Math.floor(viel ? zahl / richtig : richtig / zahl); return m >= 5 ? `${m.toLocaleString('de-AT').replace(/\u00a0|\u202f/g, '.')}-mal zu ${viel ? 'viel' : 'wenig'}` : '';
+  const viel = zahl > richtig, m = Math.floor(viel ? zahl / richtig : richtig / zahl); return m >= 5 ? `${m.toLocaleString('de-AT').replace(/\u00a0|\u202f/g, '.')}-mal ${viel ? 'so viel' : 'zu wenig'}` : '';
 }
 /** Geheime Stimmen { wer: was } → sortierte Gruppen [{ was, wer: [] }], größte zuerst. */
 export function gruppen(stimmen) {

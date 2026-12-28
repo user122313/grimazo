@@ -1,8 +1,8 @@
 // Drei Spiele, die nur mit Fußball gehen (Samet, 25.12.2026): Wer ist der Profi?, Zwei Vereine, Blinde Top 5. Die Strafe kommt ganz am Schluss.
-import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, abrechnung, lage, rundenKnopf, rundeVerloren, kasten, wumm, puls, buzzer } from './kern.js?v=d6a75c4e';
-import { PROFI, VEREINE } from './themen.js?v=d6a75c4e';
-import { misch } from './regeln.js?v=d6a75c4e';
-import { merkZieher } from './gedaechtnis.js?v=d6a75c4e';
+import { el, kn, zeig, ton, spaeter, ruhig, gib, figur, werWar, aufNull, uhr, abrechnung, lage, rundenKnopf, rundeVerloren, kasten, wumm, puls, buzzer } from './kern.js?v=21526219';
+import { PROFI, VEREINE } from './themen.js?v=21526219';
+import { misch } from './regeln.js?v=21526219';
+import { merkZieher } from './gedaechtnis.js?v=21526219';
 
 const karten = (themen) => Object.fromEntries(themen.map((t) => [t, PROFI[t].l])), ohne = (l, n) => l.filter((x) => x !== n);
 /** Erst Spannung, dann kurz Stille, dann die Auflösung. */

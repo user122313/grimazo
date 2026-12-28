@@ -1,0 +1,16 @@
+// Schwache Schätzfragen: Schulwissen, sehr bekannt, oder alle tippen fast dasselbe (vor allem Jahreszahlen).
+// Samet, 27.12.2026: raus aus dem ganzen Spiel. themen.js nimmt sie heraus. Zurückholen: Zeile hier löschen.
+export const FLACH = new Set([
+  'Wie hoch ist der Donauturm?', 'Wie hoch ist der Südturm vom Stephansdom?', 'Wie hoch ist der Großglockner?', 'In welchem Jahr wurde der Tiergarten Schönbrunn gegründet?', 'Wie tief ist der Wörthersee an der tiefsten Stelle?',
+  'Wie viele Zeichen durfte ein Tweet am Anfang haben?', 'In welchem Jahr kam das erste iPhone heraus?', 'In welchem Jahr wurde die Firma Google gegründet?', 'In welchem Jahr wurde die erste SMS verschickt?', 'In welchem Jahr knackte „Gangnam Style“ eine Milliarde Aufrufe?',
+  'Wie viele Pokémon gab es in den ersten Spielen?', 'In welchem Jahr wurde Tetris erfunden?', 'In welchem Jahr kam Super Mario Bros. heraus?', 'In welchem Jahr kam die erste PlayStation in Japan heraus?', 'In welchem Jahr kam Pac-Man heraus?',
+  'Wie viele Tore hat Messi im Jahr 2012 geschossen?', 'Wie viele Tore hat Just Fontaine bei der WM 1958 geschossen?', 'Wie viele Zentimeter ist ein Fußballtor hoch?', 'In welchem Jahr hat Österreich in Córdoba Deutschland geschlagen?', 'Wie viel Gramm darf ein Fußball beim Anpfiff höchstens wiegen?',
+  'Wie viele Zähne hat ein ausgewachsener Hund?', 'Wie viele Zähne hat ein Wildschwein?', 'Wie viele Halswirbel hat eine Giraffe?',
+  'Wie hoch ist der Burj Khalifa?', 'Wie hoch ist der Eiffelturm?', 'Wie hoch ist der Mount Everest?', 'Wie viele Länder sind in der UNO?', 'Wie viele Stockwerke hat das Empire State Building?',
+  'Aus wie vielen Geschmacksrichtungen soll Dr Pepper gemischt sein?', 'Mit wie vielen Sorten wirbt Heinz in seinem berühmten Spruch?', 'In welchem Jahr wurde PEZ, das österreichische Pfefferminz-Zuckerl, erfunden?',
+  'Wie viele Kilometer lang ist der Gotthard-Basistunnel in der Schweiz?', 'Wie viele Songs passten ungefähr auf den allerersten iPod?', 'Wie viele Passagiere darf der Airbus A380 laut Airbus höchstens befördern?',
+  'Wie viele Erdentage dauert ein Jahr auf dem Merkur?', 'Wie viele Erdenjahre braucht der Neptun einmal um die Sonne?', 'Wie viele Erdentage braucht die Venus für eine Drehung um sich selbst?', 'Wie viele Stunden dauert ein Tag auf dem Jupiter ungefähr?', 'Wie viele Minuten braucht das Weltraumteleskop Hubble ungefähr einmal um die Erde?',
+  'Mozarts Werke sind durchnummeriert. Welche Nummer hat sein berühmtes Requiem?', 'Wie viele Oscars hat der Film „Titanic“ gewonnen?', 'In welchem Jahr hat „Baby Shark“ als erstes YouTube-Video 10 Milliarden Aufrufe erreicht?',
+  'Wie viele Zentimeter hoch liegt der Hochsprung-Weltrekord der Männer, Stand Ende 2026?', 'Wie viele olympische Goldmedaillen hat der Schwimmer Michael Phelps gewonnen?', 'Wie viele Zentimeter steht man beim Steeldart laut Turnierregeln von der Scheibe weg?', 'Wie viele Zentimeter über dem Boden hängt der Ring beim Basketball?', 'Wie viel Gramm wiegt ein Tischtennisball?',
+  'In welchem Jahr fuhr in London die erste U-Bahn der Welt?', 'In welchem Jahr wurde erstmals fürs Büronetz eine Kamera auf eine Kaffeemaschine gerichtet?', 'Wie viele Elektronenröhren steckten ungefähr im Riesencomputer ENIAC?',
+]);

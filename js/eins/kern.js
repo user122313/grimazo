@@ -1,13 +1,13 @@
 // Bausteine für den Modus mit einem Handy: Bildschirm, Knöpfe, Ton, Weitergeben, Strafe, Ende.
-import { und, erste, zieher, misch } from './regeln.js?v=d6a75c4e';
-import { merkZieher, merkSpiel, merkStrafe } from './gedaechtnis.js?v=d6a75c4e';
-import { NAMENSTRAFEN } from './inhalt.js?v=d6a75c4e';
-import { MEHR } from '../mehr.js?v=d6a75c4e';
-import { confetti, clearConfetti, buzz } from '../fx.js?v=d6a75c4e';
-import { ton, ausklingen } from './klang.js?v=d6a75c4e';
-import { zaehl, vorbei, wieder } from '../zaehler.js?v=d6a75c4e';
-import { teiler } from './teilen.js?v=d6a75c4e';
-import { mitnehmen } from './mitnehmen.js?v=d6a75c4e';
+import { und, erste, zieher, misch } from './regeln.js?v=21526219';
+import { merkZieher, merkSpiel, merkStrafe } from './gedaechtnis.js?v=21526219';
+import { NAMENSTRAFEN } from './inhalt.js?v=21526219';
+import { MEHR } from '../mehr.js?v=21526219';
+import { confetti, clearConfetti, buzz } from '../fx.js?v=21526219';
+import { ton, ausklingen } from './klang.js?v=21526219';
+import { zaehl, vorbei, wieder } from '../zaehler.js?v=21526219';
+import { teiler } from './teilen.js?v=21526219';
+import { mitnehmen } from './mitnehmen.js?v=21526219';
 
 /** Ein neuer Bildschirm nimmt kurz keinen Tipp an, sonst löst ein Doppeltipp schon den nächsten Knopf aus. */
 const SPERRE = 400; let seit = 0;
@@ -49,7 +49,7 @@ export const teilen = (o) => ['Teilen', teiler({ id: document.body.dataset.spiel
 let erster = true;
 export function zeig(mitte, unten = [], o = {}) {
   uhren.forEach((f) => f()); uhren = []; clearConfetti(); ausklingen(); seit = erster ? 0 : Date.now(); erster = false; // direkt nach dem Öffnen zählt schon der erste Tipp
-  document.body.classList.toggle('nacht', !!o.nacht); B.className = o.klasse || ''; document.body.classList.remove('eile', 'flut'); puls(1); document.body.classList.toggle('bunt', !!document.body.dataset.spiel && !o.nacht && !o.ohneKopf && typeof o.zurueck !== 'function' && !mitte.some((x) => x && /\bbild\b/.test(x.className))); B.replaceChildren();
+  document.body.classList.toggle('nacht', !!o.nacht); B.className = o.klasse || ''; document.body.classList.remove('eile', 'flut'); puls(1); document.body.classList.toggle('bunt', !!document.body.dataset.spiel && !o.nacht && !o.ohneKopf && typeof o.zurueck !== 'function' && !mitte.some((x) => x && /\b(bild|gesichter)\b/.test(x.className))); B.replaceChildren();
   if (!o.ohneKopf) {
     const k = el('div', 'kopf' + (o.titel ? ' titel' : '')); if (!o.titel) k.append(el('span', 'logo', 'GRIMAZO')); // Spielblatt: Zurück, Name, Regeln
 
@@ -116,7 +116,7 @@ export function zweiTeams(namen, min, weiter) {
 
 // ---------- Strafen ----------
 const ziehName = merkZieher('strafen'), ziehEigen = zieher();
-const satz = (s, best) => s[1].replace(/\{best\}/g, best);
+export const satz = (s, best) => s[1].replace(/\{best\}/g, best);
 /** Einstellung der Runde: stufe 'locker', 'mix' oder 'krass', dazu eigene Strafen. Bleibt nur auf diesem Handy. */
 export function strafen() {
   try { const d = JSON.parse(localStorage.getItem('grimazo-strafen') || '{}'); return { stufe: ['locker', 'krass'].includes(d.stufe) ? d.stufe : 'mix', eigene: (Array.isArray(d.eigene) ? d.eigene : []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 20) }; } catch { return { stufe: 'mix', eigene: [] }; }
@@ -129,14 +129,20 @@ const NAMEN = { locker: aus('koerper', 'kopf', 'regel'), mix: [...NAMENSTRAFEN, 
 /** Die Strafe steht sofort da, mit eigenem Bild. Der schwarze Moment davor ist raus (Samet, 26.12.2026: „Strafen-Moment: nein“). */
 export function strafeZeigen(name, bildname, karte, knopf) { zeig([figur(bildname), el('h1', 'auf', name), karte], [knopf], { zurueck: false, klasse: 'strafzeit' }); ton('impact', 0.8); buzz([120, 60, 240]); }
 /** Die Runde sucht eine von drei Strafen aus. o: { verl, best, team, knopf, weiter } */
-function strafwahl(o) {
-  const S = strafen(), v = und(o.verl), best = (o.best || []).filter((n) => !o.verl.includes(n)), einer = best.length ? misch(best)[0] : 'Einer aus der Runde', liste = NAMEN[S.stufe].filter((s) => best.length || !/\{best\}/.test(s[1]) || NAMENSTRAFEN.includes(s)), g = el('div', 'arten'), drei = [];
+export function strafwahl(o) {
+  // Video-Modus: o.nimm(Strafe) sucht sie schon vor dem Spiel aus, o.nur sind die Strafen, die man vor der Kamera sieht.
+  const S = strafen(), v = o.nimm ? 'den Letzten' : und(o.verl), best = (o.best || []).filter((n) => !o.verl.includes(n)), einer = o.nimm ? 'Der Sieger' : best.length ? misch(best)[0] : 'Einer aus der Runde', film = o.nur ? STRAFENLISTE.filter((s) => o.nur.includes(s[0])) : null, sanft = film && film.filter((s) => NAMEN[S.stufe].some((x) => x[0] === s[0])), liste = film ? (sanft.length > 5 ? sanft : film) : NAMEN[S.stufe].filter((s) => best.length || !/\{best\}/.test(s[1]) || NAMENSTRAFEN.includes(s)), g = el('div', 'arten'), drei = [];
   if (S.eigene.length) drei.push(['Eure Strafe', ziehEigen({ [S.eigene.join()]: S.eigene }).karte]);
-  while (drei.length < 3) { const s = ziehName({ [S.stufe + (best.length ? '' : 'ohnebest')]: liste }).karte; if (!drei.includes(s)) drei.push(s); }
-  let geschafft = ''; const mach = (s, bildname) => { const k = kasten(v, satz(s, einer)); if (o.team) k.append(el('p', '', 'Das andere Team sucht aus, wer sie macht.')); strafeZeigen(s[0], bildname, k, kn(o.knopf, 'p', () => { if (geschafft) merkStrafe(geschafft); o.weiter(); })); };
+  while (drei.length < 3) { const s = ziehName({ [film ? 'film' : S.stufe + (best.length ? '' : 'ohnebest')]: liste }).karte; if (!drei.includes(s)) drei.push(s); }
+  let geschafft = ''; const mach = (s, bildname) => { if (o.nimm) return o.nimm([s[0], s[1], bildname]); const k = kasten(v, satz(s, einer)); if (o.team) k.append(el('p', '', 'Das andere Team sucht aus, wer sie macht.')); strafeZeigen(s[0], bildname, k, kn(o.knopf, 'p', () => { if (geschafft) merkStrafe(geschafft); o.weiter(); })); };
   for (const s of drei) { const b = kn('', 'art', () => { if (s[0] !== 'Eure Strafe') geschafft = s[0]; zaehl('strafe', s[0] === 'Eure Strafe' ? 'eigene' : s[0]); mach(s, s[2] || 'strafe'); }); b.append(el('b', '', s[0]), el('small', '', satz(s, einer))); g.append(b); }
-  zeig([el('p', '', 'Die Runde sucht aus'), el('h1', 'auf', `Strafe für ${v}`), g], [kn('Wir denken uns selbst eine aus', '', () => { zaehl('strafe', 'selbst ausgedacht'); mach(['Eure eigene Strafe', 'Einigt euch laut. Nichts, was wehtut, und keiner muss etwas posten.'], 'strafe'); }), kn('Drei andere', 'leise', () => strafwahl(o))], { zurueck: false }); ton('bass', 0.7);
+  zeig([el('p', '', o.nimm ? 'Zuerst die Strafe' : 'Die Runde sucht aus'), el('h1', 'auf', o.nimm ? 'Worum spielt ihr?' : `Strafe für ${v}`), g], [kn('Wir denken uns selbst eine aus', '', () => { zaehl('strafe', 'selbst ausgedacht'); mach(['Eure eigene Strafe', 'Einigt euch laut. Nichts, was wehtut, und keiner muss etwas posten.'], 'strafe'); }), o.nimm ? zweiKnoepfe(kn('Drei andere', 'leise', () => strafwahl(o)), kn('Alle ansehen', 'leise', () => alleStrafen(film, einer, mach, () => strafwahl(o)))) : kn('Drei andere', 'leise', () => strafwahl(o))], { zurueck: o.nimm ? undefined : false }); ton('bass', 0.7);
 }
+const zweiKnoepfe = (...l) => { const z = el('div', 'zeile'); z.append(...l); return z; };
+/** Video-Modus: alle Strafen, die man vor der Kamera sieht, zum Durchscrollen. So findet man die für die geplante Folge. */
+function alleStrafen(l, einer, mach, zurueck) { const g = el('div', 'arten alle'); for (const s of l) { const b = kn('', 'art', () => { zaehl('strafe', s[0]); mach(s, s[2] || 'strafe'); }); b.append(el('b', '', s[0]), el('small', '', satz(s, einer))); g.append(b); } zeig([el('h1', '', 'Alle Strafen fürs Video'), g], [], { zurueck, klasse: 'film liste' }); }
+/** Video-Modus: Die Strafe steht seit dem Anfang fest, jetzt trifft sie einen. */
+export function strafeMachen(s, n, best, weiter, gesicht) { const b = best.filter((x) => x !== n); const karte = kasten(n, satz(s, b.length ? misch(b)[0] : 'Einer aus der Runde')); if (gesicht) { karte.classList.add('mitkopf'); karte.prepend(gesicht); } strafeZeigen(s[0], s[2], karte, kn('Zum Endstand', 'p', () => { if (STRAFENLISTE.some((x) => x[0] === s[0])) merkStrafe(s[0]); weiter(); })); }
 
 // ---------- Eine Strafe pro Spiel, ganz am Schluss (Samet, 27.12.2026) ----------
 // Während des Spiels zählt nur, wer eine Runde verliert. „Ganz am Schluss sollte der, der am meisten verloren hat, die Strafe bekommen. Und das bei jedem Spiel.“
@@ -151,7 +157,7 @@ export const verliert = (l) => `${und(l)} ${l.length > 1 ? 'verlieren' : 'verlie
 /** Jemand hat die Runde verloren. Keine Strafe, nur ein Strich mehr. */
 export function rundeVerloren(l, letzteRunde, weiter) { ton('verloren2'); buzzer(false); zeig([figur('erwischt'), el('h1', 'auf', verliert(l) + '!')], [kn(rundenKnopf(letzteRunde), 'p', weiter)], { zurueck: false }); }
 /** Gleich viele verlorene Runden: Das Los trifft einen. Wen, steht vorher fest, die Namen laufen nur durch. */
-function losen(l, weiter) {
+export function losen(l, weiter) {
   const s = misch(l)[0], h = el('h1', 'rolle', ruhig() ? s : ''), k = kn('Zur Strafe', 'p', () => weiter(s)); zeig([el('p', '', 'Gleichstand. Einen trifft es.'), h], [k], { nacht: true, zurueck: false }); if (ruhig()) return; k.disabled = true; let i = 0;
   const los = () => { if (i < 13) { h.textContent = l[i % l.length]; ton('klick'); return spaeter(los, 70 + i++ ** 2 * 2.4); } h.textContent = '…'; spaeter(() => { h.textContent = s; h.classList.add('knall'); ton('impact', 0.8); buzzer(false); wumm('rot'); k.disabled = false; }, 800); }; los();
 }
@@ -181,8 +187,8 @@ function urteil() {
 }
 /** Knöpfe am Ende von jedem Spiel. nochmalZeigen: malt denselben Endstand wieder, wenn man vom QR-Code zurückkommt. */
 export function schlussKnoepfe(nochmal, nochmalZeigen) { const z = el('div', 'zeile schluss'); z.append(kn('Anderes Spiel', '', nachHause), kn('Für dein Handy', '', () => mitnehmen(nochmalZeigen))); return [urteil(), nochmal, z]; }
-/** Endstand. viel = viele sind schlecht (verlorene Runden). o: { zusatz: { Name: wie oft genau richtig }, text: Zahl → Wort, verl: wer die Strafe hatte } */
-function endstand(punkte, viel, nochmal, o = {}) {
+/** Endstand. viel = viele sind schlecht (verlorene Runden). o: { zusatz: { Name: wie oft genau richtig }, text: Zahl → Wort, verl: wer die Strafe hatte, gesichter: (Namen, geschlagen) → Köpfe statt Spielbild } */
+export function endstand(punkte, viel, nochmal, o = {}) {
   vorbei(true);
   const zu = o.zusatz || {}, text = o.text, s = erste(punkte, viel), z = Math.max(...s.map((n) => zu[n] || 0)), b = s.filter((n) => (zu[n] || 0) === z), gleich = b.length === Object.keys(punkte).length;
   const v = o.verl ? [o.verl] : [], arm = v.length && (gleich || b.length > 3); // acht Sieger sind kein Ende, ein Verlierer schon
@@ -190,7 +196,7 @@ function endstand(punkte, viel, nochmal, o = {}) {
   // Geteilt wird der, der die Strafe hatte. Bei Punkten steht der Sieger vorne.
   const lustig = v.length && (viel || arm), hoch = [...v, ...l.slice().reverse().filter((n) => !v.includes(n))];
   const karte = lustig ? { titel: `${v[0]} hat verloren!`, bildname: 'erwischt', liste: hoch.map((n) => [n, text(punkte[n])]), rot: 1 } : { titel: gleich ? 'Unentschieden!' : b.length > 3 ? `${b.length} gewinnen!` : `${und(b)} ${b.length > 1 ? 'gewinnen' : 'gewinnt'}!`, bildname: gleich ? 'gleichstand' : 'sieger', liste: l.map((n) => [n, text(punkte[n])]) };
-  zeig([figur(arm ? 'erwischt' : gleich ? 'gleichstand' : 'sieger'), el('h1', 'auf', arm ? `${v[0]} hat verloren!` : gleich ? 'Unentschieden!' : b.length > 3 ? `${b.length} gewinnen!` : `${und(b)} ${b.length > 1 ? 'gewinnen' : 'gewinnt'}!`), rangliste(l.map((n) => [n, text(punkte[n]), zu[n] ? `${zu[n]}-mal genau richtig` : '']))], schlussKnoepfe(kn('Nochmal', 'p', () => { wieder(); nochmal(); }), () => endstand(punkte, viel, nochmal, { ...o, still: true })), { zurueck: false, rechts: teilen(karte) });
+  zeig([o.gesichter && !(gleich && !arm) ? o.gesichter(arm ? v : b.slice(0, 3), !!arm) : figur(arm ? 'erwischt' : gleich ? 'gleichstand' : 'sieger'), el('h1', 'auf', arm ? `${v[0]} hat verloren!` : gleich ? 'Unentschieden!' : b.length > 3 ? `${b.length} gewinnen!` : `${und(b)} ${b.length > 1 ? 'gewinnen' : 'gewinnt'}!`), rangliste(l.map((n) => [n, text(punkte[n]), zu[n] ? `${zu[n]}-mal genau richtig` : '']))], schlussKnoepfe(kn('Nochmal', 'p', () => { wieder(); nochmal(); }), () => endstand(punkte, viel, nochmal, { ...o, still: true })), { zurueck: false, rechts: teilen(karte) });
   if (o.still) return; merkSpiel({ spiel: document.body.dataset.spiel || '', strafen: Object.fromEntries(Object.keys(punkte).map((n) => [n, v.includes(n) ? 1 : 0])), sieger: gleich || b.length > 3 ? [] : b }); ton('sieg'); if (!gleich) { confetti({ count: 50, x: 0.1, y: 0.4 }); confetti({ count: 50, x: 0.9, y: 0.4 }); }
 }
 /** Schluss von jedem Spiel: Rangliste, der Letzte knallt rein, er kriegt die Strafe, dann kommt der Endstand. o: { text, team, zusatz } */
