@@ -1,10 +1,10 @@
 // Gründe zum Wiederkommen (Samet, 26.12.2026): Euer Abend, ewige Bilanz, Strafen-Sammlung, Frage des Tages, Überrasch uns.
 // Ohne Druck: keine Serie, die man verlieren kann, keine Mitteilungen, nichts läuft ab.
-import { el, kn, zeig, bild, figur, spielbild, ton, spaeter, ruhig, rangliste, teilen, strafText, buzzer, STRAFENLISTE } from './kern.js?v=4d522b00';
-import { und, daneben, abgespaced } from './regeln.js?v=4d522b00';
-import { verlauf, letzterAbend, tabelle, kassierer, gluecklich, vergiss, tagesfrage, tagAntwort, merkTag, tagText, dazulegen, keinSymbol, vorschlag } from './gedaechtnis.js?v=4d522b00';
-import { fordern } from './mitnehmen.js?v=4d522b00';
-import { zaehl } from '../zaehler.js?v=4d522b00';
+import { el, kn, zeig, bild, figur, spielbild, ton, spaeter, ruhig, rangliste, teilen, strafText, buzzer, STRAFENLISTE } from './kern.js?v=45d5733b';
+import { und, daneben, abgespaced } from './regeln.js?v=45d5733b';
+import { verlauf, letzterAbend, tabelle, kassierer, gluecklich, vergiss, tagesfrage, tagAntwort, merkTag, tagText, dazulegen, keinSymbol, vorschlag } from './gedaechtnis.js?v=45d5733b';
+import { fordern } from './mitnehmen.js?v=45d5733b';
+import { zaehl } from '../zaehler.js?v=45d5733b';
 
 const spieleText = (n) => (n === 1 ? '1 Spiel' : `${n} Spiele`), wert = (z, x) => `${x[3] === 'Jahr' ? z : daneben(z)}${x[3] === 'Jahr' ? '' : ' ' + x[3]}`;
 const kachel = (symbol, titel, klein, f) => { const b = kn('', 'extra', f), t = el('span'); t.append(el('b', '', titel), el('small', '', klein)); b.append(bild(`bilder/symbole/${symbol}.webp`), t); return b; };

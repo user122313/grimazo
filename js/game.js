@@ -1,10 +1,10 @@
 // Spiel-Logik ohne Browser und ohne Netz: Raumcode, Lobby, Zuteilung.
 // Läuft auch in Node (siehe tests/game.test.mjs).
-import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=4d522b00';
-import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=4d522b00';
-import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=4d522b00';
-import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=4d522b00';
-import { EDITIONS, WORDS } from './words.js?v=4d522b00';
+import { CARDS, EXCUSE_COUNT, dealCards, cardText } from './cards.js?v=45d5733b';
+import { WHO, EITHER, PACKS, ALLE_PACKS } from './questions.js?v=45d5733b';
+import { startVorsatz, vorsatzStage, vorsatzWeg } from './vorsatz.js?v=45d5733b';
+import { RUNDEN_MODI, startRunde, rundeStage, rundeWeg } from './runde.js?v=45d5733b';
+import { EDITIONS, WORDS } from './words.js?v=45d5733b';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 8;
@@ -22,7 +22,7 @@ export const OFFLINE_AFTER_MS = 7000;
  * 'alle' = alle gegen einen (alle spielen dasselbe Opfer, danach Rache), 'wer' = Wer von uns?, 'eo' = Entweder-oder,
  * 'falsch' = Der Falsche (alle kennen ein geheimes Wort, einer nicht).
  */
-export const MODES = ['karte', 'frei', 'alle', 'wer', 'eo', 'falsch', 'vorsatz', 'jahr', 'gleich', 'gleichf', 'elfer', 'bieten', 'kartoffel'];
+export const MODES = ['karte', 'frei', 'alle', 'wer', 'eo', 'falsch', 'vorsatz', 'jahr', 'gleich', 'gleichf', 'elfer', 'bieten', 'kartoffel', 'schaetzen'];
 /** Spiel-Arten mit Fragen statt Kamera. */
 export const QUIZ_MODES = ['wer', 'eo', 'jahr'];
 /** „Das war 2026“: Wer gewählt wird, erzählt. Der Rest läuft wie „Wer von uns?“. */
@@ -341,6 +341,7 @@ export const REGELN = {
   elfer: ['Der Schütze wählt geheim eine Ecke.', 'Er sagt dem Tormann laut, wohin. Lügen ist erlaubt.', 'Das Duell kostet ein Leben. Ohne Leben bist du raus, die anderen spielen weiter. Wer zuerst raus ist, kriegt eure Strafe.'],
   bieten: ['Ihr wählt ein Paket, z. B. Essen. Dann kommt ein Thema wie „Pizzasorten“.', 'Reihum bietet ihr höher: „Ich nenne 6!“', 'Glaubst du es nicht? „Beweis es!“ Dann hat er 30 Sekunden, ein Dritter zählt.'],
   kartoffel: ['Da steht ein Anfang, z. B. „Salz und …“.', 'Sag laut, was fehlt, und gib die Kartoffel weiter. Manchmal darfst du sie werfen.','Wer sie hat, wenn die Zeit aus ist, verliert. Wann, weiß keiner.'],
+  schaetzen: ['Alle sehen dieselbe Frage. Jeder tippt geheim seine Zahl.', 'Wer am weitesten daneben liegt, kriegt einen Strafpunkt.', 'Wer am Schluss die meisten hat, macht die Strafe. Alle zuhause? Ruft euch an.'],
   karte: ['Du bekommst das Gesicht von einem Freund und einen geheimen Auftrag.', 'Du spielst ihn 15 Sekunden lang nach.', 'Alle schauen die Clips und geben Punkte.'],
   frei: ['Du bekommst das Gesicht von einem Freund.', 'Du machst ihn 15 Sekunden lang nach, wie du willst.', 'Alle schauen die Clips und geben Punkte.'],
   alle: ['Einer von euch wird ausgelost. Ihr alle bekommt sein Gesicht.', 'Jeder macht ihn 15 Sekunden lang nach.', 'Er bewertet euch. Danach kommt seine Rache.'],

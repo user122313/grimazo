@@ -1,11 +1,11 @@
 // Verbindung über PeerJS (WebRTC). Stern: jeder Spieler spricht nur mit dem Host.
 // Der PeerJS-Server vermittelt nur den Verbindungsaufbau. Fotos laufen direkt von Gerät zu Gerät.
 // "Peer" kommt als globale Variable aus peerjs.min.js (siehe HTML).
-import { pack, Unpacker } from './chunk.js?v=4d522b00';
-import { hostPeerId } from './game.js?v=4d522b00';
-import { ICE_SERVERS } from './relay.js?v=4d522b00';
+import { pack, Unpacker } from './chunk.js?v=45d5733b';
+import { hostPeerId } from './game.js?v=45d5733b';
+import { RTC, holeUmleitung } from './relay.js?v=45d5733b';
 
-const PEER_OPTIONS = { debug: 1, config: { iceServers: ICE_SERVERS } };
+const PEER_OPTIONS = { debug: 1, config: RTC };
 const PING_EVERY_MS = 2000;
 const DEAD_AFTER_MS = 8000;
 const CONNECT_TIMEOUT_MS = 9000;
@@ -57,6 +57,9 @@ export class HostNet {
 
   /** Öffnet den Raum. Lehnt ab mit err.type === 'unavailable-id', wenn der Code schon vergeben ist. */
   open() {
+    holeUmleitung(); // früh holen: PeerJS antwortet auf einen Spieler sofort, dann muss der Zugang schon da sein
+    clearInterval(this._um);
+    this._um = setInterval(() => { if (this.stopped) clearInterval(this._um); else holeUmleitung(); }, 60000);
     return new Promise((resolve, reject) => {
       let settled = false;
       const peer = new Peer(hostPeerId(this.code), PEER_OPTIONS);
@@ -153,14 +156,25 @@ export class HostNet {
 
 // ---------- Spieler ----------
 
+/** Wie zwei Geräte verbunden sind: 'direkt' oder 'umleitung'. '' = der Browser verrät es nicht. l: Einträge aus getStats(). */
+export function wegVon(l) {
+  const je = (id) => l.find((x) => x.id === id), tr = l.find((x) => x.type === 'transport' && x.selectedCandidatePairId);
+  const paar = (tr && je(tr.selectedCandidatePairId)) || l.find((x) => x.type === 'candidate-pair' && x.state === 'succeeded' && (x.selected || x.nominated));
+  if (!paar) return '';
+  return [paar.localCandidateId, paar.remoteCandidateId].some((id) => (je(id) || {}).candidateType === 'relay') ? 'umleitung' : 'direkt';
+}
+
 export class PlayerNet {
   /**
    * onStatus(status, grund): 'connecting' | 'online' | 'reconnecting' | 'notfound' | 'unsupported'
    *   nur beim ersten Verbinden: 'slow' | 'gaveup', grund 'server' (Vermittler nicht erreicht) | 'direkt' (Geräte finden sich nicht)
    * onOpen(): Verbindung zum Host steht (auch nach jedem Wiederverbinden)
    * onMessage(msg)
+   * onWeg(weg): einmal je Raum: 'direkt' | 'umleitung' | 'gescheitert' (Geräte finden sich nicht) | 'server' (Vermittler nicht erreicht)
    */
-  constructor({ code, onStatus, onOpen, onMessage, onBigProgress }) {
+  constructor({ code, onStatus, onOpen, onMessage, onBigProgress, onWeg }) {
+    this.onWeg = onWeg || (() => {});
+    this.wegGesagt = false;
     this.hostId = hostPeerId(code);
     this.onBigProgress = onBigProgress || (() => {}); // ein Stück einer großen Nachricht vom Host kam an (0..1)
     this.onStatus = onStatus || (() => {});
@@ -210,9 +224,12 @@ export class PlayerNet {
     });
   }
 
-  _connect() {
-    if (this.stopped || !this.peer || this.peer.destroyed || this.peer.disconnected) return;
-    if (this.conn && (this.conn.open || this._connecting)) return;
+  async _connect() {
+    if (!this._bereit()) return;
+    this._connecting = true;
+    await holeUmleitung();
+    this._connecting = false;
+    if (!this._bereit()) return;
     this._connecting = true;
     const conn = this.peer.connect(this.hostId, { reliable: true, serialization: 'json' });
     const unpacker = new Unpacker(BIG_MAX_PARTS); // der Host schickt bei der Premiere ganze Clips
@@ -228,6 +245,7 @@ export class PlayerNet {
       this.lastHeard = Date.now();
       this.onStatus('online');
       this.onOpen();
+      setTimeout(() => this._wegMessen(conn), 3000); // erst dann steht der endgültige Weg fest
     });
     conn.on('data', (raw) => {
       this.lastHeard = Date.now();
@@ -246,6 +264,9 @@ export class PlayerNet {
     conn.on('close', gone);
     conn.on('error', gone);
   }
+
+  /** Darf gerade eine neue Verbindung aufgebaut werden? */
+  _bereit() { return !(this.stopped || this._connecting || !this.peer || this.peer.destroyed || this.peer.disconnected || (this.conn && this.conn.open)); }
 
   _drop(conn) {
     this._connecting = false;
@@ -273,7 +294,13 @@ export class PlayerNet {
     this.waitTicks++;
     const why = this.serverSeen ? 'direkt' : 'server';
     if (this.waitTicks === SLOW_AFTER_TICKS) this.onStatus('slow', why);
-    else if (this.waitTicks === GIVE_UP_TICKS) this.onStatus('gaveup', why);
+    else if (this.waitTicks === GIVE_UP_TICKS) { this.onStatus('gaveup', why); this._weg(why === 'direkt' ? 'gescheitert' : 'server'); }
+  }
+
+  _weg(weg) { if (weg && !this.wegGesagt) { this.wegGesagt = true; this.onWeg(weg); } }
+  async _wegMessen(conn) {
+    if (this.wegGesagt || this.stopped || !conn.open || !conn.peerConnection) return;
+    try { this._weg(wegVon([...(await conn.peerConnection.getStats()).values()])); } catch { /* dann eben nicht */ }
   }
 
   /** Lebenszeichen senden und prüfen, ob der Host noch antwortet. */

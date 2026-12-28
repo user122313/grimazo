@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html data-stand="4d522b00" lang="de" class="host">
+<html data-stand="45d5733b" lang="de" class="host">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://zahlen.grimazo.com https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://zahlen.grimazo.com https://umleitung.grimazo.com https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/png" href="bilder/symbol/48.png" />
@@ -11,29 +11,29 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="apple-mobile-web-app-title" content="GRIMAZO" />
   <title>GRIMAZO · Raum</title>
-  <link rel="stylesheet" href="css/style.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/besser.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/grund.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/lobby.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/gleich.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/runde.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/drama.css?v=4d522b00" />
-  <link rel="stylesheet" href="css/neu.css?v=4d522b00" />
-  <link rel="modulepreload" href="js/host.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/game.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/cards.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/questions.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/words.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/net.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/chunk.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/relay.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/validate.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/sfx.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/thumb.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/lichter.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/fx.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/bewegung.js?v=4d522b00" />
-  <link rel="modulepreload" href="js/lib-auto-animate.js?v=4d522b00" />
+  <link rel="stylesheet" href="css/style.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/besser.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/grund.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/lobby.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/gleich.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/runde.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/drama.css?v=45d5733b" />
+  <link rel="stylesheet" href="css/neu.css?v=45d5733b" />
+  <link rel="modulepreload" href="js/host.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/game.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/cards.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/questions.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/words.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/net.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/chunk.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/relay.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/validate.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/sfx.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/thumb.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/lichter.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/fx.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/bewegung.js?v=45d5733b" />
+  <link rel="modulepreload" href="js/lib-auto-animate.js?v=45d5733b" />
 </head>
 <body>
   <!-- Start: noch kein Raum -->
@@ -83,6 +83,7 @@
               <div id="auswahl-gross" class="auswahl-gross" aria-hidden="true"><img alt="" width="400" height="400" /><b></b><p></p></div>
               <div class="auswahl-regal">
               <div class="modus-spalte"><h3 class="modus-gruppe">Diskutieren</h3>
+              <button class="wahl-knopf modus-karte" data-opt="mode" data-val="schaetzen" aria-pressed="false"><img class="modus-bild" src="bilder/eins/schaetzen.webp" alt="" width="400" height="400" /><b>Richtig oder Strafe</b><span>Wer daneben liegt, kriegt’s ab</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="falsch" aria-pressed="false"><img class="modus-bild" src="bilder/eins/falsch.webp" alt="" width="400" height="400" /><b>Der Falsche</b><span>Einer kennt das Wort nicht</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="wer" aria-pressed="false"><img class="modus-bild" src="bilder/eins/wer.webp" alt="" width="400" height="400" /><b>Wer von uns?</b><span>Geheim wählen. Am Ende kriegt einer die Strafe</span></button>
               <button class="wahl-knopf modus-karte" data-opt="mode" data-val="gleich" aria-pressed="false"><img class="modus-bild" src="bilder/eins/gleich.webp" alt="" width="400" height="400" /><b>Denken wir gleich?</b><span>Tippt dasselbe wie die anderen</span></button>
@@ -293,6 +294,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
-  <script type="module" src="js/host.js?v=4d522b00"></script>
+  <script type="module" src="js/host.js?v=45d5733b"></script>
 </body>
 </html>

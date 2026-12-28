@@ -1,13 +1,13 @@
 // Bausteine für den Modus mit einem Handy: Bildschirm, Knöpfe, Ton, Weitergeben, Strafe, Ende.
-import { und, erste, zieher, misch } from './regeln.js?v=4d522b00';
-import { merkZieher, merkSpiel, merkStrafe } from './gedaechtnis.js?v=4d522b00';
-import { NAMENSTRAFEN } from './inhalt.js?v=4d522b00';
-import { MEHR } from '../mehr.js?v=4d522b00';
-import { confetti, clearConfetti, buzz } from '../fx.js?v=4d522b00';
-import { ton, ausklingen } from './klang.js?v=4d522b00';
-import { zaehl, vorbei, wieder } from '../zaehler.js?v=4d522b00';
-import { teiler } from './teilen.js?v=4d522b00';
-import { mitnehmen } from './mitnehmen.js?v=4d522b00';
+import { und, erste, zieher, misch } from './regeln.js?v=45d5733b';
+import { merkZieher, merkSpiel, merkStrafe } from './gedaechtnis.js?v=45d5733b';
+import { NAMENSTRAFEN } from './inhalt.js?v=45d5733b';
+import { MEHR } from '../mehr.js?v=45d5733b';
+import { confetti, clearConfetti, buzz } from '../fx.js?v=45d5733b';
+import { ton, ausklingen } from './klang.js?v=45d5733b';
+import { zaehl, vorbei, wieder } from '../zaehler.js?v=45d5733b';
+import { teiler } from './teilen.js?v=45d5733b';
+import { mitnehmen } from './mitnehmen.js?v=45d5733b';
 
 /** Ein neuer Bildschirm nimmt kurz keinen Tipp an, sonst löst ein Doppeltipp schon den nächsten Knopf aus. */
 const SPERRE = 400; let seit = 0;

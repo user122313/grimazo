@@ -1,8 +1,8 @@
 // Weitersagen (Samet, 26.12.2026): Alle spielen auf einem Handy, danach soll GRIMAZO auf jedem Handy sein. QR-Code, Link und Herausforderung.
 // Im Link stehen nur ein Kürzel der Frage und eine Zahl, nie ein Name.
-import { el, kn, zeig, bild, figur, rangliste, ton, buzzer } from './kern.js?v=4d522b00';
-import { zaehl } from '../zaehler.js?v=4d522b00';
-import { kurz, daneben } from './regeln.js?v=4d522b00';
+import { el, kn, zeig, bild, figur, rangliste, ton, buzzer } from './kern.js?v=45d5733b';
+import { zaehl } from '../zaehler.js?v=45d5733b';
+import { kurz, daneben } from './regeln.js?v=45d5733b';
 const SEITE = 'https://grimazo.com/';
 
 /** Öffnet das Teilen-Menü vom Handy, sonst wird der Text kopiert. */

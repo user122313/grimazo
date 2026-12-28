@@ -1,29 +1,29 @@
 // Startseite von GRIMAZO: Spiel antippen, sehen, was kommt, „Los geht’s“ (Samet, 25.12.2026: „ohne irgendwelche Hindernisse … direkt spielen“).
 // Spielart und Themen stehen offen auf dem Spielblatt, Runden, Zeit und Strafen hinter „Mehr einstellen“. Ohne Auswahl gilt „Alles gemischt“.
-import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=4d522b00';
-import { PAARE } from './paare.js?v=4d522b00';
-import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, RAUS, PROFI, LIPPEN, RUECK } from './themen.js?v=4d522b00';
-import { silvester } from '../spiele.js?v=4d522b00';
-import { normalizeCode } from '../game.js?v=4d522b00';
-import '../frisch.js?v=4d522b00';
-import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=4d522b00';
-import { raten, frisch } from './raten.js?v=4d522b00';
-import { bieten, frischBieten } from './bieten.js?v=4d522b00';
-import { falsch, frischFalsch } from './falsch.js?v=4d522b00';
-import { kartoffel, frischKartoffel } from './kartoffel.js?v=4d522b00';
-import { wer, eo, gleich, frischWer, frischEo, frischGleich } from './waehlen.js?v=4d522b00';
-import { vorsatz } from './vorsatz.js?v=4d522b00';
-import { elfer } from './elfer.js?v=4d522b00';
-import { lippen, frischLippen } from './lippen.js?v=4d522b00';
-import { rueck, frischRueck } from './rueck.js?v=4d522b00';
-import { punkt } from './punkt.js?v=4d522b00';
-import { sitzung } from './aufnahme.js?v=4d522b00';
-import { NAMENSTRAFEN } from './inhalt.js?v=4d522b00';
-import { elferLeben, leseDuell } from './regeln.js?v=4d522b00';
-import { duellStart, neueRunde } from './mitnehmen.js?v=4d522b00';
-import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=4d522b00';
-import { leiste, hinweis } from './abend.js?v=4d522b00';
-import { profi, vereine, top5, frischProfi } from './fussball.js?v=4d522b00';
+import { B, el, kn, zeig, ton, bild, spielbild, setHeim, setSpielName, strafen, setStrafen } from './kern.js?v=45d5733b';
+import { PAARE } from './paare.js?v=45d5733b';
+import { WER, EO, FALSCH, GLEICHWORT, SAMMELN, KARTOFFEL, ABC, SCHAETZEN, RAUS, PROFI, LIPPEN, RUECK } from './themen.js?v=45d5733b';
+import { silvester } from '../spiele.js?v=45d5733b';
+import { normalizeCode } from '../game.js?v=45d5733b';
+import '../frisch.js?v=45d5733b';
+import { besuch, begonnen, vorbei, zaehl } from '../zaehler.js?v=45d5733b';
+import { raten, frisch } from './raten.js?v=45d5733b';
+import { bieten, frischBieten } from './bieten.js?v=45d5733b';
+import { falsch, frischFalsch } from './falsch.js?v=45d5733b';
+import { kartoffel, frischKartoffel } from './kartoffel.js?v=45d5733b';
+import { wer, eo, gleich, frischWer, frischEo, frischGleich } from './waehlen.js?v=45d5733b';
+import { vorsatz } from './vorsatz.js?v=45d5733b';
+import { elfer } from './elfer.js?v=45d5733b';
+import { lippen, frischLippen } from './lippen.js?v=45d5733b';
+import { rueck, frischRueck } from './rueck.js?v=45d5733b';
+import { punkt } from './punkt.js?v=45d5733b';
+import { sitzung } from './aufnahme.js?v=45d5733b';
+import { NAMENSTRAFEN } from './inhalt.js?v=45d5733b';
+import { elferLeben, leseDuell } from './regeln.js?v=45d5733b';
+import { duellStart, neueRunde } from './mitnehmen.js?v=45d5733b';
+import { gemerkteWahl, merkWahl } from './gedaechtnis.js?v=45d5733b';
+import { leiste, hinweis } from './abend.js?v=45d5733b';
+import { profi, vereine, top5, frischProfi } from './fussball.js?v=45d5733b';
 
 const MAX = 10, fest = silvester();
 /** Themen ohne die, die gerade nicht passen: Feiertage nur um Weihnachten, 2026 hat ein eigenes Spiel. */

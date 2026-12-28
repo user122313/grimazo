@@ -1,7 +1,7 @@
 // Themen-Pakete für „Bieten“ und „Heiße Kartoffel“ (Samet, 24.12.2026: „kartoffel und bieten massiv ausbauen“).
 // Vorher ging beides nur mit Fußball. Jetzt wählt die Gruppe am Anfang ein Thema, und jeder findet eines, bei dem er mitkann.
 // Eigene Listen. Nichts über Aussehen, Herkunft von Mitspielern, Gesundheit, Religion oder Alkohol.
-import { BIETEN, NAMEN } from './rundenliste.js?v=4d522b00';
+import { BIETEN, NAMEN } from './rundenliste.js?v=45d5733b';
 
 /** Bieten: [Bild, Thema]. Die Gruppe entscheidet, was zählt. Bild: eines aus bilder/fotos. */
 const mit = (bild, l) => l.map((x) => (Array.isArray(x) ? x : [bild, x]));
@@ -29,5 +29,8 @@ export const KARTOFFEL_PAKETE = {
 };
 
 export const PAKET_NAMEN = { alles: 'Alles gemischt', essen: 'Essen', filme: 'Filme und Serien', musik: 'Musik', alltag: 'Alltag', welt: 'Die Welt', gaming: 'Gaming', marken: 'Marken', fussball: 'Fußball', paare: 'Was gehört dazu?', sprueche: 'Sprüche', bunt: 'Für alle' };
-const SORTEN = { bieten: ['alles', ...Object.keys(BIETEN_PAKETE)], kartoffel: ['alles', ...Object.keys(KARTOFFEL_PAKETE)], gleich: ['alles', 'bunt', 'fussball'] };
+/** „Richtig oder Strafe“: Schlüssel und Namen wie in eins/themen.js (ein Test vergleicht beide). Hier noch einmal, damit die Handys nicht alle Fragen laden müssen. */
+const SCHAETZ_NAMEN = { wien: 'Wien & Österreich', internet: 'Internet', gaming: 'Gaming', fussball: 'Fußball', tiere: 'Tiere', rekorde: 'Verrückte Rekorde', welt: 'Welt', essen: 'Essen', preise: 'Was kostet das?', technik: 'Technik & Autos', weltall: 'Weltall', filme: 'Filme & Musik', sport: 'Sport', geschichte: 'Früher', verrueckt: 'Kaum zu glauben' };
+export const paketName = (art, k) => (art === 'schaetzen' && SCHAETZ_NAMEN[k]) || PAKET_NAMEN[k] || '';
+const SORTEN = { schaetzen: ['alles', ...Object.keys(SCHAETZ_NAMEN)], bieten: ['alles', ...Object.keys(BIETEN_PAKETE)], kartoffel: ['alles', ...Object.keys(KARTOFFEL_PAKETE)], gleich: ['alles', 'bunt', 'fussball'] };
 export const paketeVon = (art) => SORTEN[art] || [];

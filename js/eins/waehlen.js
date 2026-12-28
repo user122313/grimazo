@@ -1,9 +1,9 @@
 // Wer von uns?, Das war 2026, Entweder-oder und Denken wir gleich? mit einem Handy.
-import { el, kn, zeig, ton, figur, geheimRunde, aufNull, werWar, werAlles, kasten, rangliste, abrechnung, lage, uhr, spaeter, buzzer } from './kern.js?v=4d522b00';
-import { WER, EO, GLEICHWORT } from './themen.js?v=4d522b00';
-import { ERZAEHLEN } from '../game.js?v=4d522b00';
-import { gruppen, getroffen, minderheit, gleiche, und, misch } from './regeln.js?v=4d522b00';
-import { merkZieher } from './gedaechtnis.js?v=4d522b00';
+import { el, kn, zeig, ton, figur, geheimRunde, aufNull, werWar, werAlles, kasten, rangliste, abrechnung, lage, uhr, spaeter, buzzer } from './kern.js?v=45d5733b';
+import { WER, EO, GLEICHWORT } from './themen.js?v=45d5733b';
+import { ERZAEHLEN } from '../game.js?v=45d5733b';
+import { gruppen, getroffen, minderheit, gleiche, und, misch } from './regeln.js?v=45d5733b';
+import { merkZieher } from './gedaechtnis.js?v=45d5733b';
 
 const ziehWer = merkZieher('waehlen-wer'), ziehEo = merkZieher('waehlen-eo'), ziehGleich = merkZieher('waehlen-gleich'), ziehErz = merkZieher('waehlen-erz');
 /** Wie viele Karten aus diesem Thema auf diesem Handy noch nie dran waren. */

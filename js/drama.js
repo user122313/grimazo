@@ -2,8 +2,8 @@
 // Ablauf überall: Spannung, kurze Stille, Ergebnis, Reaktion. Was gezeigt wird, ist in jedem Spiel anders.
 // Handy und großer Bildschirm laufen gleich lang, deshalb stehen die Zeiten nur hier.
 // Ohne Bewegung (fxOn() === false) gibt es keine Bühne: Das Ergebnis steht sofort da.
-import { fxOn, buzz } from './fx.js?v=4d522b00';
-import { sfx } from './sfx.js?v=4d522b00';
+import { fxOn, buzz } from './fx.js?v=45d5733b';
+import { sfx } from './sfx.js?v=45d5733b';
 
 export const STILLE = 650;
 const stimmenTakt = (i, n) => 620 - Math.min(260, (i / Math.max(1, n)) * 260); // wird schneller
@@ -17,11 +17,14 @@ export const GLEICH_START = 700;
 export const gleichTakt = (n) => Math.min(520, Math.round(2600 / Math.max(1, n)));
 export const gleichDauer = (n, allein) => GLEICH_START + n * gleichTakt(n) + (allein ? 1300 : 700);
 export const BIETEN = { ergebnis: 1500, fertig: 2300 };
+/** Richtig oder Strafe: Die Zahl rattert, kurz Stille, die Zahl. Danach einer nach dem anderen, der Verlierer zuletzt. */
+export const SCHAETZ = { rattern: 3000, zahl: 3700, liste: 5000, takt: 420 };
+export const schaetzDauer = (n) => SCHAETZ.liste + Math.max(0, n - 1) * SCHAETZ.takt + 700;
 /** Wie lange „Weiter“ nach der Auflösung gesperrt bleibt. */
 export function rundeSperre(art, r) {
   if (!r) return 900;
   const n = (r.g || []).reduce((s, l) => s + l.length, 0);
-  return { elfer: ELFER.fertig, kartoffel: KARTOFFEL.fertig, bieten: BIETEN.fertig, gleich: gleichDauer(n, (r.raus || []).length > 0) + 700 }[art] || 2500;
+  return { elfer: ELFER.fertig, kartoffel: KARTOFFEL.fertig, bieten: BIETEN.fertig, schaetzen: schaetzDauer((r.liste || []).length) + 900, gleich: gleichDauer(n, (r.raus || []).length > 0) + 700 }[art] || 2500;
 }
 
 let buehne = null, lauf = 0, timer = [];

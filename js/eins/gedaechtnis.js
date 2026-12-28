@@ -1,6 +1,6 @@
 // Was sich dieses Handy merkt (Samet, 26.12.2026: „sodass Kunden wiederkommen und Mehrwert haben“): der Abend, die Bilanz, geschaffte Strafen, gesehene Karten, Einstellungen.
 // Alles bleibt auf diesem Handy, nichts davon wird gesendet. Löschen geht in der App unter „Euer Abend“.
-import { zieher, kurz } from './regeln.js?v=4d522b00';
+import { zieher, kurz } from './regeln.js?v=45d5733b';
 const K = { runde: 'grimazo-verlauf', karten: 'grimazo-gesehen', wahl: 'grimazo-wahl' }, PAUSE = 8 * 3600e3, MAX_ABENDE = 12;
 const lies = (k) => { try { const d = JSON.parse(localStorage.getItem(k) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch { return {}; } };
 const schreib = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d)); } catch { /* dann gilt es nur jetzt */ } };

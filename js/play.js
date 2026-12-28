@@ -1,25 +1,25 @@
 // Handy-Seite: beitreten, einwilligen, Selfie, warten, Maske.
 // Das Selfie liegt nur im Speicher dieser Seite und geht nur an den Host.
-import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=4d522b00';
-import { RUNDEN_NAMEN } from './runde.js?v=4d522b00';
-import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=4d522b00';
-import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=4d522b00';
-import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=4d522b00';
-import { PlayerNet } from './net.js?v=4d522b00';
-import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=4d522b00';
-import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=4d522b00';
-import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=4d522b00';
-import { makeThumb, fillHead } from './thumb.js?v=4d522b00';
-import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=4d522b00';
-import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=4d522b00';
-import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=4d522b00';
-import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=4d522b00';
-import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=4d522b00';
-import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=4d522b00';
-import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=4d522b00';
-import { grund, stimmung } from './grund.js?v=4d522b00';
-import { fuellen } from './fuell.js?v=4d522b00';
-import { besuch } from './zaehler.js?v=4d522b00';
+import { IDEEN, VORSATZ_MAX, putzen } from './vorsatz.js?v=45d5733b';
+import { RUNDEN_NAMEN } from './runde.js?v=45d5733b';
+import { rundeAnsicht, putzeRunde, rundeKnopf } from './runde-ansicht.js?v=45d5733b';
+import { rueckKarte, KNAPP_TEXT, strafText, strafeAngesagt, DOPPELT_LICHT } from './rueckblick.js?v=45d5733b';
+import { GESICHT_MODES, VOTE_MS, PROTOCOL, CLIP_SECONDS, normalizeCode, cleanName, REACTIONS, podiumSeconds, QUIZ_QUESTIONS, REGELN } from './game.js?v=45d5733b';
+import { PlayerNet } from './net.js?v=45d5733b';
+import { GRUPPEN, ARTEN, karteVon, baueKarten, bildVon } from './spiele.js?v=45d5733b';
+import { cameraPossible, cameraErrorText, startCamera, stopCamera, micTrack } from './camera.js?v=45d5733b';
+import { MAX_CLIP_CHARS, cleanClip, cleanReact, URTEILE } from './validate.js?v=45d5733b';
+import { makeThumb, fillHead } from './thumb.js?v=45d5733b';
+import { fxOn, confetti, confettiRain, clearConfetti, replay, floatEmoji, countUp, countdown, buzz, curtain, applyTheme, pruefDauer, pruefTakt, duellStart, DUELL_MS, nebel } from './fx.js?v=45d5733b';
+import { stimmenFallen, seitenWahl, letztesWort, zettelLicht, dramaWeg } from './drama.js?v=45d5733b';
+import { PACKS, ALLE_PACKS, PACK_NAMES, PACK_HINTS } from './questions.js?v=45d5733b';
+import { EDITIONS, EDITION_NAMES, EDITION_HINTS } from './words.js?v=45d5733b';
+import { sfx, unlockAudio, preloadSounds, weckeTon } from './sfx.js?v=45d5733b';
+import { lichterStimmen, lichterSchreiben, lichterWeg, lichtFlug, lichterBild, schreibDauer } from './lichter.js?v=45d5733b';
+import { wechsel, bleibt, letzterTipp, liste } from './bewegung.js?v=45d5733b';
+import { grund, stimmung } from './grund.js?v=45d5733b';
+import { fuellen } from './fuell.js?v=45d5733b';
+import { besuch, geraet, zaehl } from './zaehler.js?v=45d5733b';
 besuch();
 
 const STORE_KEY = 'grimazo.player.v1';
@@ -172,6 +172,7 @@ function connect() {
     onStatus: onStatus,
     onOpen: () => { state.showWant = -1; state.net.send({ t: 'hello', v: PROTOCOL, name: state.name, token: state.token }); },
     onMessage: onMessage,
+    onWeg: (weg) => { if (!state.hosting) zaehl('verbindung', weg, geraet(navigator.userAgent, navigator.maxTouchPoints)); }, // das Gastgeber-Handy spricht nur mit sich selbst
     onBigProgress: (p) => { state.showProgress = p; state.showAskedAt = Date.now(); if (state.screen === 's-vote') renderKinoText(); },
   });
   state.net.start();
@@ -462,7 +463,7 @@ $('btn-leave-2').addEventListener('click', leave);
 
 let faceLib = null;
 function loadFaceLib() {
-  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=4d522b00'), import('./landmarker.js?v=4d522b00')]).then(([store, lm]) => ({ ...store, ...lm }));
+  if (!faceLib) faceLib = Promise.all([import('./face-store.js?v=45d5733b'), import('./landmarker.js?v=45d5733b')]).then(([store, lm]) => ({ ...store, ...lm }));
   faceLib.catch(() => { faceLib = null; });
   return faceLib;
 }
@@ -644,7 +645,7 @@ function dropTargetFace() {
 
 async function getMask() {
   if (!state.mask) {
-    const { LiveMask } = await import('./mask-view.js?v=4d522b00');
+    const { LiveMask } = await import('./mask-view.js?v=45d5733b');
     state.mask = new LiveMask({ canvas: $('mask-canvas'), video: $('cam'), onStats: onMaskStats });
     // Handy während der Aufnahme gedreht: Der Clip hätte das falsche Format. Aufnahme verwerfen und Bescheid sagen.
     state.mask.onResize = () => {
@@ -764,7 +765,7 @@ $('btn-swap').addEventListener('click', () => {
 
 let recLib = null;
 function loadRecLib() {
-  if (!recLib) recLib = import('./recorder.js?v=4d522b00');
+  if (!recLib) recLib = import('./recorder.js?v=45d5733b');
   recLib.catch(() => { recLib = null; });
   return recLib;
 }
@@ -2584,7 +2585,7 @@ if (debug) {
     },
     /** Selfie mit einer gemalten Figur, die die echte Gesichtserkennung findet (echte 478 Punkte). */
     async drawnSelfie(variant = 0) {
-      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=4d522b00'), loadFaceLib()]);
+      const [fakeLib, lib] = await Promise.all([import('./debug-fake.js?v=45d5733b'), loadFaceLib()]);
       const c = document.createElement('canvas'); c.width = 480; c.height = 640;
       fakeLib.drawFace(c, fakeLib.VARIANTS[variant % fakeLib.VARIANTS.length]);
       const face = await lib.createFace(c, state.name, 0.85);
@@ -2595,7 +2596,7 @@ if (debug) {
     },
     /** Kamera-Attrappe für diesen Tab: eine gemalte Figur, die sich bewegt. Danach laufen Maske und Aufnahme wie am Handy. */
     async fakeCamera(variant = 1, opts) {
-      const fakeLib = await import('./debug-fake.js?v=4d522b00');
+      const fakeLib = await import('./debug-fake.js?v=45d5733b');
       fakeLib.installFakeCamera(variant, opts);
       return true;
     },

@@ -1,10 +1,10 @@
 // Video-Modus von Richtig oder Strafe (Samet, 27.12.2026: „wir werden nur Videos machen zu Richtig oder Strafe“).
 // Einer hält das Handy und tippt, alle anderen reden. Die Strafe steht von Anfang an fest, nach jeder Runde kommt ein großer Zwischenstand.
-import { el, kn, zeig, ton, spaeter, ruhig, bild, wumm, puls, buzzer, strafwahl, kasten, figur, losen, strafeMachen, endstand, satz } from './kern.js?v=4d522b00';
-import { tafel, hinten, standSatz, kopf, verteilen, KOEPFE as ANZAHL } from './stand.js?v=4d522b00';
-import { erste } from './regeln.js?v=4d522b00';
-import { buzz } from '../fx.js?v=4d522b00';
-import { zaehl } from '../zaehler.js?v=4d522b00';
+import { el, kn, zeig, ton, spaeter, ruhig, bild, wumm, puls, buzzer, strafwahl, kasten, figur, losen, strafeMachen, endstand, satz } from './kern.js?v=45d5733b';
+import { tafel, hinten, standSatz, kopf, verteilen, KOEPFE as ANZAHL } from './stand.js?v=45d5733b';
+import { erste } from './regeln.js?v=45d5733b';
+import { buzz } from '../fx.js?v=45d5733b';
+import { zaehl } from '../zaehler.js?v=45d5733b';
 
 const pfad = (p) => (window.DATEN ? window.DATEN[p] : p), K = 'grimazo-koepfe';
 const lies = () => { try { const d = JSON.parse(localStorage.getItem(K) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch { return {}; } };

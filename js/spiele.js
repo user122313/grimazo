@@ -3,6 +3,8 @@
 /** [Gruppe, [[Spiel, Name, Satz], …]]. Bei drei Spielen ist das erste groß. */
 export const GRUPPEN = [
   // Geordnet nach dem Gefühl, nicht nach der Technik (24.12.2026)
+  // Samet, 27.12.2026: Dieses Spiel ist das wichtigste, deshalb allein und groß ganz oben (28.12.2026)
+  ['Schätzen', [['schaetzen', 'Richtig oder Strafe', 'Wer daneben liegt, kriegt’s ab.']]],
   ['Lügen', [['elfer', 'Elfmeter', 'Lüg den Tormann an.'], ['falsch', 'Der Falsche', 'Einer kennt das Wort nicht.']]],
   ['Adrenalin', [['kartoffel', 'Heiße Kartoffel', 'Sag es, bevor sie hochgeht.'], ['bieten', 'Bieten', 'Wer verspricht zu viel?']]],
   ['Streiten', [['wer', 'Wer von uns?', 'Geheim wählen. Einer kriegt’s ab.'], ['eo', 'Entweder-oder', 'Die Minderheit muss sich erklären.'], ['gleich', 'Denken wir gleich?', 'Tippt dasselbe wie die anderen.']]],
@@ -15,7 +17,7 @@ export function silvester(d = new Date()) { return d.getMonth() === 11 || (d.get
 export const ARTEN = { karte: [['karte', 'Mit Auftrag'], ['frei', 'Frei'], ['alle', 'Alle auf einen']] };
 export const karteVon = (id) => (ARTEN.karte.some(([a]) => a === id) ? 'karte' : id === 'gleichf' ? 'gleich' : id);
 /** Spiele, die ein KI-Bild haben (bilder/eins/<Spiel>.webp). Die anderen zeigen eine ruhige Farbkarte, bis ihr Bild da ist. */
-export const MIT_BILD = ['elfer', 'falsch', 'wer', 'kartoffel', 'bieten', 'eo', 'gleich', 'gleichf', 'karte', 'vorsatz', 'jahr'];
+export const MIT_BILD = ['schaetzen', 'elfer', 'falsch', 'wer', 'kartoffel', 'bieten', 'eo', 'gleich', 'gleichf', 'karte', 'vorsatz', 'jahr'];
 export const bildVon = (id) => (MIT_BILD.includes(id) ? `bilder/eins/${id}.webp` : '');
 /** Spiele, die es noch nicht gibt. */
 const BALD = [['Zwei Wahrheiten', 'Drei Sachen über dich, eine ist gelogen.'], ['Aufgeflogen', 'Von wem stammt das Geständnis?'], ['Geheimauftrag', 'Einer hat eine Mission. Merkt ihr es?'], ['Wer kennt wen?', 'Errate, was der andere geantwortet hat.'], ['Weißt du noch?', 'Eine Erinnerung, ein Detail fehlt.'], ['Grimassen-Meme', 'Deine Grimasse, die Sprüche der anderen.']];

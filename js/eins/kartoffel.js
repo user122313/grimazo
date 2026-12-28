@@ -1,9 +1,9 @@
 // Heiße Kartoffel: Das Handy selbst ist die Kartoffel. Wann sie hochgeht, weiß keiner.
-import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, abrechnung, lage, rundeVerloren, buzzer, kasten } from './kern.js?v=4d522b00';
-import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=4d522b00';
-import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=4d522b00';
-import { misch, zieher } from './regeln.js?v=4d522b00';
-import { merkZieher } from './gedaechtnis.js?v=4d522b00';
+import { wumm, puls, el, kn, zeig, ton, schlaege, spaeter, spielbild, figur, werWar, abrechnung, lage, rundeVerloren, buzzer, kasten } from './kern.js?v=45d5733b';
+import { SAMMELN, KARTOFFEL, ABC, BUCHSTABEN } from './themen.js?v=45d5733b';
+import { HEISS_MIN, HEISS_MAX, WEISS_NICHT_MS } from '../runde.js?v=45d5733b';
+import { misch, zieher } from './regeln.js?v=45d5733b';
+import { merkZieher } from './gedaechtnis.js?v=45d5733b';
 
 const ziehWort = merkZieher('kartoffel-wort'), ziehThema = merkZieher('kartoffel-thema'), ziehAbc = merkZieher('kartoffel-abc'), ziehBuch = zieher();
 /** Wie viele Karten aus diesem Thema auf diesem Handy noch nie dran waren. Buchstaben gehen nie aus. */

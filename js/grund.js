@@ -1,7 +1,7 @@
 // Lebendiger Hintergrund aus der Anklick-Seite, die Samet „perfekt“ fand (22.12.2026, design-auswahl/basis/looks.html):
 // fließende Farben. Finger und Maus ziehen sie mit, jeder Tipp dreht sie an der Stelle auf, jeder Spielzug und jeder neue Bildschirm bewegt sie. Technik: Paper Shaders „Mesh Gradient“ (Apache-2.0), gebündelt in lib-welt.js.
 // Aus bei Kamera und Maske (die brauchen die Grafik selbst), bei „Effekte aus“, in anderen Farbwelten und auf zu langsamen Handys.
-import { fxOn } from './fx.js?v=4d522b00';
+import { fxOn } from './fx.js?v=45d5733b';
 /** Farben nach Gefühl (24.12.2026). Grundlage: Jonauskaite & Mohr 2025 (132 Studien): Rot = viel Erregung, dunkel = eher negativ, hell und Rosa = positiv, Blau = ruhig, Lila = stark.
  *  Wilms & Oberfeld 2017: Kräftige, helle Farben regen mehr an. Pink und Lila bleiben überall, nur das Gewicht wandert. */
 const STIMMUNG = {
@@ -12,7 +12,7 @@ const STIMMUNG = {
   erzaehlen: [['#2a2a8c', '#6a40b8', '#171450', '#4b46c4', '#9a408c'], 0.18], // Richtung Blau, ruhig
   gesichter: [['#8a2be0', '#dc3c98', '#4a14a0', '#b034d0', '#e85aa0'], 0.4], // heller, Rosa: Spaß
 };
-const ZU = { elfer: 'luegen', falsch: 'luegen', kartoffel: 'adrenalin', bieten: 'adrenalin', wer: 'streit', eo: 'streit', gleich: 'streit', gleichf: 'streit', vorsatz: 'erzaehlen', jahr: 'erzaehlen', karte: 'gesichter', frei: 'gesichter', alle: 'gesichter' };
+const ZU = { elfer: 'luegen', falsch: 'luegen', kartoffel: 'adrenalin', bieten: 'adrenalin', schaetzen: 'adrenalin', wer: 'streit', eo: 'streit', gleich: 'streit', gleichf: 'streit', vorsatz: 'erzaehlen', jahr: 'erzaehlen', karte: 'gesichter', frei: 'gesichter', alle: 'gesichter' };
 export const stimmungVon = (spiel) => ZU[spiel] || 'neutral';
 const HEISS = ['#c8103c', '#e8204c', '#6a0628', '#d81848', '#f03c58'];
 let jetzt = 'neutral', heiss = 0;
@@ -36,7 +36,7 @@ function stellen() {
   document.body.classList.toggle('mit-grund', nacht()); // andere Farbwelten behalten ihren eigenen Nebel
   if (!erlaubt()) { if (an) aus(); return; }
   if (an) return;
-  if (!lib) { if (laedt) return; laedt = true; import('./lib-welt.js?v=4d522b00').then((m) => { lib = m; stellen(); }).catch(() => { laedt = false; }); return; }
+  if (!lib) { if (laedt) return; laedt = true; import('./lib-welt.js?v=45d5733b').then((m) => { lib = m; stellen(); }).catch(() => { laedt = false; }); return; }
   try { malen(); an = true; document.body.classList.add('grund-an'); clearTimeout(probe); probe = setTimeout(messen, 1500); } catch { zuLangsam = true; aus(); }
 }
 /** ja = darf laufen. Bei jedem Bildschirmwechsel und nach „Effekte“ oder „Farben“ aufrufen. */
